@@ -1,0 +1,381 @@
+/* Momentum Logistics — generated from tokens.json */
+:root, [data-theme="light"] {
+  --brand-blue: #005db1; /* Primary brand colour: primary buttons, links, focus rings, selected states, the active step of a timeline. White text on it passes (6.6:1). */
+  --brand-yellow: #fcb417; /* Secondary brand colour: the marker swipe behind hero words, secondary buttons, highlights. Put ink (foreground) on it, never white. FLAG: brand-blue text on yellow is 3.7:1, below 4.5:1 for body text; the source uses it on the primary button's hover state. */
+  --accent-dark: #8b5cf6; /* Violet accent for quotes, data moments, expired-invoice badges and the violet stat tile. 4.2:1 on white: use at 18px+ bold or as a fill, not for small text. */
+  --accent-light: #c3b4fc; /* Soft violet for card frames and tinted fills behind accent-dark. */
+  --brand-blue-logo: #0763b0; /* The blue as drawn in the logo files. Reference only; use brand-blue in UI. */
+  --brand-yellow-logo: #fcb119; /* The yellow as drawn in the logo files. Reference only; use brand-yellow in UI. */
+  --white: #ffffff; /* Page and card background; text on brand-blue. */
+  --foreground: #171717; /* Near-black body text; text on brand-yellow (10:1). */
+  --gray-50: #f9fafb; /* App canvas behind the logged-in shell; input fill. */
+  --gray-100: #f3f4f6; /* Hairlines, hover wells, neutral badge fill. */
+  --gray-200: #e5e7eb; /* Default borders on inputs, cards and dividers. */
+  --gray-300: #d1d5db; /* Stronger borders, empty-state icons. */
+  --gray-400: #9ca3af; /* Placeholder text and muted icons. FLAG: 2.5:1 on white, so never for text a person must read. */
+  --gray-500: #6b7280; /* Secondary text (4.8:1 on white). */
+  --gray-600: #4b5563; /* Idle nav text. */
+  --gray-700: #374151; /* Strong body text and field labels. */
+  --gray-900: #111827; /* Headings and figures inside the app. */
+  --success: #16a34a; /* Delivered and completed: icons, the copied state. */
+  --success-bg: #dcfce7; /* Success badge fill (green-100). */
+  --success-fg: #15803d; /* Text on success-bg (green-700). */
+  --info: #2563eb; /* In-transit and in-progress icons (blue-600). */
+  --info-bg: #dbeafe; /* Info badge fill (blue-100). */
+  --info-fg: #1d4ed8; /* Text on info-bg (blue-700). */
+  --warning: var(--brand-yellow); /* Warning accents; the brand yellow doubles as the warning hue. */
+  --warning-bg: #fef3c7; /* Warning badge fill, e.g. Awaiting Payment (amber-100). */
+  --warning-fg: #92400e; /* Text on warning-bg and carrier-error notes (amber-800). */
+  --danger: #dc2626; /* Destructive buttons and sign-out (red-600). */
+  --danger-bg: #fef2f2; /* Error panel background (red-50). */
+  --danger-tint: #fee2e2; /* Danger badge fill, e.g. Payment Failed (red-100). */
+  --danger-fg: #b91c1c; /* Text on danger-bg and danger-tint; danger hover (red-700). */
+  --color-primary: var(--brand-blue); /* Semantic alias for the primary action colour. */
+  --color-secondary: var(--brand-yellow); /* Semantic alias for the secondary action colour. */
+  --bg-page: var(--white); /* Marketing page background. */
+  --bg-canvas: var(--gray-50); /* Logged-in app shell background. */
+  --surface-card: var(--white); /* Cards, modals, dropdown menus. */
+  --surface-input: var(--gray-50); /* Text input fill. */
+  --surface-well: var(--gray-100); /* Hover wells and neutral chips. */
+  --border-subtle: var(--gray-100); /* Hairlines between rows and inside cards. */
+  --border-default: var(--gray-200); /* Input, select and card borders. */
+  --text-strong: var(--gray-900); /* Headings and key figures. */
+  --text-body: var(--foreground); /* Body copy. */
+  --text-muted: var(--gray-500); /* Secondary text, helper copy, meta. */
+  --text-faint: var(--gray-400); /* Placeholders only (fails 4.5:1). */
+  --text-on-brand: var(--white); /* Text and icons on brand-blue. */
+  --text-on-yellow: var(--brand-blue); /* As in source: text on brand-yellow. FLAG: 3.7:1, so use at 24px+ or bold 18px+; for small text use foreground instead. */
+  --focus-ring: var(--brand-blue); /* Focus ring on every interactive control. */
+  --shadow-sm: 0 1px 2px 0 rgba(17, 24, 39, 0.05); /* Resting cards and tiles. */
+  --shadow-md: 0 4px 6px -1px rgba(17, 24, 39, 0.08), 0 2px 4px -2px rgba(17, 24, 39, 0.06); /* Raised cards. */
+  --shadow-lg: 0 10px 15px -3px rgba(17, 24, 39, 0.10), 0 4px 6px -4px rgba(17, 24, 39, 0.05); /* Popovers. */
+  --shadow-xl: 0 20px 25px -5px rgba(17, 24, 39, 0.10), 0 8px 10px -6px rgba(17, 24, 39, 0.05); /* Dropdown menus, tooltips. */
+  --shadow-2xl: 0 25px 50px -12px rgba(17, 24, 39, 0.25); /* Modals. */
+  --shadow-brand: 0 10px 15px -3px rgba(0, 93, 177, 0.20), 0 4px 6px -4px rgba(0, 93, 177, 0.20); /* Blue glow under primary CTAs (shadow-lg shadow-brand-blue/20 in code). */
+}
+:root {
+  --space-1: 4px; /* Icon-to-text gaps. */
+  --space-2: 8px; /* Tight stacks, badge padding. */
+  --space-3: 12px; /* Input inner gaps, small card padding. */
+  --space-4: 16px; /* Default gap; input horizontal padding. */
+  --space-5: 20px; /* Stat tile padding. */
+  --space-6: 24px; /* Card and modal padding. */
+  --space-8: 32px; /* Section gap; timeline step spacing. */
+  --space-10: 40px; /* Large block gaps. */
+  --space-12: 48px; /* Input height; empty-state padding. */
+  --space-16: 64px; /* Hero rhythm. */
+  --space-24: 96px; /* Marketing section padding. */
+  --radius-sm: 8px; /* Pills inside dense rows, dropdown items. */
+  --radius-md: 12px; /* Inputs, selects, buttons, nav items (rounded-xl). */
+  --radius-lg: 16px; /* Tier cards, stat tiles (rounded-2xl). */
+  --radius-xl: 24px; /* Feature cards, modals (rounded-3xl). */
+  --radius-2xl: 32px; /* Large marketing panels. */
+  --radius-full: 9999px; /* Badges, avatars, round CTAs. */
+  --border-width: 1px; /* Default borders. */
+  --border-width-strong: 2px; /* Outline buttons. */
+  --container-max: 1280px; /* Content width (80rem). */
+  --sidebar-width: 256px; /* App sidebar width (16rem). */
+  --font-sans: "Satoshi", system-ui, -apple-system, sans-serif;
+  --font-heading: "WorkSans", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --text-display-hero: 500 96px/1.1 var(--font-sans); /* Hero headline, Satoshi Black, often with a MarkerHeading swipe. */
+  --text-display-marketing: 900 60px/1.1 var(--font-sans); /* Marketing section display. */
+  --text-heading-section: 700 36px/40px var(--font-heading); /* Section heads on marketing pages (WorkSans). */
+  --text-heading-stat: 800 30px/36px var(--font-heading); /* Stat numbers on the dashboard. */
+  --text-heading-page: 700 24px/32px var(--font-heading); /* Page H1 inside the app. */
+  --text-heading-card: 700 20px/28px var(--font-heading); /* Card and modal titles. */
+  --text-text-lead: 500 18px/28px var(--font-sans); /* Lead paragraph and large nav. */
+  --text-text-base: 400 16px/24px var(--font-sans); /* Body copy. */
+  --text-text-sm: 400 14px/20px var(--font-sans); /* Secondary text, table cells, inputs, labels. */
+  --text-text-xs: 500 12px/16px var(--font-sans); /* Meta, tracking numbers, badges. */
+  --text-label-field: 600 14px/20px var(--font-sans); /* Field labels above inputs and selects. */
+  --text-eyebrow: 700 13px/16px var(--font-sans); /* All-caps tracked label above a section heading; set text-transform: uppercase. */
+  --text-mono-id: 500 12px/16px var(--font-mono); /* Tracking numbers and IDs. */
+}
+.display-hero {
+  font-family: var(--font-sans);
+  font-size: 96px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.display-marketing {
+  font-family: var(--font-sans);
+  font-size: 60px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.heading-section {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.heading-stat {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.heading-page {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.heading-card {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.text-lead {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.text-base {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-xs {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.label-field {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+.mono-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Black.otf") format("opentype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-BlackItalic.otf") format("opentype");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-BoldItalic.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Italic.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-LightItalic.otf") format("opentype");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-MediumItalic.otf") format("opentype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("fonts/Satoshi-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-BlackItalic.ttf") format("truetype");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-ExtraBoldItalic.ttf") format("truetype");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-ExtraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-ExtraLightItalic.ttf") format("truetype");
+  font-weight: 200;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-LightItalic.ttf") format("truetype");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-MediumItalic.ttf") format("truetype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-SemiBoldItalic.ttf") format("truetype");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WorkSans";
+  src: url("fonts/WorkSans-ThinItalic.ttf") format("truetype");
+  font-weight: 100;
+  font-style: italic;
+  font-display: swap;
+}

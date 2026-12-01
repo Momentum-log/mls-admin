@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1300px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="set" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Settings</h1><p>Grouped by job. Each card checks its own permission; a locked card says which one it needs.</p></div><span class="pill p-violet">Proposal · grouped by job</span></div>
+      <div class="row">
+        <nav aria-label="Settings groups" class="card" style="flex: 0 0 220px; padding: 8px; position: relative;">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{g.pick}}" aria-current="{{g.cur}}" style="{{g.style}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{g.d}}"></path></svg>{{g.label}}</button></sc-for>
+        </nav>
+        <div style="flex: 999 1 560px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+          <sc-if value="{{isMoney}}" hint-placeholder-val="{{true}}">
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"></path></svg>Commission safety net</h2></div><div class="card-b"><label class="field" style="max-width: 280px;"><span class="lbl">Minimum commission per shipment (PLN)</span><input class="inp app-field" value="12.00"></label></div></section>
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"></path></svg>Invoice payment window and reminders</h2></div><div class="card-b"><div class="grid-2"><label class="field"><span class="lbl">Invoices expire after (hours)</span><input class="inp app-field" value="48"></label><label class="field"><span class="lbl">Remind the customer before expiry (hours)</span><input class="inp app-field" value="24, 4"></label></div></div></section>
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"></path></svg>Exchange rates</h2><span class="pill p-amber"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>Rate is 2 days old</span></div><div class="card-b">
+              <div class="tabs"><button type="button" class="tab on">NBP automatic</button><button type="button" class="tab">Manual rate</button></div>
+              <div class="grid-2"><label class="field"><span class="lbl">EUR buffer (%)</span><input class="inp app-field" value="1.5"></label><div class="field"><span class="lbl">Current</span><span style="font: 700 16px/40px var(--font-sans);">1 EUR = 4.3120 PLN · 27 Nov</span></div></div>
+              <div class="toolbar"><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Refresh now</button><span class="sub">Recent: 4.3120 (27 Nov) · 4.3085 (26 Nov) · 4.3201 (25 Nov)</span></div></div></section>
+          </sc-if>
+          <sc-if value="{{isCarriers}}" hint-placeholder-val="{{false}}">
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01"></path></svg>DHL eCommerce collections</h2></div><div class="card-b"><div class="grid-2"><label class="field"><span class="lbl">Collection fee (PLN)</span><input class="inp app-field" value="25.00"></label><label class="field"><span class="lbl">Hand parcels to DHL at the hub by</span><select class="inp app-field"><option>Booking a courier</option><option>Dropping at a service point</option></select></label></div></div></section>
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Hidden carrier services</h2><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</button></div><div class="card-b"><span class="cell"><span class="pill p-gray">FedEx · FIRST_OVERNIGHT</span><span class="pill p-gray">DPD · SATURDAY</span></span></div></section>
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"></path></svg>Hide slow options</h2></div><div class="card-b"><div class="grid-2"><label class="field"><span class="lbl">Hide options slower than (days)</span><input class="inp app-field" value="10"></label><label class="field"><span class="lbl">Or whose name contains</span><input class="inp app-field" value="Economy Freight"></label></div></div></section>
+          </sc-if>
+          <sc-if value="{{isCustomers}}" hint-placeholder-val="{{false}}">
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"></path></svg>Billing requirements</h2></div><div class="card-b">
+              <span class="cell" style="justify-content: space-between;"><span class="lbl">Require billing details before booking</span><button type="button" role="switch" aria-checked="true" class="sw on" aria-label="Require billing"></button></span>
+              <span class="cell" style="justify-content: space-between;"><span class="lbl">Tax registry check</span><span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Reachable</span></span>
+              <span class="cell" style="justify-content: space-between; opacity: .55;"><span class="lbl">Require address proof</span><span class="cell"><span class="sub">Not part of the product</span><button type="button" role="switch" aria-checked="false" class="sw" aria-label="Address proof" disabled></button></span></span></div></section>
+          </sc-if>
+          <sc-if value="{{isVat}}" hint-placeholder-val="{{false}}">
+            <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>VAT review alerts</h2></div><div class="card-b"><label class="field"><span class="lbl">Recipients</span><input class="inp app-field" value="[accountant email], [finance email]"></label></div></section>
+            <section class="card" style="opacity: .8;"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>VAT rules</h2><span class="pill p-gray"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Requires staff:write</span></div><div class="card-b"><span class="sub">You can view the matrix but not publish. Ask a Super Administrator for staff:write.</span></div></section>
+          </sc-if>
+          <div class="dlg-f"><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save {{groupLabel}}</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1300}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { g: 'money' }; }
+  renderVals() {
+    const G = [['money', 'Money', 'M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01'], ['carriers', 'Carriers', 'M3 7h11v10H3zM14 10h4l3 3v4h-7M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01'], ['customers', 'Customers', 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7'], ['vat', 'VAT', 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z']];
+    const b = 'width: 100%; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; font: 600 14px/20px var(--font-sans); cursor: pointer;';
+    const groups = G.map(([id, label, d]) => ({ label, d, cur: id === this.state.g ? 'page' : 'false', pick: () => this.setState({ g: id }), style: b + (id === this.state.g ? ' background: #eef5fc; color: #005db1;' : ' background: transparent; color: #374151;') }));
+    const g = this.state.g;
+    return { groups, isMoney: g === 'money', isCarriers: g === 'carriers', isCustomers: g === 'customers', isVat: g === 'vat', groupLabel: G.find((x) => x[0] === g)[1].toLowerCase() + ' settings' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User detail — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1150px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="users" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph">
+        <div style="display: flex; gap: 14px; align-items: center;">
+          <span style="width: 56px; height: 56px; border-radius: 16px; background: #005db1; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font: 800 18px/20px var(--font-sans);">CN</span>
+          <div><span class="crumb"><a href="Users.dc.html">Users</a><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>U-48120</span><h1>[Company name] <span class="pill p-green">Active</span> <span class="pill p-blue"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5"></path></svg>Business</span></h1><p>[email address] · joined 12 Oct 2026 · last active today</p></div>
+        </div>
+        <div class="toolbar"><a href="EmailCompose.dc.html" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email this customer</a><a href="CreateShipment.dc.html" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create shipment</a><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8"></path></svg>Ban</button></div>
+      </div>
+      <div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}} <span class="muted">{{t.n}}</span></button></sc-for><span class="pill p-violet" style="align-self: center; margin-left: 6px;">Proposal · one customer view</span></div>
+      <div class="grid-3">
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0"></path></svg>Profile</h2></div><div class="card-b"><dl class="kv"><dt>Contact</dt><dd>[Full name]</dd><dt>Email</dt><dd>[email address]<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Phone</dt><dd>[phone] <span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>verified</span></dd><dt>User code</dt><dd class="mono">U-48120<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Account</dt><dd>Business, approved 14 Oct</dd></dl></div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"></path></svg>Billing details</h2></div><div class="card-b"><dl class="kv"><dt>Invoice to</dt><dd>[Company name]</dd><dt>Address</dt><dd>[Street], 10115 Berlin, DE</dd><dt>VAT ID</dt><dd class="mono">[VAT ID]</dd><dt>Last check</dt><dd><span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Valid · VIES</span> 28 Nov</dd></dl></div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z"></path></svg>Addresses</h2><span class="sub">Required before booking</span></div><ul class="card-b" style="list-style: none; margin: 0;"><li><strong>Office</strong> <span class="pill p-blue">Default pick-up</span><span class="sub">ul. kpt. pilota Żwirki 17, 90-539 Łódź, PL</span></li><li><strong>Warehouse</strong><span class="sub">[Street], 95-010 Stryków, PL</span></li></ul></section>
+      </div>
+      <div class="row">
+        <section class="card" style="flex: 3 1 560px;"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg>Recent shipments</h2><a href="Shipments.dc.html" class="btn btn-g btn-sm">All 42<svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Tracking #</th><th scope="col">Route</th><th scope="col">Status</th><th scope="col" class="num">Paid</th></tr></thead><tbody>
+            <tr><td class="mono">MLS-30ZK2P11</td><td>PL → DE</td><td><span class="pill p-amber">Label to prepare</span></td><td class="num">€58.20</td></tr>
+            <tr><td class="mono">MLS-24K7Q9X2</td><td>PL → DE</td><td><span class="pill p-blue">In transit</span></td><td class="num">129.00 zł</td></tr>
+            <tr><td class="mono">MLS-19RA0B11</td><td>PL → NL</td><td><span class="pill p-green">Delivered</span></td><td class="num">€74.00</td></tr>
+          </tbody></table></div></section>
+        <section class="card" style="flex: 2 1 380px;"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"></path></svg>Recent estimates</h2><a href="Leads.dc.html" class="btn btn-g btn-sm">All 9<svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <ul class="card-b" style="list-style: none; margin: 0;"><li class="cell" style="justify-content: space-between;"><span>Łódź → Paris · 6 kg<span class="sub">28 Nov · Selected: Balanced</span></span><span class="pill p-green">Converted</span></li><li class="cell" style="justify-content: space-between;"><span>Łódź → Milan · 14 kg<span class="sub">25 Nov · no tier selected</span></span><span class="pill p-gray">Open</span></li></ul></section>
+      </div>
+      <div class="row">
+        <section class="card" style="flex: 1 1 420px;"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"></path></svg>Invoices</h2><span class="sub">1 unpaid · €58.20</span></div><div class="card-b"><span class="sub">Newest: FV/2026/11/0430 · €58.20 · Pending</span></div></section>
+        <section class="card" style="flex: 1 1 420px;"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5"></path></svg>Messages and emails</h2><span class="sub">1 open case</span></div><div class="card-b"><span class="sub">“Can you collect from our warehouse instead?” · Answered 27 Nov</span></div></section>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1150}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'overview' }; }
+  renderVals() {
+    const tabs = [['overview', 'Overview', 'M4 4h6v8H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 16h6v4H4z', ''], ['ship', 'Shipments', 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', '42'], ['inv', 'Invoices', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', '40'], ['est', 'Estimates', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z', '9'], ['msg', 'Messages', 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', '3'], ['mail', 'Emails sent', 'M3 6h18v12H3zM3 7l9 6 9-6', '5']]
+      .map(([id, label, d, n]) => ({ label, d, n, on: id === this.state.tab ? 'on' : '', sel: id === this.state.tab, pick: () => this.setState({ tab: id }) }));
+    return { tabs };
+  }
+}
+</script>
+</body>
+</html>

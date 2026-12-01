@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account changes — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="acct" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"></path></svg>Account changes</h1><p>Business upgrades and returns to individual. The account type decides which customs form the customer files.</p></div></div>
+      <section class="card" aria-labelledby="pol-h">
+        <div class="card-b" style="flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+          <span style="display: flex; flex-direction: column; gap: 2px;"><strong id="pol-h" style="font: 700 15px/20px var(--font-sans);">Allow business accounts to return to individual</strong><span class="sub">Off by default. When off, customers can’t request it.</span></span>
+          <button type="button" role="switch" aria-checked="{{allow}}" class="sw {{allowOn}}" aria-labelledby="pol-h" onClick="{{toggle}}"></button>
+        </div>
+      </section>
+      <section class="card" aria-label="Requests">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Customer</th><th scope="col">Change</th><th scope="col">Company / reason</th><th scope="col">NIP / Tax number</th><th scope="col">Requested</th><th scope="col">Action</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+            <tr><td>{{r.c}}<span class="sub mono">{{r.code}}</span></td><td><span class="pill {{r.tone}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.ch}}</span></td><td style="max-width: 300px;">{{r.why}}</td>
+            <td><span class="cell"><span class="mono">{{r.nip}}</span><sc-if value="{{r.hasNip}}" hint-placeholder-val="{{true}}"><span class="pill {{r.regTone}}">{{r.reg}}</span><button type="button" class="cp" aria-label="Copy NIP"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></sc-if></span></td>
+            <td class="muted">{{r.when}}</td>
+            <td><span class="cell"><button type="button" class="btn btn-p btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Approve</button><button type="button" class="btn btn-do btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>Reject</button></span></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+      <div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Approving a return to individual</strong> clears the company name and NIP from future invoices and switches the customer to the individual customs form. Past invoices don’t change. Rejecting emails your reason.</span></div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { allow: false }; }
+  renderVals() {
+    const rows = [
+      ['[Company name]', 'U-48410', 'To business', 'p-blue', 'M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5', '[Company name] · ships 40 parcels a month to DE and NL', '[NIP]', true, 'Registry: active', 'p-green', '3 h ago'],
+      ['[Company name]', 'U-48377', 'To business', 'p-blue', 'M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5', '[Company name] · e-commerce, needs VAT invoices', '[EU VAT]', true, 'VIES: not found', 'p-red', '1 day ago'],
+      ['[Full name]', 'U-41208', 'Back to individual', 'p-gray', 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0', 'Closed the company in October', '—', false, '', '', '2 days ago']
+    ].map(([c, code, ch, tone, d, why, nip, hasNip, reg, regTone, when]) => ({ c, code, ch, tone, d, why, nip, hasNip, reg, regTone, when }));
+    const a = this.state.allow;
+    return { rows, allow: a, allowOn: a ? 'on' : '', toggle: () => this.setState({ allow: !a }) };
+  }
+}
+</script>
+</body>
+</html>

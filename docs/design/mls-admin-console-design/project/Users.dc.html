@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Users — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1000px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="users" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Growth</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"></path></svg>Users</h1></div>
+        <a href="EmailCompose.dc.html" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email a group</a></div>
+      <div class="toolbar">
+        <label class="search app-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Name, email or user code" aria-label="Search users"></label>
+        <div role="group" aria-label="Status" class="toolbar"><sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><button type="button" class="chip {{f.on}}" aria-pressed="{{f.sel}}" onClick="{{f.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.d}}"></path></svg>{{f.label}} <span class="n">{{f.n}}</span></button></sc-for></div>
+      </div>
+      <sc-if value="{{anySel}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: #111827; color: #ffffff; font: 600 14px/20px var(--font-sans);"><span>{{selN}} selected</span><span class="pill p-violet">Proposal · selection reused by bulk email</span><span style="flex: 1;"></span><a href="EmailCompose.dc.html" class="btn btn-y btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email {{selN}} people</a><button type="button" class="btn btn-sm" style="background: transparent; color: #ffffff;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export</button></div>
+      </sc-if>
+      <section class="card" aria-label="Users">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col" style="width: 36px;"><input type="checkbox" class="check" aria-label="Select all"></th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">User code</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last active</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+            <tr class="{{r.cls}}"><td><input type="checkbox" class="check" checked="{{r.sel}}" onChange="{{r.toggle}}" aria-label="Select {{r.n}}"></td>
+              <td><a href="UserDetail.dc.html" style="font-weight: 700; text-decoration: none;">{{r.n}}</a></td>
+              <td><span class="cell"><svg class="ic ic-s" viewBox="0 0 24 24" aria-label="{{r.vLabel}}" style="color: {{r.vColor}};"><path d="{{r.vd}}"></path></svg>{{r.e}}<button type="button" class="cp" aria-label="Copy email"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span></td>
+              <td><span class="cell"><span class="mono">{{r.code}}</span><button type="button" class="cp" aria-label="Copy user code"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span></td>
+              <td><span class="pill {{r.tt}}">{{r.type}}</span></td><td><span class="pill {{r.st}}">{{r.s}}</span></td><td class="muted">{{r.j}}</td><td class="muted">{{r.a}}</td>
+              <td style="position: relative;"><button type="button" class="ibtn" aria-label="Actions for {{r.n}}" aria-expanded="{{r.open}}" onClick="{{r.menu}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button>
+                <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><div role="menu" style="position: absolute; right: 12px; top: 44px; z-index: 5; width: 210px; padding: 4px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(17,24,39,.12);">
+                  <a role="menuitem" href="UserDetail.dc.html" class="btn btn-g btn-sm" style="width: 100%; justify-content: flex-start;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>View details</a>
+                  <button role="menuitem" type="button" class="btn btn-g btn-sm" style="width: 100%; justify-content: flex-start;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg>Copy user code</button>
+                  <button role="menuitem" type="button" class="btn btn-g btn-sm" style="width: 100%; justify-content: flex-start;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"></path></svg>Manual verify</button>
+                  <button role="menuitem" type="button" class="btn btn-g btn-sm" style="width: 100%; justify-content: flex-start; color: #b45309;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8"></path></svg>Ban access</button>
+                  <button role="menuitem" type="button" class="btn btn-g btn-sm" style="width: 100%; justify-content: flex-start; color: #b91c1c;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete user</button>
+                </div></sc-if></td></tr>
+          </sc-for></tbody>
+        </table></div>
+        <div class="pager"><span style="display: flex; align-items: center; gap: 8px;">Rows per page <select class="app-field" aria-label="Rows per page"><option>10</option><option>20</option><option>30</option><option>50</option></select> · 1–8 of 3 412</span><nav aria-label="Pagination" style="display: flex; gap: 4px;"><button type="button" class="pg" aria-label="Previous"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on">1</button><button type="button" class="pg">2</button><button type="button" class="pg">3</button><button type="button" class="pg" aria-label="Next"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></nav></div>
+      </section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { f: 'all', sel: { 'U-48331': true, 'U-47702': true }, menu: 'U-47702' }; }
+  renderVals() {
+    const D = [['[Full name]', '[email address]', 'U-48331', 'Individual', 'p-gray', 'Active', 'p-green', true, '29 Nov', 'today'], ['[Company name]', '[email address]', 'U-48120', 'Business', 'p-blue', 'Active', 'p-green', true, '12 Oct', 'today'], ['[Full name]', '[email address]', 'U-47702', 'Individual', 'p-gray', 'Active', 'p-green', false, '27 Nov', '2 days ago'], ['[Company name]', '[email address]', 'U-47410', 'Business · review', 'p-violet', 'Flagged', 'p-amber', true, '20 Nov', '3 days ago'], ['[Full name]', '[email address]', 'U-46950', 'Individual', 'p-gray', 'Warned', 'p-amber', true, '2 Sep', '1 week ago'], ['[Full name]', '[email address]', 'U-45514', 'Individual', 'p-gray', 'Active', 'p-green', true, '14 Aug', '3 weeks ago'], ['[Full name]', '[email address]', 'U-44120', 'Individual', 'p-gray', 'Banned', 'p-red', true, '2 Jul', '2 months ago'], ['[Company name]', '[email address]', 'U-43008', 'Business', 'p-blue', 'Active', 'p-green', true, '19 Jun', 'today']];
+    const F = [['all', 'All', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', '3 412'], ['Active', 'Active', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6', '3 280'], ['Flagged', 'Flagged', 'M5 21V4h12l-2 4 2 4H5', '41'], ['Warned', 'Warned', 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '58'], ['Banned', 'Banned', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8', '33']];
+    const filters = F.map(([id, label, d, n]) => ({ label, d, n, on: id === this.state.f ? 'on' : '', sel: id === this.state.f, pick: () => this.setState({ f: id }) }));
+    const sel = this.state.sel;
+    const rows = D.filter((r) => this.state.f === 'all' || r[5] === this.state.f).map(([n, e, code, type, tt, s, st, v, j, a]) => ({ n, e, code, type, tt, s, st, j, a,
+      vd: v ? 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4' : 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01', vColor: v ? '#15803d' : '#b45309', vLabel: v ? 'Verified' : 'Unverified',
+      sel: !!sel[code], cls: sel[code] ? 'sel' : '', toggle: () => this.setState({ sel: { ...sel, [code]: !sel[code] } }),
+      open: this.state.menu === code, menu: () => this.setState({ menu: this.state.menu === code ? null : code }) }));
+    const n = Object.values(sel).filter(Boolean).length;
+    return { filters, rows, anySel: n > 0, selN: String(n) };
+  }
+}
+</script>
+</body>
+</html>

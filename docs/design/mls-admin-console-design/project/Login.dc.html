@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff sign-in — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div style="min-height: 860px; display: flex; font-family: var(--font-sans); color: #171717; background: #f9fafb;">
+  <aside style="flex: 0 0 520px; background: #005db1; color: #ffffff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between;">
+    <span style="font: 800 20px/24px var(--font-sans); letter-spacing: -0.01em;">Momentum <span style="color: #ffd100;">Admin</span></span>
+    <div style="display: flex; flex-direction: column; gap: 12px;"><h1 style="margin: 0; font: 800 36px/42px var(--font-sans);">Staff console</h1><p style="margin: 0; font: 400 16px/24px var(--font-sans); color: #dbeafe;">For Momentum Logistics staff only. Every sign-in is logged.</p></div>
+    <span style="font: 400 13px/18px var(--font-sans); color: #bfdbfe;">v2.14.0 · production</span>
+  </aside>
+  <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px;">
+    <section class="card" style="width: min(440px, 100%);" aria-labelledby="li-h"><div class="card-b" style="padding: 32px; gap: 18px;">
+      <sc-if value="{{isEmail}}" hint-placeholder-val="{{true}}">
+        <h2 id="li-h" style="margin: 0; font: 700 24px/30px var(--font-sans);">Sign in</h2>
+        <label class="field"><span class="lbl">Work email</span><input class="inp app-field" type="email" placeholder="name@company.com" autocomplete="username"></label>
+        <button type="button" class="btn btn-p" style="width: 100%; height: 48px;" onClick="{{next}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>Continue</button>
+      </sc-if>
+      <sc-if value="{{isPassword}}" hint-placeholder-val="{{false}}">
+        <button type="button" class="btn btn-g btn-sm" style="align-self: flex-start;" onClick="{{back}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>[email address]</button>
+        <h2 style="margin: 0; font: 700 24px/30px var(--font-sans);">Enter your password</h2>
+        <x-import component-from-global-scope="MLS.PasswordInput" label="Password" placeholder="Password"></x-import>
+        <button type="button" class="btn btn-p" style="width: 100%; height: 48px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Sign in</button>
+        <button type="button" class="btn btn-g" style="width: 100%;" onClick="{{toCode}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email me a code instead</button>
+      </sc-if>
+      <sc-if value="{{isCode}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 0; font: 700 24px/30px var(--font-sans);">Check your email</h2><p class="sub" style="margin: 0;">We sent a 6-digit code to [email address]. It expires in 10 minutes.</p>
+        <label class="field"><span class="lbl">Code</span><input class="inp app-field mono" inputmode="numeric" placeholder="000000" style="letter-spacing: 6px;"></label>
+        <button type="button" class="btn btn-p" style="width: 100%; height: 48px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Continue</button><span class="sub">Didn’t get it? <button type="button" class="btn btn-g btn-sm">Resend in 0:42</button></span>
+      </sc-if>
+      <sc-if value="{{isTotp}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 0; font: 700 24px/30px var(--font-sans);">Two-step verification</h2><p class="sub" style="margin: 0;">Enter the code from your authenticator app.</p>
+        <label class="field"><span class="lbl">6-digit code</span><input class="inp app-field mono" inputmode="numeric" placeholder="000000" style="letter-spacing: 6px;"></label>
+        <div class="note n-danger"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>That code didn’t work. Check your phone’s clock is set automatically.</span></div>
+        <button type="button" class="btn btn-p" style="width: 100%; height: 48px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"></path></svg>Verify</button><button type="button" class="btn btn-g" style="width: 100%;" onClick="{{toBackup}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM11 11h10M18 11v3M21 11v2"></path></svg>Use a backup code</button>
+      </sc-if>
+      <sc-if value="{{isBackup}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 0; font: 700 24px/30px var(--font-sans);">Use a backup code</h2><p class="sub" style="margin: 0;">Each code works once. After signing in, make new ones in Security.</p>
+        <label class="field"><span class="lbl">Backup code</span><input class="inp app-field mono" placeholder="XXXX-XXXX"></label>
+        <button type="button" class="btn btn-p" style="width: 100%; height: 48px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Verify</button>
+      </sc-if>
+      <sc-if value="{{isLocked}}" hint-placeholder-val="{{false}}">
+        <span class="dlg-ic" style="background: #fee2e2; color: #b91c1c;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+        <h2 style="margin: 0; font: 700 24px/30px var(--font-sans);">Too many attempts</h2>
+        <p class="sub" style="margin: 0;">Sign-in is paused for this account for 15 minutes. If this wasn’t you, tell a Super Administrator.</p>
+        <button type="button" class="btn btn-o" style="width: 100%;" onClick="{{back}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Back to sign in</button>
+      </sc-if>
+    </div></section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}, "step": {"type": "enum", "options": ["email", "password", "code", "totp", "backup", "locked"], "default": "email", "label": "Step"}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { step: props.step || 'email' }; }
+  renderVals() {
+    const s = this.state.step, go = (v) => () => this.setState({ step: v });
+    return { isEmail: s === 'email', isPassword: s === 'password', isCode: s === 'code', isTotp: s === 'totp', isBackup: s === 'backup', isLocked: s === 'locked', next: go('password'), back: go('email'), toCode: go('code'), toBackup: go('backup') };
+  }
+}
+</script>
+</body>
+</html>

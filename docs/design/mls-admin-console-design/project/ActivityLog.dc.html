@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity log — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="log" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">System</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Activity log</h1><p>Every staff action, newest first. Read-only.</p></div><button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export CSV</button></div>
+      <section class="card" aria-label="Activity">
+        <div class="card-h" style="flex-wrap: wrap; gap: 10px;"><label class="search app-field" style="flex: 1 1 260px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Reference, email or detail" aria-label="Search activity"></label>
+          <select class="inp app-field" aria-label="Staff member" style="width: 180px;"><option>Anyone</option></select><select class="inp app-field" aria-label="Action" style="width: 200px;"><option>All actions</option><option>Shipment</option><option>Refund</option><option>User</option><option>Settings</option><option>Email</option></select><select class="inp app-field" aria-label="Period" style="width: 160px;"><option>Last 7 days</option><option>Today</option><option>Last 30 days</option><option>Custom…</option></select></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead>
+        <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><tr><td class="muted" style="white-space: nowrap;">{{r.w}}</td><td>{{r.who}}</td><td><span class="pill {{r.t}}">{{r.a}}</span></td><td>{{r.d}}</td></tr></sc-for></tbody></table></div>
+        <div class="pager"><span class="sub">1–10 of 1,284</span><span class="cell"><select class="inp app-field" aria-label="Rows per page" style="width: 110px; height: 36px;"><option>10 / page</option><option>25 / page</option><option>50 / page</option></select><button type="button" class="pg" aria-label="Previous page"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on" aria-current="page">1</button><button type="button" class="pg">2</button><button type="button" class="pg">3</button><button type="button" class="pg" aria-label="Next page"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></span></div>
+      </section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+renderVals() {
+    const rows = [['Today 09:14', '[Full name]', 'Shipment cancelled', 'p-red', 'MLS-30ZK2P11 · reason emailed: “Customer asked”'], ['Today 09:02', '[Full name]', 'Label uploaded', 'p-blue', 'MLS-28QX7A04 · DPD · 1 PDF'], ['Today 08:47', '[Full name]', 'Refund approved', 'p-green', 'R-1042 · 182.40 zł to card'], ['Today 08:30', '[Full name]', 'Settings changed', 'p-violet', 'EUR buffer 1.0% → 1.5%'], ['Today 08:12', '[Full name]', 'Signed in', 'p-gray', 'Authenticator · Chrome on macOS'], ['Yesterday 17:55', '[Full name]', 'Bulk email sent', 'p-blue', '“Holiday delivery dates” · 1,204 sent, 3 failed'], ['Yesterday 16:20', '[Full name]', 'User banned', 'p-red', '[email address] · reason internal'], ['Yesterday 15:03', '[Full name]', 'VAT rules published', 'p-violet', '2 cells changed · PL → DE business'], ['Yesterday 11:40', '[Full name]', 'Role edited', 'p-violet', 'Support · added messages:write'], ['Yesterday 10:02', '[Full name]', 'Address request approved', 'p-green', 'MLS-27LM3C90 · customer emailed']]
+      .map(([w, who, a, t, d]) => ({ w, who, a, t, d }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

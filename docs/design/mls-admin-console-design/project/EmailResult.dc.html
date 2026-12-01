@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sending and sent history — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1050px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="mail" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Emails</h1></div>
+        <div class="tabs" role="tablist"><a role="tab" class="tab" href="EmailCompose.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send an email</a><a role="tab" class="tab" href="EmailTemplates.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Templates</a><a role="tab" aria-selected="true" class="tab on" href="EmailResult.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"></path></svg>Sent history</a></div></div>
+      <section class="card" aria-labelledby="pg-h" style="border: 2px solid {{border}};">
+        <div class="card-h"><div><h2 id="pg-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: {{border}};"><path d="{{icon}}"></path></svg>{{headline}}</h2><span class="sub">“Holiday delivery dates for December” · 1,284 recipients · started 10:46 by [Staff name]</span></div><span class="pill {{pillTone}}">{{pill}}</span></div>
+        <div class="card-b">
+          <div role="progressbar" aria-valuemin="0" aria-valuemax="1284" aria-valuenow="{{done}}" style="display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #e5e7eb;"><span style="width: {{okPct}}; background: #15803d;"></span><span style="width: {{failPct}}; background: #dc2626;"></span></div>
+          <div class="grid-auto" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Accepted</span><span class="v" style="color: #15803d;">{{ok}}</span></div>
+            <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>Failed</span><span class="v" style="color: #b91c1c;">{{fail}}</span></div>
+            <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"></path></svg>Remaining</span><span class="v">{{left}}</span></div>
+          </div>
+          <sc-if value="{{showFail}}" hint-placeholder-val="{{true}}">
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Why it failed</th><th scope="col" class="num">People</th><th scope="col">What to do</th></tr></thead><tbody>
+              <sc-for list="{{reasons}}" as="r" hint-placeholder-count="3"><tr><td>{{r.why}}</td><td class="num">{{r.n}}</td><td class="muted">{{r.todo}}</td></tr></sc-for>
+            </tbody></table></div>
+            <div class="dlg-f"><button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download failures</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Retry {{retryN}} that can be retried</button></div>
+          </sc-if>
+          <span class="sub">You can leave this page; sending continues in the background and the result stays in Sent history.</span>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="hs-h">
+        <div class="card-h"><h2 id="hs-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"></path></svg>Sent history</h2><a href="ActivityLog.dc.html" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Also in Activity log</a></div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Sent</th><th scope="col">Subject</th><th scope="col">Audience</th><th scope="col" class="num">Recipients</th><th scope="col">Result</th><th scope="col">By</th></tr></thead>
+          <tbody><sc-for list="{{hist}}" as="h" hint-placeholder-count="5"><tr><td class="muted">{{h.when}}</td><td><strong>{{h.subj}}</strong></td><td>{{h.aud}}</td><td class="num">{{h.n}}</td><td><span class="pill {{h.tone}}">{{h.res}}</span></td><td>{{h.by}}</td></tr></sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1050}, "state": {"editor": "enum", "options": ["sending", "partial", "failed", "sent"], "default": "partial"}}'>
+class Component extends DCLogic {
+renderVals() {
+    const st = this.props.state ?? 'partial';
+    const S = { sending: [612, 4, 668, 'Sending… 616 of 1,284', 'In progress', 'p-blue', '#005db1', 'M22 2 11 13M22 2l-7 20-4-9-9-4z'], partial: [1251, 33, 0, 'Sent, 33 failed', 'Partly failed', 'p-amber', '#b45309', 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'], failed: [0, 1284, 0, 'Not sent: email provider is down', 'All failed', 'p-red', '#b91c1c', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6'], sent: [1284, 0, 0, 'Sent to everyone', 'Sent', 'p-green', '#15803d', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6'] }[st];
+    const [ok, fail, left] = S;
+    const pct = (n) => (n / 1284 * 100).toFixed(1) + '%';
+    const reasons = st === 'failed' ? [{ why: 'Provider unavailable (SMTP 421)', n: '1,284', todo: 'Retry when the provider is back' }] : [{ why: 'Mailbox doesn’t exist (hard bounce)', n: '21', todo: 'Mark email invalid on the user' }, { why: 'Mailbox full', n: '7', todo: 'Retry later' }, { why: 'Rejected as spam by recipient server', n: '5', todo: 'Check content and sender domain' }];
+    const hist = [['Today 10:46', 'Holiday delivery dates for December', 'Never shipped + Business + Leads + 19', '1,284', S[4], S[5], '[Staff name]'], ['21 Nov', 'New: ship from Lagos to all of Europe', 'All users − banned', '3,379', 'Sent', 'p-green', '[Staff name]'], ['14 Nov', 'Your invoice VAT ID update', 'Picked by hand', '12', 'Sent', 'p-green', '[Staff name]'], ['2 Nov', 'Service update: DHL collections', 'Business accounts', '271', 'Partly failed (4)', 'p-amber', '[Staff name]']]
+      .map(([when, subj, aud, n, res, tone, by]) => ({ when, subj, aud, n, res, tone, by }));
+    return { ok: ok.toLocaleString('en-US'), fail: fail.toLocaleString('en-US'), left: left.toLocaleString('en-US'), done: ok + fail, okPct: pct(ok), failPct: pct(fail),
+      headline: S[3], pill: S[4], pillTone: S[5], border: S[6], icon: S[7], showFail: fail > 0, reasons, retryN: st === 'failed' ? '1,284' : '12', hist };
+  }
+}
+</script>
+</body>
+</html>

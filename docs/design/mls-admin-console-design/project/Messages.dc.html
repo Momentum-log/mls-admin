@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1050px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="msg" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Growth</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5"></path></svg>Messages</h1><p>Contact-form cases. Opening a case marks it Read; replying emails the customer in the Momentum design.</p></div></div>
+      <div class="row" style="align-items: stretch;">
+        <section class="card" style="flex: 1 1 360px; max-width: 440px; display: flex; flex-direction: column;" aria-label="Cases">
+          <div style="padding: 12px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #f3f4f6;">
+            <label class="search app-field" style="flex: none; min-width: 0;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Name, email or subject" aria-label="Search cases"></label>
+            <div class="toolbar"><sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><button type="button" class="chip {{f.on}}" aria-pressed="{{f.sel}}" onClick="{{f.pick}}" style="height: 32px;">{{f.label}} <span class="n">{{f.n}}</span></button></sc-for></div>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px;">
+            <sc-for list="{{cases}}" as="c" hint-placeholder-count="6">
+              <li><button type="button" onClick="{{c.pick}}" aria-current="{{c.cur}}" style="{{c.style}}">
+                <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%;"><strong style="font: {{c.weight}} 14px/20px var(--font-sans); color: #111827;">{{c.from}}</strong><span class="sub">{{c.when}}</span></span>
+                <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%; align-items: center;"><span style="font: 400 13px/18px var(--font-sans); color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.subj}}</span><span class="pill {{c.tone}}">{{c.s}}</span></span>
+              </button></li>
+            </sc-for>
+          </ul>
+        </section>
+        <section class="card" style="flex: 999 1 560px; display: flex; flex-direction: column;" aria-labelledby="cv-h">
+          <div class="card-h"><div><h2 id="cv-h">Can you collect from our warehouse instead?</h2><span class="sub">[Full name] · [email address] · linked to U-48120 · MLS-30ZK2P11</span></div>
+            <span class="cell"><span class="pill p-amber">{{status}}</span><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6"></path></svg>Mark resolved</button><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Reopen</button></span></div>
+          <div class="card-b" style="flex: 1; background: #f9fafb;">
+            <article style="align-self: flex-start; max-width: 78%; padding: 14px 16px; border-radius: 16px 16px 16px 4px; background: #ffffff; border: 1px solid #e5e7eb; font: 400 14px/21px var(--font-sans);"><span class="sub" style="margin-bottom: 6px;">Customer · contact form · 29 Nov 08:14</span>Hi, we booked MLS-30ZK2P11 for pickup at our office but the boxes are at our warehouse in Stryków. Can the courier collect there on Tuesday?</article>
+            <article style="align-self: flex-end; max-width: 78%; padding: 14px 16px; border-radius: 16px 16px 4px 16px; background: #005db1; color: #ffffff; font: 400 14px/21px var(--font-sans);"><span class="sub" style="margin-bottom: 6px; color: #d6e6f5;">[Staff name] · emailed · 29 Nov 09:40</span>Yes, we can. We’ll update the pickup address and send the new label shortly.</article>
+            <article style="align-self: flex-start; max-width: 78%; padding: 14px 16px; border-radius: 16px 16px 16px 4px; background: #fffbeb; border: 1px dashed #fcb417; font: 400 14px/21px var(--font-sans);"><span class="sub" style="margin-bottom: 6px;">Customer reply · logged by [Staff name] · 29 Nov 11:02</span>Thank you! Please ask the driver to use gate 2.</article>
+          </div>
+          <div style="padding: 14px 18px; border-top: 1px solid #f3f4f6; display: flex; flex-direction: column; gap: 10px;">
+            <div class="tabs" role="tablist"><sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button type="button" role="tab" class="tab {{m.on}}" aria-selected="{{m.sel}}" onClick="{{m.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.d}}"></path></svg>{{m.label}}</button></sc-for></div>
+            <div class="app-field" style="border-radius: 12px; overflow: hidden;">
+              <div role="toolbar" aria-label="Formatting" style="display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;"><button type="button" class="cp" aria-label="Bold" style="font-weight: 800;">B</button><button type="button" class="cp" aria-label="Italic" style="font-style: italic;">I</button><button type="button" class="cp" aria-label="Heading">H</button><button type="button" class="cp" aria-label="List"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button><button type="button" class="cp" aria-label="Link"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></button><button type="button" class="cp" aria-label="Button"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+              <textarea aria-label="Message" rows="3" placeholder="{{ph}}" style="display: block; width: 100%; box-sizing: border-box; border: 0; outline: none; padding: 12px; font: 400 14px/20px var(--font-sans); resize: vertical;"></textarea>
+            </div>
+            <div class="cell" style="justify-content: space-between; flex-wrap: wrap;"><span class="note {{noteCls}}" style="padding: 8px 12px;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>{{note}}</span><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>{{cta}}</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1050}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { f: 'all', sel: 'c1', mode: 'reply' }; }
+  renderVals() {
+    const tone = { New: 'p-amber', Read: 'p-blue', Answered: 'p-green', Resolved: 'p-gray' };
+    const D = [['c1', '[Full name]', 'Can you collect from our warehouse instead?', '11:02', 'New'], ['c2', '[Full name]', 'Invoice needs our VAT ID', '08:40', 'New'], ['c3', '[Full name]', 'Parcel shows delivered but not received', 'Yesterday', 'Read'], ['c4', '[Full name]', 'Do you ship to Ghana?', 'Yesterday', 'Answered'], ['c5', '[Full name]', 'Pickup missed on Friday', '27 Nov', 'Resolved'], ['c6', '[Full name]', 'Bulk rates for 50 parcels a month', '26 Nov', 'New']];
+    const filters = [['all', 'All', 6], ['New', 'New', 3], ['Read', 'Read', 1], ['Answered', 'Answered', 1], ['Resolved', 'Resolved', 1]].map(([id, label, n]) => ({ label, n: String(n), on: id === this.state.f ? 'on' : '', sel: id === this.state.f, pick: () => this.setState({ f: id }) }));
+    const cb = 'width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; border: 0;';
+    const cases = D.filter((c) => this.state.f === 'all' || c[4] === this.state.f).map(([id, from, subj, when, s]) => ({ from, subj, when, s, tone: tone[s], weight: s === 'New' ? 800 : 600, cur: id === this.state.sel ? 'true' : 'false',
+      pick: () => this.setState({ sel: id }), style: cb + (id === this.state.sel ? ' background: #eef5fc;' : ' background: transparent;') }));
+    const modes = [['reply', 'Reply to customer', 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v4'], ['log', 'Log a customer reply', 'M9 3h6v3H9zM8 5H5v16h14V5h-3']].map(([id, label, d]) => ({ label, d, on: id === this.state.mode ? 'on' : '', sel: id === this.state.mode, pick: () => this.setState({ mode: id }) }));
+    const r = this.state.mode === 'reply';
+    return { filters, cases, modes, status: 'New',
+      ph: r ? 'Write your reply. The customer’s message is quoted below it.' : 'Paste the reply the customer sent by email',
+      note: r ? 'Emailed to the customer; case becomes Answered' : 'Not emailed; case goes back to New',
+      noteCls: r ? 'n-cust' : 'n-info', cta: r ? 'Send reply' : 'Add to thread' };
+  }
+}
+</script>
+</body>
+</html>

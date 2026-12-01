@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cancellations — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="cxl" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6"></path></svg>Cancellation requests</h1><p>Approving a paid shipment opens a refund. Rejecting emails your reason and the shipment goes ahead.</p></div>
+        <div class="tabs"><button type="button" class="tab on">Pending · 2</button><button type="button" class="tab">Approved</button><button type="button" class="tab">Rejected</button><button type="button" class="tab">Withdrawn</button></div></div>
+      <section class="card" aria-label="Requests">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Shipment</th><th scope="col">Customer</th><th scope="col">Customer’s reason</th><th scope="col">Requested</th><th scope="col">If approved</th><th scope="col">Action</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+            <tr><td><span class="mono" style="font-weight: 700;">{{r.t}}</span><span class="sub">{{r.s}}</span></td><td>{{r.c}}</td><td style="max-width: 320px;">“{{r.why}}”</td><td class="muted">{{r.when}}</td><td><span class="pill {{r.tone}}">{{r.then}}</span></td>
+            <td><span class="cell"><button type="button" class="btn btn-p btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Approve</button><button type="button" class="btn btn-do btn-sm" onClick="{{r.reject}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>Reject</button></span></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="dialog" aria-labelledby="rj-h">
+        <span class="dlg-ic" style="background: #fee2e2; color: #b91c1c;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6"></path></svg></span>
+        <h2 id="rj-h">Reject cancellation · MLS-29KD4M81</h2>
+        <label class="field"><span class="cell" style="justify-content: space-between;"><span class="lbl">Reason (required)</span><span class="pill p-amber"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Emailed to the customer</span></span><textarea class="inp app-field" rows="4" placeholder="Explain why the shipment goes ahead"></textarea></label>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer gets an email:</strong> “Your cancellation request was declined. The shipment goes ahead.” followed by your reason.</span></div>
+        <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-d"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Reject and email</button></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true }; }
+  renderVals() {
+    const rows = [['MLS-29KD4M81', 'Paid · awaiting fulfilment', '[Customer name]', 'Recipient moved, no longer at that address', '2 h ago', 'Refund €41.20 opens', 'p-violet'], ['MLS-31QF7A20', 'Created · unpaid', '[Customer name]', 'Booked twice by mistake', '5 h ago', 'Cancelled, nothing to refund', 'p-gray']]
+      .map(([t, s, c, why, when, then, tone]) => ({ t, s, c, why, when, then, tone, reject: () => this.setState({ dlg: true }) }));
+    return { rows, dlg: this.state.dlg, close: () => this.setState({ dlg: false }) };
+  }
+}
+</script>
+</body>
+</html>

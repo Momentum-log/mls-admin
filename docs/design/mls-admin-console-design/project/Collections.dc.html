@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collections — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="coll" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01"></path></svg>Collections</h1><p>Momentum’s DHL eCommerce first-mile: collect from the customer, check in at the Łódź hub, hand over to DHL.</p></div>
+        <div class="tabs"><button type="button" class="tab on">Open · 3</button><button type="button" class="tab">Done</button></div></div>
+      <section class="card" aria-label="Collections">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Tracking #</th><th scope="col">Customer</th><th scope="col">Collect from</th><th scope="col">Status</th><th scope="col">Collection fee</th><th scope="col">Next step</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+            <tr><td><span class="cell"><span class="mono" style="font-weight: 700;">{{r.t}}</span><button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span></td><td>{{r.c}}</td><td>{{r.from}}<span class="sub">{{r.when}}</span></td>
+            <td><span class="pill {{r.st}}">{{r.s}}</span></td>
+            <td><span class="cell">{{r.fee}}<sc-if value="{{r.canWaive}}" hint-placeholder-val="{{false}}"><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"></path></svg>Waive</button></sc-if></span></td>
+            <td><button type="button" class="btn {{r.btn}} btn-sm" onClick="{{r.act}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.next}}</button></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+      <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>The flow is: collected → <strong>Is the parcel at the hub?</strong> → <strong>Hand over to DHL</strong> → <strong>Has the carrier got the parcel?</strong> Each answer updates the customer’s tracking.</span></div>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="dialog" aria-labelledby="ho-h">
+        <span class="dlg-ic" style="background: #dbeafe; color: #1d4ed8;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01"></path></svg></span>
+        <h2 id="ho-h">Hand over to DHL · MLS-29DH4K10</h2>
+        <div class="tabs" role="tablist"><sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button type="button" role="tab" class="tab {{m.on}}" aria-selected="{{m.sel}}" onClick="{{m.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.d}}"></path></svg>{{m.label}}</button></sc-for></div>
+        <sc-if value="{{courier}}" hint-placeholder-val="{{true}}">
+          <div class="grid-3"><label class="field"><span class="lbl">Date</span><input class="inp app-field" value="Mon 30 Nov"></label><label class="field"><span class="lbl">Ready from</span><input class="inp app-field" value="12:00"></label><label class="field"><span class="lbl">Hub closes</span><input class="inp app-field" value="17:00"></label></div>
+          <label class="field"><span class="lbl">Note for the courier</span><input class="inp app-field" placeholder="Gate, dock or contact"></label>
+        </sc-if>
+        <sc-if value="{{point}}" hint-placeholder-val="{{false}}"><label class="field"><span class="lbl">DHL service point code</span><input class="inp app-field" placeholder="e.g. PL-LDZ-0123"></label></sc-if>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer sees:</strong> “Handed to our delivery partner” once DHL confirms.</span></div>
+        <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>{{cta}}</button></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true, mode: 'courier' }; }
+  renderVals() {
+    const open = () => this.setState({ dlg: true });
+    const rows = [
+      ['MLS-29DH4K10', '[Company name]', 'Łódź · Office', 'Collected today 10:20', 'At hub', 'p-blue', '25.00 zł · paid', false, 'Hand over to DHL', 'btn-p', 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01'],
+      ['MLS-29DG2T55', '[Customer name]', 'Zgierz · Home', 'Booked Mon 14:00–16:00', 'Collection booked', 'p-amber', '25.00 zł · unpaid', true, 'Is it at the hub?', 'btn-o', 'M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 9v3M12 12l-5 4M12 12l5 4'],
+      ['MLS-28DC9P02', '[Customer name]', 'Łódź · Home', 'Handed to DHL 27 Nov', 'With DHL?', 'p-violet', 'Waived', false, 'Has DHL got it?', 'btn-o', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6']
+    ].map(([t, c, from, when, s, st, fee, canWaive, next, btn, d]) => ({ t, c, from, when, s, st, fee, canWaive, next, btn, d, act: open }));
+    const modes = [['courier', 'Book a courier', 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01'], ['point', 'Service point', 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z']].map(([id, label, d]) => ({ label, d, on: id === this.state.mode ? 'on' : '', sel: id === this.state.mode, pick: () => this.setState({ mode: id }) }));
+    const c = this.state.mode === 'courier';
+    return { rows, modes, courier: c, point: !c, cta: c ? 'Book DHL courier' : 'Confirm drop at service point', dlg: this.state.dlg, close: () => this.setState({ dlg: false }) };
+  }
+}
+</script>
+</body>
+</html>

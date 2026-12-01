@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VAT review — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="vatr" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Finance</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"></path></svg>VAT review</h1><p>Orders accepted at 0% awaiting the accountant, and orders held because the tax registry couldn’t be reached. The customer’s price never changes.</p></div>
+        <div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+      <div class="row">
+        <section class="card" style="flex: 3 1 620px;" aria-label="Reviews">
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th scope="col">Order</th><th scope="col">Why</th><th scope="col">Client type</th><th scope="col">Route</th><th scope="col">VAT</th><th scope="col" class="num">Total</th></tr></thead>
+            <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+              <tr class="{{r.cls}}"><td><button type="button" onClick="{{r.pick}}" class="mono" style="border: 0; background: transparent; padding: 0; color: #005db1; font-weight: 700; cursor: pointer;">{{r.o}}</button></td><td><span class="pill {{r.wt}}">{{r.why}}</span></td><td>{{r.ct}}</td><td>{{r.route}}</td><td><span class="pill p-gray">{{r.vat}}</span></td><td class="num">{{r.tot}}</td></tr>
+            </sc-for></tbody>
+          </table></div>
+        </section>
+        <section class="card" style="flex: 2 1 380px;" aria-labelledby="rv-h">
+          <div class="card-h"><h2 id="rv-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"></path></svg>Resolve MLS-26NQ8R40</h2><span class="pill p-amber">Open</span></div>
+          <div class="card-b">
+            <dl class="kv"><dt>Accepted at</dt><dd>0% (NP_REVIEW)</dd><dt>Client</dt><dd>Individual, abroad (NG)</dd><dt>Route</dt><dd>Lagos → Łódź</dd><dt>Matrix</dt><dd>v14</dd><dt>Total</dt><dd>€212.00</dd></dl>
+            <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;"><legend class="lbl" style="margin-bottom: 8px;">Accountant’s decision</legend>
+              <label class="cell"><input type="radio" name="d" class="check" checked>0% confirmed</label><label class="cell"><input type="radio" name="d" class="check">23% applies, Momentum absorbs the VAT</label></fieldset>
+            <label class="field"><span class="cell" style="justify-content: space-between;"><span class="lbl">Note (required)</span><span class="pill p-gray"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Internal only</span></span><textarea class="inp app-field" rows="3" placeholder="Accountant’s reasoning, kept on record"></textarea></label>
+            <div class="note n-ok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span>The customer is not notified and their price doesn’t change.</span></div>
+            <div class="dlg-f"><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Resolve</button></div>
+          </div>
+        </section>
+      </div>
+      <section class="card"><div class="card-b" style="flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap;"><span class="cell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg><span>Alerts go to <strong>[accountant email]</strong> and <strong>[finance email]</strong></span></span><a href="Settings.dc.html" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Change recipients</a></div></section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'open', sel: 'MLS-26NQ8R40' }; }
+  renderVals() {
+    const D = [['MLS-26NQ8R40', '0% awaiting accountant', 'p-amber', 'Individual, abroad', 'NG → PL', 'NP_REVIEW', '€212.00', 'open'], ['MLS-30KQ1D02', 'Registry unreachable', 'p-red', 'Business, EU VAT', 'PL → DE', 'held', '€96.40', 'open'], ['MLS-29UV7N38', '0% awaiting accountant', 'p-amber', 'Individual, abroad', 'NG → DE', 'NP_REVIEW', '€188.00', 'open'], ['MLS-21AX0E66', 'Resolved: 0% confirmed', 'p-green', 'Individual, abroad', 'NG → PL', '0', '€140.00', 'resolved']];
+    const tabs = [['open', 'Open · 3'], ['resolved', 'Resolved'], ['all', 'All']].map(([id, label]) => ({ label, on: id === this.state.tab ? 'on' : '', sel: id === this.state.tab, pick: () => this.setState({ tab: id }) }));
+    const rows = D.filter((d) => this.state.tab === 'all' || d[7] === this.state.tab).map(([o, why, wt, ct, route, vat, tot]) => ({ o, why, wt, ct, route, vat, tot, cls: o === this.state.sel ? 'sel' : '', pick: () => this.setState({ sel: o }) }));
+    return { tabs, rows };
+  }
+}
+</script>
+</body>
+</html>

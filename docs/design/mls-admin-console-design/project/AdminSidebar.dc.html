@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<aside style="width: 264px; min-height: 1000px; box-sizing: border-box; padding: 16px 12px; display: flex; flex-direction: column; gap: 14px; background: #ffffff; font-family: var(--font-sans); color: var(--text-body, #171717);">
+  <a href="Main.dc.html" aria-label="Momentum admin home" style="display: flex; align-items: center; gap: 10px; padding: 4px 8px; text-decoration: none;">
+    <img src="/_blob/7911e7e392d4842c4872c253d671bf35" alt="Momentum Logistics Service" style="height: 30px; width: auto;">
+    <span style="font: 700 10px/12px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; padding: 3px 6px; border-radius: 6px; background: #111827; color: #ffffff;">Admin</span>
+  </a>
+  <nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 14px;">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; gap: 1px;">
+        <span style="padding: 0 10px 4px; font: 700 11px/14px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: #6b7280;">{{g.label}}</span>
+        <sc-for list="{{g.items}}" as="n" hint-placeholder-count="5">
+          <div style="position: relative;">
+            <a href="{{n.href}}" title="{{n.tip}}" aria-current="{{n.cur}}" aria-disabled="{{n.locked}}" style="{{n.style}}">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>
+              <span style="flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{n.label}}</span>
+              <sc-if value="{{n.showCount}}" hint-placeholder-val="{{false}}"><span style="{{n.countStyle}}">{{n.count}}</span></sc-if>
+              <sc-if value="{{n.locked}}" hint-placeholder-val="{{false}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-label="Locked"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
+            </a>
+            <sc-if value="{{n.showTip}}" hint-placeholder-val="{{false}}">
+              <span role="tooltip" style="position: absolute; left: calc(100% - 8px); top: 4px; z-index: 5; width: 200px; padding: 8px 10px; border-radius: 10px; background: #111827; color: #ffffff; font: 500 12px/16px var(--font-sans); box-shadow: 0 10px 15px -3px rgba(17,24,39,.3);">{{n.tip}}</span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </nav>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 264, "height": 1000}, "active": {"editor": "text", "default": "dash"}, "role": {"editor": "enum", "options": ["super", "operations", "finance", "support"], "default": "super"}}'>
+class Component extends DCLogic {
+renderVals() {
+    const active = this.props.active ?? 'dash';
+    const role = this.props.role ?? 'super';
+    const allow = {
+      super: () => true,
+      operations: (p) => ['dashboard', 'shipment', 'user', 'carrier'].includes(p),
+      finance: (p) => ['dashboard', 'shipment', 'staff-finance'].includes(p),
+      support: (p) => ['dashboard', 'user', 'leads', 'inquiries', 'email'].includes(p)
+    }[role] || (() => true);
+    const G = [
+      ['Operations', [
+        ['dash', 'Dashboard', 'Main.dc.html', 'M4 4h6v8H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 16h6v4H4z', 'dashboard'],
+        ['ship', 'Shipments', 'Shipments.dc.html', 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', 'shipment'],
+        ['labels', 'Labels to prepare', 'Labels.dc.html', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4', 'shipment', '7', 'warn'],
+        ['coll', 'Collections', 'Collections.dc.html', 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01', 'shipment', '3', 'soft'],
+        ['legs', 'Multi-leg ops', 'MultiLeg.dc.html', 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0 .01M6 17V9a4 4 0 0 1 4-4h2M18 7v8a4 4 0 0 1-4 4h-2', 'shipment', '2', 'soft'],
+        ['cxl', 'Cancellations', 'Cancellations.dc.html', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6', 'shipment', '2', 'soft'],
+        ['addr', 'Address requests', 'AddressRequests.dc.html', 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', 'user'],
+        ['acct', 'Account changes', 'AccountChanges.dc.html', 'M7 7h13l-4-4M17 17H4l4 4', 'user', '1', 'soft']
+      ]],
+      ['Finance', [
+        ['inv', 'Invoices', 'Invoices.dc.html', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'shipment'],
+        ['ref', 'Refunds', 'Refunds.dc.html', 'M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10', 'shipment', '2', 'soft'],
+        ['vat', 'VAT rules', 'VatRules.dc.html', 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18', 'staff-finance'],
+        ['vatr', 'VAT review', 'VatReview.dc.html', 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z', 'staff-finance', '3', 'warn'],
+        ['com', 'Commissions', 'Commissions.dc.html', 'M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z', 'staff-finance'],
+        ['rates', 'Momentum rates', 'MomentumRates.dc.html', 'M10 4l2 6 7 1c1 0 2 1 2 2s-1 1-2 1l-7 1-2 5h-2l1-5-5-1-1 2H2l1-4-1-4h1l1 2 5-1-1-6z', 'staff-finance']
+      ]],
+      ['Growth', [
+        ['users', 'Users', 'Users.dc.html', 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7', 'user'],
+        ['leads', 'Marketing leads', 'Leads.dc.html', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z', 'leads'],
+        ['enq', 'Partner enquiries', 'Enquiries.dc.html', 'M11 17l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4L15 8M3 12 8 7l4 1 3-3M3 12l6 6', 'inquiries'],
+        ['msg', 'Messages', 'Messages.dc.html', 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', 'inquiries', '4', 'warn']
+      ]],
+      ['Configuration', [
+        ['car', 'Carriers', 'Carriers.dc.html', 'M3 7h11v10H3zM14 10h4l3 3v4h-7M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', 'carrier'],
+        ['hub', 'Hub and routing', 'Hub.dc.html', 'M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 9v3M12 12l-5 4M12 12l5 4', 'staff'],
+        ['set', 'Settings', 'Settings.dc.html', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', 'dashboard'],
+        ['mail', 'Emails', 'EmailCompose.dc.html', 'M3 6h18v12H3zM3 7l9 6 9-6', 'email']
+      ]],
+      ['System', [
+        ['staff', 'Staff and roles', 'Staff.dc.html', 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7', 'staff'],
+        ['log', 'Activity log', 'ActivityLog.dc.html', 'M3 12h4l3-8 4 16 3-8h4', 'staff'],
+        ['sec', 'Security', 'Security.dc.html', 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z', 'super']
+      ]]
+    ];
+    const perm = { dashboard: 'dashboard:read', shipment: 'shipment:read', user: 'user:read', leads: 'leads:read', inquiries: 'inquiries:read', carrier: 'carrier:read', staff: 'staff:read', 'staff-finance': 'staff:read', email: 'email:read', super: 'Super Administrator' };
+    let tipShown = false;
+    const base = 'display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 10px; font: 600 14px/18px var(--font-sans); text-decoration: none;';
+    const groups = G.map(([label, items]) => ({ label, items: items.map(([id, l, href, d, p, count, tone]) => {
+      const ok = p === 'super' ? role === 'super' : allow(p);
+      const locked = !ok;
+      const showTip = locked && !tipShown; if (showTip) tipShown = true;
+      const on = id === active;
+      return { id, label: l, href: locked ? 'AccessDenied.dc.html' : href, d, locked,
+        cur: on ? 'page' : 'false', showTip,
+        tip: locked ? 'Requires ' + perm[p] + '. Ask a Super Administrator for access.' : l,
+        count: count || '', showCount: !!count && !locked,
+        countStyle: 'min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font: 700 11px/14px var(--font-sans); ' + (on ? 'background: #ffffff; color: #005db1;' : tone === 'warn' ? 'background: #fcb417; color: #171717;' : 'background: #e5e7eb; color: #374151;'),
+        style: base + (on ? ' background: var(--brand-blue, #005db1); color: #ffffff;' : locked ? ' color: #6b7280;' : ' color: #374151;') };
+    }) }));
+    return { groups };
+  }
+}
+</script>
+</body>
+</html>

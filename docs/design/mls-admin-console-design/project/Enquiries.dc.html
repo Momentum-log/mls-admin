@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Partner enquiries — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="enq" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Growth</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4L15 8M3 12 8 7l4 1 3-3M3 12l6 6"></path></svg>Partner enquiries</h1><p>Freight partnership requests from the website. A specialist promised a reply within 24 hours.</p></div></div>
+      <div class="toolbar">
+        <label class="search app-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Name, company, email or phone" aria-label="Search enquiries"></label>
+        <div class="tabs" role="tablist" aria-label="Status"><sc-for list="{{status}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+        <div class="toolbar" role="group" aria-label="Freight type"><button type="button" class="chip"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01"></path></svg>Road</button><button type="button" class="chip"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>Sea</button><button type="button" class="chip"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 7 1c1 0 2 1 2 2s-1 1-2 1l-7 1-2 5h-2l1-5-5-1-1 2H2l1-4-1-4h1l1 2 5-1-1-6z"></path></svg>Air</button></div>
+      </div>
+      <section class="card" aria-label="Enquiries">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Contact</th><th scope="col">Freight</th><th scope="col">What they need</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Reply</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+            <tr><td><strong>{{r.n}}</strong><span class="sub">{{r.co}} · {{r.e}}</span></td><td><span class="pill p-blue"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.f}}</span></td><td style="max-width: 360px;">{{r.need}}</td><td><span class="{{r.ageCls}}">{{r.when}}</span></td>
+            <td><select class="inp app-field" style="width: 140px; height: 34px;" aria-label="Status"><option selected="{{r.p}}">Pending</option><option selected="{{r.c}}">Contacted</option><option selected="{{r.r}}">Resolved</option></select></td>
+            <td><span class="cell"><a href="EmailCompose.dc.html" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email</a><a href="tel:" class="ibtn" aria-label="Call"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM11 18h2"></path></svg></a></span></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+      <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"></path></svg><span><strong>Proposal:</strong> Messages, Partner enquiries and Account changes share one case pattern (status, owner, reply, history), so they could become one inbox with three filters.</span></div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { s: 'all' }; }
+  renderVals() {
+    const D = [['[Full name]', '[Company name]', '[work email]', 'Road', 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01', 'FTL Łódź → Rotterdam, 2 trucks a week from January', '3 h ago', 'Pending', false], ['[Full name]', '[Company name]', '[work email]', 'Sea', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', '40 ft containers Lagos → Gdańsk, monthly', '26 h ago', 'Pending', true], ['[Full name]', '[Company name]', '[work email]', 'Air', 'M10 4l2 6 7 1c1 0 2 1 2 2s-1 1-2 1l-7 1-2 5h-2l1-5-5-1-1 2H2l1-4-1-4h1l1 2 5-1-1-6z', 'Urgent machine parts 300 kg to Toronto', '2 days ago', 'Contacted', false], ['[Full name]', '[Company name]', '[work email]', 'Road', 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01', 'LTL pallets PL → CZ, 6 per week', '5 days ago', 'Resolved', false]];
+    const status = [['all', 'All'], ['Pending', 'Pending · 2'], ['Contacted', 'Contacted'], ['Resolved', 'Resolved']].map(([id, label]) => ({ label, on: id === this.state.s ? 'on' : '', sel: id === this.state.s, pick: () => this.setState({ s: id }) }));
+    const rows = D.filter((r) => this.state.s === 'all' || r[7] === this.state.s).map(([n, co, e, f, d, need, when, st, late]) => ({ n, co, e, f, d, need, when, ageCls: late ? 'pill p-red' : 'muted', p: st === 'Pending', c: st === 'Contacted', r: st === 'Resolved' }));
+    return { status, rows };
+  }
+}
+</script>
+</body>
+</html>

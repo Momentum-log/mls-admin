@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shipments — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1150px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="ship" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph">
+        <div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg>Shipments</h1></div>
+        <a href="CreateShipment.dc.html" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create shipment</a>
+      </div>
+      <div class="toolbar">
+        <label class="search app-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Search shipments</span><input type="search" placeholder="Tracking, user name, email or user code"></label>
+        <label class="field" style="flex: 0 0 220px;"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Status</span>
+          <select class="inp app-field"><option>All statuses (18)</option><option>Label to prepare</option><option>Awaiting hub confirmation</option><option>In transit</option><option>Payment failed</option></select></label>
+        <button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"></path></svg>More filters</button>
+        <button type="button" class="btn btn-g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export</button>
+      </div>
+      <sc-if value="{{anySel}}" hint-placeholder-val="{{true}}">
+        <div role="region" aria-label="Bulk actions" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: #111827; color: #ffffff; font: 600 14px/20px var(--font-sans);">
+          <span>{{selCount}} selected</span><span style="flex: 1;"></span>
+          <label style="display: inline-flex; align-items: center; gap: 8px; font: 500 13px/18px var(--font-sans);"><input type="checkbox" class="check">Force (skip safety checks)</label>
+          <a href="ShipmentDialogs.dc.html" class="btn btn-d btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete {{selCount}}</a>
+          <button type="button" class="btn btn-sm" style="background: transparent; color: #ffffff;" onClick="{{clearSel}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>Clear</button>
+        </div>
+      </sc-if>
+      <section class="card" aria-label="Shipments">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col" style="width: 36px;"><input type="checkbox" class="check" aria-label="Select all"></th><th scope="col">Tracking #</th><th scope="col">User / customer</th><th scope="col">Route</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col" class="num">Amount</th><th scope="col">Date</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+              <tr class="{{r.cls}}">
+                <td><input type="checkbox" class="check" aria-label="Select {{r.t}}" checked="{{r.sel}}" onChange="{{r.toggle}}"></td>
+                <td><span class="cell"><button type="button" onClick="{{r.open}}" class="mono" style="border: 0; background: transparent; padding: 0; color: #005db1; font-weight: 700; cursor: pointer;">{{r.t}}</button><button type="button" class="cp" aria-label="Copy tracking number"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button><sc-if value="{{r.hub}}" hint-placeholder-val="{{false}}"><span class="pill p-violet">Hub-routed</span></sc-if></span></td>
+                <td>{{r.c}}<span class="sub mono">{{r.code}}</span></td>
+                <td>{{r.route}}<span class="sub">{{r.carrier}}</span></td>
+                <td><x-import component-from-global-scope="MLS.StatusBadge" status="{{r.s}}" label="{{r.sl}}" tone="{{r.tone}}" small="{{yes}}"></x-import></td>
+                <td><span class="pill {{r.payTone}}">{{r.pay}}</span></td>
+                <td class="num">{{r.amt}}</td>
+                <td class="muted">{{r.date}}</td>
+                <td><button type="button" class="ibtn" aria-label="Open {{r.t}}" onClick="{{r.open}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table></div>
+        <div class="pager">
+          <span style="display: flex; align-items: center; gap: 8px;">Rows per page <select class="app-field" aria-label="Rows per page"><option>10</option><option>20</option><option>30</option><option>50</option></select> · 1–10 of 9 870</span>
+          <nav aria-label="Pagination" style="display: flex; gap: 4px;"><button type="button" class="pg" aria-label="Previous page"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on" aria-current="page">1</button><button type="button" class="pg">2</button><button type="button" class="pg">3</button><button type="button" class="pg">…</button><button type="button" class="pg">987</button><button type="button" class="pg" aria-label="Next page"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></nav>
+        </div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{true}}">
+    <div class="scrim"></div>
+    <aside class="sheet" role="dialog" aria-labelledby="sh-h">
+      <div class="sheet-h">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="cell"><h2 id="sh-h" class="mono" style="margin: 0; font: 700 20px/26px var(--font-mono); color: #111827;">MLS-30ZK2P11</h2><button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span>
+          <span class="cell"><x-import component-from-global-scope="MLS.StatusBadge" status="LABEL_TO_PREPARE" label="Label to prepare" tone="warning" small="{{yes}}"></x-import><span class="pill p-gray">DPD · Manual</span><span class="pill p-blue">Business</span></span>
+        </div>
+        <button type="button" class="ibtn" aria-label="Close" onClick="{{close}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      </div>
+      <div class="sheet-b">
+        <div style="padding: 16px; border-radius: 16px; border: 2px solid #005db1; background: #f5f9fe; display: flex; flex-direction: column; gap: 10px;">
+          <span class="eyebrow">Next step · waiting 26 h</span>
+          <strong style="font: 700 17px/24px var(--font-sans); color: #111827;">Book on DPD’s site and upload the label</strong>
+          <span style="font: 400 13px/18px var(--font-sans); color: #374151;">Paid on a manual-fulfilment carrier. Saving the label emails the customer and turns tracking on.</span>
+          <a href="Labels.dc.html" class="btn btn-p" style="align-self: flex-start;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"></path></svg>Prepare label</a>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a href="ShipmentDialogs.dc.html" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>Override status</a>
+          <a href="ShipmentDialogs.dc.html" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01"></path></svg>Record a payment</a>
+          <button type="button" class="btn btn-o btn-sm" disabled><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6"></path></svg>Mark completed</button>
+          <button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Retry label</button>
+          <a href="EmailCompose.dc.html" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email customer</a>
+          <button type="button" class="btn btn-do btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button>
+        </div>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0"></path></svg>Customer and route</h2></div>
+          <div class="card-b"><dl class="kv">
+            <dt>Customer</dt><dd>[Company name]<span class="mono muted">U-48120</span><button type="button" class="cp" aria-label="Copy user code"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd>
+            <dt>From</dt><dd>ul. kpt. pilota Żwirki 17, 90-539 Łódź, PL</dd>
+            <dt>To</dt><dd>[Street], 10115 Berlin, DE</dd>
+            <dt>Packages</dt><dd>2 · 10 kg · 30×20×15, 40×30×30 cm</dd>
+            <dt>Service sold</dt><dd>MLS Balanced <span class="muted">(customer sees “Momentum”)</span></dd>
+          </dl></div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"></path></svg>VAT and price breakdown</h2><span class="pill p-gray"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Admin only</span></div>
+          <div class="card-b"><dl class="kv">
+            <dt>Client type</dt><dd>Business, EU (DE)</dd>
+            <dt>Route</dt><dd>PL → EU</dd>
+            <dt>VAT code</dt><dd><span class="pill p-blue">RC</span> matrix v14</dd>
+            <dt>Tax ID check</dt><dd><span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Valid · VIES</span> 28 Nov, 10:12</dd>
+            <dt>Quote FX rate</dt><dd>1 EUR = 4.3120 PLN (NBP, 27 Nov)</dd>
+            <dt>Customer paid</dt><dd>€58.20</dd>
+            <dt>Carrier cost</dt><dd>€41.10</dd>
+            <dt>Margin</dt><dd>€17.10 (29.4%)</dd>
+          </dl></div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"></path></svg>History</h2></div>
+          <ol class="card-b" style="list-style: none; margin: 0;">
+            <li class="cell" style="align-items: flex-start;"><span class="pill p-amber">Label to prepare</span><span class="muted" style="font-size: 13px;">29 Nov, 09:02 · system</span></li>
+            <li class="cell" style="align-items: flex-start;"><span class="pill p-blue">Paid</span><span class="muted" style="font-size: 13px;">29 Nov, 09:01 · PayU</span></li>
+            <li class="cell" style="align-items: flex-start;"><span class="pill p-gray">Created</span><span class="muted" style="font-size: 13px;">29 Nov, 08:57 · customer</span></li>
+          </ol></section>
+      </div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1150}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sel: { 'MLS-31QF7A20': true, 'MLS-19TR5V33': true }, sheet: true }; }
+  renderVals() {
+    const D = [
+      ['MLS-31QF7A20', '[Customer name]', 'U-48331', 'PL → AT', 'FedEx', 'CREATED', 'Created', 'warning', 'Unpaid', 'p-amber', '214.40 zł', '29 Nov', false],
+      ['MLS-30ZK2P11', '[Company name]', 'U-48120', 'PL → DE', 'DPD', 'LABEL_TO_PREPARE', 'Label to prepare', 'warning', 'PayU', 'p-green', '€58.20', '29 Nov', false],
+      ['MLS-29KD4M81', '[Customer name]', 'U-47702', 'PL → FR', 'DPD', 'AWAITING_FULFILLMENT', 'Awaiting fulfilment', '', 'Stripe', 'p-green', '€41.20', '27 Nov', false],
+      ['MLS-28PZ0L56', '[Customer name]', 'U-47688', 'PL → CZ', 'DPD', 'AWAITING_DROPOFF', 'Awaiting drop-off', '', 'PayU', 'p-green', '64.50 zł', '25 Nov', false],
+      ['MLS-27HB3C19', '[Company name]', 'U-46950', 'PL → GB', 'FedEx', 'PICKUP_SCHEDULED', 'Pickup scheduled', '', 'Stripe', 'p-green', '176.90 zł', '26 Nov', false],
+      ['MLS-26NQ8R40', '[Customer name]', 'U-46120', 'NG → PL', 'Momentum', 'AWAITING_HUB_CONFIRMATION', 'Awaiting hub confirmation', 'warning', 'Bank transfer', 'p-blue', '€212.00', '24 Nov', true],
+      ['MLS-24K7Q9X2', '[Company name]', 'U-48120', 'PL → DE', 'DPD', 'IN_TRANSIT', 'In transit', '', 'PayU', 'p-green', '129.00 zł', '26 Nov', false],
+      ['MLS-23PX1F88', '[Customer name]', 'U-45514', 'PL → NL', 'FedEx', 'PAYMENT_FAILED', 'Payment failed', '', 'Failed', 'p-red', '88.10 zł', '23 Nov', false],
+      ['MLS-22XN8E04', '[Customer name]', 'U-45003', 'PL → PL', 'DPD', 'DELIVERED', 'Delivered', '', 'PayU', 'p-green', '32.00 zł', '24 Nov', false],
+      ['MLS-19TR5V33', '[Customer name]', 'U-44120', 'PL → NL', 'DPD', 'CANCELLED', 'Cancelled', '', 'Refunded', 'p-gray', '88.10 zł', '15 Nov', false]
+    ];
+    const sel = this.state.sel;
+    const rows = D.map(([t, c, code, route, carrier, s, sl, tone, pay, payTone, amt, date, hub]) => ({ t, c, code, route, carrier, s, sl, tone: tone || undefined, pay, payTone, amt, date, hub,
+      sel: !!sel[t], cls: sel[t] ? 'sel' : '',
+      toggle: () => this.setState({ sel: { ...sel, [t]: !sel[t] } }),
+      open: () => this.setState({ sheet: true }) }));
+    const n = Object.values(sel).filter(Boolean).length;
+    return { rows, yes: true, anySel: n > 0, selCount: String(n), clearSel: () => this.setState({ sel: {} }),
+      sheet: this.state.sheet, close: () => this.setState({ sheet: false }) };
+  }
+}
+</script>
+</body>
+</html>

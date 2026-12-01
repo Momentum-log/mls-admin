@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Multi-leg ops — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="legs" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0 .01M6 17V9a4 4 0 0 1 4-4h2M18 7v8a4 4 0 0 1-4 4h-2"></path></svg>Multi-leg operations</h1><p>Hub-routed shipments: confirm the parcel reached the Łódź centre, then create leg 2 to the final carrier.</p></div></div>
+      <section class="card" aria-label="Hub-routed shipments">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Tracking #</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Legs</th><th scope="col">Action</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+            <tr><td><span class="cell"><span class="mono" style="font-weight: 700;">{{r.t}}</span><button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span></td><td>{{r.c}}</td>
+            <td><x-import component-from-global-scope="MLS.StatusBadge" status="{{r.s}}" label="{{r.sl}}" small="{{yes}}"></x-import></td>
+            <td><span class="cell"><span class="pill {{r.l1}}">Leg 1 · {{r.c1}}</span><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span class="pill {{r.l2}}">Leg 2 · {{r.c2}}</span></span></td>
+            <td><sc-if value="{{r.hasAct}}" hint-placeholder-val="{{true}}"><button type="button" class="btn {{r.btn}} btn-sm" onClick="{{r.act}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.label}}</button></sc-if><sc-if value="{{r.noAct}}" hint-placeholder-val="{{false}}"><span class="muted" style="font-size: 13px;">Tracking</span></sc-if></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="alertdialog" aria-labelledby="rp-h">
+        <span class="dlg-ic" style="background: #fef3c7; color: #92400e;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"></path></svg></span>
+        <h2 id="rp-h">Leg 2 price moved · MLS-26NQ8R40</h2>
+        <p style="margin: 0; font: 400 14px/20px var(--font-sans); color: #374151;">The carrier quote for Łódź → Berlin changed since the customer paid. Choose which price leg 2 is booked at.</p>
+        <div class="grid-2">
+          <button type="button" onClick="{{pickKeep}}" aria-pressed="{{keep}}" style="{{keepStyle}}"><span class="lbl">Keep original</span><strong style="font: 800 22px/28px var(--font-sans);">€41.10</strong><span class="sub">Momentum absorbs the €6.30 difference</span></button>
+          <button type="button" onClick="{{pickNew}}" aria-pressed="{{accept}}" style="{{newStyle}}"><span class="lbl">Accept new price</span><strong style="font: 800 22px/28px var(--font-sans);">€47.40</strong><span class="sub">Carrier cost for leg 2 today</span></button>
+        </div>
+        <div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>The centre already printed a leg-2 label. Creating a new leg voids it; tell the hub to discard the old label.</span></div>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer sees:</strong> no price change either way. Tracking moves to “In transit” once leg 2 is created.</span></div>
+        <div class="dlg-f"><a href="#manual" class="btn btn-g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>Enter leg 2 by hand</a><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0 .01M6 17V9a4 4 0 0 1 4-4h2M18 7v8a4 4 0 0 1-4 4h-2"></path></svg>Create leg 2</button></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true, keep: false }; }
+  renderVals() {
+    const open = () => this.setState({ dlg: true });
+    const rows = [
+      ['MLS-26NQ8R40', '[Customer name]', 'LEG2_PENDING', 'Leg 2 pending', 'p-green', 'Momentum ✓', 'p-gray', 'not created', true, 'Create leg 2', 'btn-p', 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0 .01M6 17V9a4 4 0 0 1 4-4h2M18 7v8a4 4 0 0 1-4 4h-2'],
+      ['MLS-25LA3V77', '[Company name]', 'AWAITING_HUB_CONFIRMATION', 'Awaiting hub confirmation', 'p-amber', 'Momentum', 'p-gray', 'waiting', true, 'Confirm arrival', 'btn-o', 'M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 9v3M12 12l-5 4M12 12l5 4'],
+      ['MLS-24QE1M09', '[Customer name]', 'AWAITING_HUB_CONFIRMATION', 'Awaiting hub confirmation', 'p-amber', 'DPD', 'p-gray', 'waiting', true, 'Confirm arrival', 'btn-o', 'M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 9v3M12 12l-5 4M12 12l5 4'],
+      ['MLS-20MW6G72', '[Customer name]', 'LEG2_CREATED', 'Leg 2 created', 'p-green', 'Momentum ✓', 'p-green', 'DPD ✓', false, '', '', '']
+    ].map(([t, c, s, sl, l1, c1, l2, c2, hasAct, label, btn, d]) => ({ t, c, s, sl, l1, c1, l2, c2, hasAct, noAct: !hasAct, label, btn, d, act: open }));
+    const b = 'display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 14px; background: #ffffff; text-align: left; cursor: pointer;';
+    const k = this.state.keep;
+    return { rows, yes: true, keep: k, accept: !k, keepStyle: b + (k ? ' border: 2px solid #005db1;' : ' border: 1px solid #e5e7eb;'), newStyle: b + (!k ? ' border: 2px solid #005db1;' : ' border: 1px solid #e5e7eb;'),
+      pickKeep: () => this.setState({ keep: true }), pickNew: () => this.setState({ keep: false }), dlg: this.state.dlg, close: () => this.setState({ dlg: false }) };
+  }
+}
+</script>
+</body>
+</html>

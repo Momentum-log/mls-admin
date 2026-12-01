@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hub and routing — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="hub" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 9v3M12 12l-5 4M12 12l5 4"></path></svg>Hub and routing</h1><p>Route some shipments through a Momentum sorting centre before the final carrier.</p></div></div>
+      <div class="grid-2">
+        <section class="card"><div class="card-b" style="flex-direction: row; justify-content: space-between; align-items: flex-start;"><span style="display: flex; flex-direction: column; gap: 4px;"><strong style="font: 700 15px/20px var(--font-sans);">Hub routing</strong><span class="sub">Master switch. Off: every shipment goes straight to the carrier.</span></span><button type="button" role="switch" aria-checked="{{hub}}" class="sw {{hubOn}}" aria-label="Hub routing" onClick="{{toggleHub}}"></button></div></section>
+        <section class="card"><div class="card-b" style="flex-direction: row; justify-content: space-between; align-items: flex-start;"><span style="display: flex; flex-direction: column; gap: 4px;"><strong style="font: 700 15px/20px var(--font-sans);">Compete on best price</strong><span class="sub">Offer the hub route only when it is cheaper than going direct.</span></span><button type="button" role="switch" aria-checked="true" class="sw on" aria-label="Compete on best price"></button></div></section>
+      </div>
+      <sc-if value="{{off}}" hint-placeholder-val="{{false}}"><div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>Hub routing is off, so “Compete on best price” and the centres below have no effect right now.</span></div></sc-if>
+      <div class="row">
+        <section class="card" style="flex: 3 1 560px;" aria-label="Sorting centres">
+          <div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5"></path></svg>Sorting centres</h2><button type="button" class="btn btn-p btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add centre</button></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Contact</th><th scope="col" class="num">Dwell</th><th scope="col">Status</th><th scope="col">Updated</th></tr></thead><tbody>
+            <tr class="sel"><td class="mono"><strong>LDZ-1</strong></td><td>Łódź hub</td><td>Łódź, PL</td><td>[Contact name]</td><td class="num">1 day</td><td><span class="pill p-green">Active</span></td><td class="muted">12 Nov</td></tr>
+            <tr><td class="mono"><strong>WAW-1</strong></td><td>Warszawa drop point</td><td>Warszawa, PL</td><td>[Contact name]</td><td class="num">2 days</td><td><span class="pill p-gray">Inactive</span></td><td class="muted">3 Oct</td></tr>
+          </tbody></table></div>
+        </section>
+        <section class="card" style="flex: 2 1 380px;" aria-labelledby="ce-h"><div class="card-h"><h2 id="ce-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>LDZ-1 · Łódź hub</h2></div>
+          <div class="card-b"><div class="grid-2"><label class="field"><span class="lbl">Code</span><input class="inp app-field mono" value="LDZ-1"></label><label class="field"><span class="lbl">Name</span><input class="inp app-field" value="Łódź hub"></label><label class="field" style="grid-column: 1 / -1;"><span class="lbl">Street</span><input class="inp app-field" value="ul. kpt. pilota Żwirki 17"></label><label class="field"><span class="lbl">City</span><input class="inp app-field" value="Łódź"></label><label class="field"><span class="lbl">Postal code</span><input class="inp app-field" value="90-539"></label><label class="field"><span class="lbl">Country code</span><input class="inp app-field" value="PL"></label><label class="field"><span class="lbl">Dwell days</span><input class="inp app-field" value="1"></label><label class="field"><span class="lbl">Contact name</span><input class="inp app-field" placeholder="Full name"></label><label class="field"><span class="lbl">Contact phone</span><input class="inp app-field" placeholder="Phone with country code"></label></div>
+            <div class="dlg-f"><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save centre</button></div></div></section>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { hub: true }; }
+  renderVals() { const h = this.state.hub; return { hub: h, hubOn: h ? 'on' : '', off: !h, toggleHub: () => this.setState({ hub: !h }) }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Send an email — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1350px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="mail" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Emails</h1></div>
+        <div class="tabs" role="tablist"><a role="tab" aria-selected="true" class="tab on" href="EmailCompose.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send an email</a><a role="tab" class="tab" href="EmailTemplates.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Templates</a><a role="tab" class="tab" href="EmailResult.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"></path></svg>Sent history</a></div></div>
+      <div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Needs server:</strong> groups, many recipients, merge fields, scheduling and history need new mls-server endpoints. Today the server sends to one address at a time.</span></div>
+      <div class="row">
+        <div style="flex: 3 1 640px; display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+          <section class="card" aria-labelledby="au-h">
+            <div class="card-h"><h2 id="au-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"></path></svg>1 · Who gets it</h2>
+              <div class="tabs" role="tablist" aria-label="Add recipients by"><sc-for list="{{ways}}" as="w" hint-placeholder-count="4"><button type="button" role="tab" class="tab {{w.on}}" aria-selected="{{w.sel}}" onClick="{{w.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{w.d}}"></path></svg>{{w.label}}</button></sc-for></div></div>
+            <div class="card-b">
+              <sc-if value="{{isGroups}}" hint-placeholder-val="{{true}}">
+                <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+                  <sc-for list="{{groups}}" as="g" hint-placeholder-count="10"><li><button type="button" onClick="{{g.toggle}}" aria-pressed="{{g.on}}" style="{{g.style}}">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: {{g.ic}};"><path d="{{g.d}}"></path></svg>
+                    <span style="flex: 1; text-align: left; display: flex; flex-direction: column;"><strong style="font: 700 14px/20px var(--font-sans); color: #111827;">{{g.label}}</strong><span class="sub">{{g.hint}}</span></span>
+                    <span style="font: 800 14px/18px var(--font-sans); color: #111827;">{{g.n}}</span>
+                  </button></li></sc-for>
+                </ul>
+              </sc-if>
+              <sc-if value="{{isPeople}}" hint-placeholder-val="{{false}}">
+                <label class="search app-field" style="flex: none;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" value="kowal" placeholder="Name, email or user code" aria-label="Search users"></label>
+                <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;"><sc-for list="{{people}}" as="p" hint-placeholder-count="4"><li><label class="cell" style="padding: 8px 10px; border-radius: 10px; border: 1px solid #e5e7eb; cursor: pointer;"><input type="checkbox" class="check" checked="{{p.on}}" onChange="{{p.toggle}}"><span style="flex: 1;">{{p.n}}<span class="sub">{{p.e}} · {{p.code}}</span></span><span class="pill {{p.tone}}">{{p.t}}</span></label></li></sc-for></ul>
+              </sc-if>
+              <sc-if value="{{isPaste}}" hint-placeholder-val="{{false}}">
+                <label class="field"><span class="lbl">Paste or drop a list of email addresses</span><textarea class="inp app-field mono" rows="5" placeholder="One per line, or separated by commas"></textarea></label>
+                <div class="grid-auto" style="grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+                  <span class="note n-ok"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span><strong>14</strong> recognised</span></span><span class="note n-info"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0"></path></svg><span><strong>3</strong> no account (sent anyway)</span></span><span class="note n-danger"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span><strong>2</strong> malformed, skipped</span></span><span class="note n-warn"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg><span><strong>1</strong> duplicate merged</span></span>
+                </div>
+                <span class="sub">Malformed: <span class="mono">name@@domain</span>, <span class="mono">sales@company</span></span>
+              </sc-if>
+              <sc-if value="{{isAll}}" hint-placeholder-val="{{false}}">
+                <button type="button" onClick="{{toggleAll}}" aria-pressed="{{all}}" style="{{allStyle}}"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"></path></svg><span style="flex: 1; text-align: left;"><strong style="font: 800 18px/24px var(--font-sans);">{{allLabel}}</strong><span class="sub">Every eligible user, without ticking rows. Exclusions below still apply.</span></span></button>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #f3f4f6;">
+                <span class="lbl">Always exclude</span>
+                <sc-for list="{{excl}}" as="x" hint-placeholder-count="3"><button type="button" class="chip {{x.on}}" aria-pressed="{{x.sel}}" onClick="{{x.toggle}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8"></path></svg>{{x.label}} <span class="n">{{x.n}}</span></button></sc-for>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="ms-h">
+            <div class="card-h"><h2 id="ms-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>2 · Message</h2><label class="cell lbl">Start from <select class="inp app-field" style="width: 200px; height: 36px;"><option>Service update</option><option>Generic outreach</option><option>Blank</option><option>Template: holiday-schedule</option></select></label></div>
+            <div class="card-b">
+              <div class="grid-2"><label class="field"><span class="lbl">Sender name</span><input class="inp app-field" value="Momentum Logistics Services"></label><label class="field"><span class="lbl">Subject</span><input class="inp app-field" value="Holiday delivery dates for December"></label></div>
+              <label class="field"><span class="cell" style="justify-content: space-between;"><span class="lbl">Preview line</span><span class="sub">63 / 200</span></span><input class="inp app-field" value="Last booking days for delivery before Christmas, by country"></label>
+              <div class="app-field" style="border-radius: 12px; overflow: hidden;">
+                <div role="toolbar" aria-label="Formatting" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;"><button type="button" class="cp" aria-label="Bold" style="font-weight: 800;">B</button><button type="button" class="cp" aria-label="Italic" style="font-style: italic;">I</button><button type="button" class="cp" aria-label="Heading">H</button><button type="button" class="cp" aria-label="List"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button><button type="button" class="cp" aria-label="Link"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></button><button type="button" class="cp" aria-label="Button"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><span style="flex: 1;"></span><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"></path></svg>Insert merge field<svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
+                <div style="padding: 14px; font: 400 14px/22px var(--font-sans); min-height: 120px;">Hi <span class="pill p-blue">first name</span>,<br><br>Our partners’ last collection days before the holidays are below. Book by <strong>15 December</strong> for delivery in Poland and by <strong>11 December</strong> for the rest of Europe.<br><br><span class="btn btn-p btn-sm" style="pointer-events: none;">Book a shipment</span></div>
+              </div>
+              <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>Recipients without a first name see “there” instead. Footer adds “You get this because you have a Momentum account” and room for an unsubscribe link (consent rules still open).</span></div>
+            </div>
+          </section>
+        </div>
+
+        <aside style="flex: 2 1 400px; display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+          <section class="card" aria-labelledby="sm-h" style="border: 2px solid #005db1;">
+            <div class="card-h"><h2 id="sm-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"></path></svg>Recipients</h2><a href="EmailReview.dc.html" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Review list</a></div>
+            <div class="card-b">
+              <span style="font: 800 32px/38px var(--font-sans); letter-spacing: -.02em; color: #111827;">{{total}} people</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><span class="pill {{c.tone}}" style="height: 28px; font-size: 12px;">{{c.label}} · {{c.n}}<button type="button" class="cp" style="width: 18px; height: 18px; color: inherit;" aria-label="Remove {{c.label}}" onClick="{{c.remove}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for></div>
+              <dl class="kv" style="font-size: 13px;"><dt>From groups</dt><dd>{{fromGroups}}</dd><dt>Picked by hand</dt><dd>{{fromPeople}}</dd><dt>Pasted list</dt><dd>17</dd><dt>In two groups</dt><dd style="color: #b45309;">−{{overlap}} (get one email)</dd><dt>Excluded</dt><dd>−{{excluded}}</dd></dl>
+              <div class="note n-warn"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>41 unverified addresses are included. They may bounce.</span></div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Send a test to me</button>
+                <button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM16 3v4M8 3v4M3 11h18"></path></svg>Schedule… <span class="pill p-violet">Proposal</span></button>
+                <a href="EmailReview.dc.html" class="btn btn-p" style="height: 48px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Review and send to {{total}}</a>
+              </div>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="pv-h">
+            <div class="card-h"><h2 id="pv-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Preview</h2><label class="cell lbl">As <select class="inp app-field" style="width: 170px; height: 34px;"><option>[First recipient]</option><option>No first name</option></select></label></div>
+            <div class="card-b" style="background: #f3f4f6;">
+              <div style="background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(17,24,39,.06);">
+                <div style="padding: 10px 14px; border-bottom: 1px solid #f3f4f6; font: 400 12px/16px var(--font-sans); color: #4b5563;"><strong style="color: #111827;">Momentum Logistics Services</strong><br>Holiday delivery dates for December<br><span class="muted">Last booking days for delivery before Christmas…</span></div>
+                <div style="height: 6px; background: #005db1;"></div>
+                <div style="padding: 18px; font: 400 13px/20px var(--font-sans);"><img src="/_blob/7911e7e392d4842c4872c253d671bf35" alt="Momentum" style="height: 22px; width: auto;"><p style="margin: 14px 0 0;">Hi [First name],</p><p style="margin: 8px 0 0;">Our partners’ last collection days before the holidays are below…</p><span style="display: inline-block; margin-top: 12px; padding: 8px 14px; border-radius: 10px; background: #005db1; color: #ffffff; font: 700 12px/16px var(--font-sans);">Book a shipment</span><p style="margin: 16px 0 0; font-size: 11px; color: #6b7280;">You get this because you have a Momentum account. [Unsubscribe]</p></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1350}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { way: 'groups', g: { never: true, biz: true, leads: true }, ppl: { a: true, b: true }, ex: { banned: true, optout: true, unver: false }, all: false }; }
+  renderVals() {
+    const ways = [['groups', 'Groups', 'M3 7h7v7H3zM14 7h7v7h-7zM8 17h8'], ['people', 'People', 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0'], ['paste', 'Paste list', 'M9 3h6v3H9zM8 5H5v16h14V5h-3'], ['all', 'Everyone', 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7']].map(([id, label, d]) => ({ label, d, on: id === this.state.way ? 'on' : '', sel: id === this.state.way, pick: () => this.setState({ way: id }) }));
+    const G = [['all', 'All users', 'Every account', 3412, 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7'], ['never', 'Signed up, never shipped', 'Needs server', 1120, 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'], ['lapsed', 'Shipped before, none recently', 'No shipment in 90 days · needs server', 640, 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2'], ['unver', 'Unverified email', 'Not yet confirmed', 41, 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01'], ['biz', 'Business accounts', 'Approved business', 286, 'M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5'], ['ind', 'Individual accounts', '', 3126, 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0'], ['new', 'New this month', 'Joined in November', 86, 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6'], ['leads', 'Marketing leads', 'Estimate emails, incl. guests', 214, 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z'], ['msg', 'Sent a contact message', '', 132, 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5'], ['enq', 'Partner-enquiry contacts', '', 37, 'M11 17l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4L15 8M3 12 8 7l4 1 3-3M3 12l6 6']];
+    const gs = this.state.g;
+    const gb = 'width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer;';
+    const groups = G.map(([id, label, hint, n, d]) => ({ label, hint, d, n: n.toLocaleString('en-US'), on: !!gs[id], ic: gs[id] ? '#005db1' : '#6b7280',
+      toggle: () => this.setState({ g: { ...gs, [id]: !gs[id] } }), style: gb + (gs[id] ? ' border: 2px solid #005db1; background: #f5f9fe;' : ' border: 1px solid #e5e7eb; background: #ffffff;') }));
+    const P = [['a', '[Full name]', '[email address]', 'U-45120', 'Individual', 'p-gray'], ['b', '[Company name]', '[email address]', 'U-43008', 'Business', 'p-blue'], ['c', '[Full name]', '[email address]', 'U-41986', 'Banned', 'p-red']];
+    const pp = this.state.ppl;
+    const people = P.map(([id, n, e, code, t, tone]) => ({ n, e, code, t, tone, on: !!pp[id], toggle: () => this.setState({ ppl: { ...pp, [id]: !pp[id] } }) }));
+    const ex = this.state.ex;
+    const E = [['banned', 'Banned', 33], ['unver', 'Unverified', 41], ['optout', 'Opted out', 0]];
+    const excl = E.map(([id, label, n]) => ({ label, n: id === 'optout' ? 'needs server' : String(n), on: ex[id] ? 'on' : '', sel: !!ex[id], toggle: () => this.setState({ ex: { ...ex, [id]: !ex[id] } }) }));
+    const sumG = this.state.all ? 3412 : G.filter((g) => gs[g[0]]).reduce((a, g) => a + g[3], 0);
+    const nP = Object.values(pp).filter(Boolean).length;
+    const overlap = this.state.all ? 0 : Math.round(sumG * 0.08);
+    const excluded = (ex.banned ? 33 : 0) + (ex.unver ? 41 : 0);
+    const total = Math.max(0, sumG + nP + 17 - overlap - excluded);
+    const chips = [];
+    if (this.state.all) chips.push({ label: 'All users', n: '3,412', tone: 'p-ink', remove: () => this.setState({ all: false }) });
+    else G.filter((g) => gs[g[0]]).forEach((g) => chips.push({ label: g[1], n: g[3].toLocaleString('en-US'), tone: 'p-blue', remove: () => this.setState({ g: { ...gs, [g[0]]: false } }) }));
+    if (nP) chips.push({ label: 'Picked by hand', n: String(nP), tone: 'p-gray', remove: () => this.setState({ ppl: {} }) });
+    chips.push({ label: 'Pasted list', n: '17', tone: 'p-gray', remove: () => {} });
+    const a = this.state.all;
+    return { ways, groups, people, excl, chips, isGroups: this.state.way === 'groups', isPeople: this.state.way === 'people', isPaste: this.state.way === 'paste', isAll: this.state.way === 'all',
+      total: total.toLocaleString('en-US'), fromGroups: sumG.toLocaleString('en-US'), fromPeople: String(nP), overlap: String(overlap), excluded: String(excluded),
+      all: a, allLabel: a ? 'All 3,412 users selected' : 'Select all 3,412 users',
+      allStyle: 'width: 100%; display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 16px; cursor: pointer; color: ' + (a ? '#ffffff' : '#111827') + '; background: ' + (a ? '#005db1' : '#ffffff') + '; border: 2px solid #005db1;',
+      toggleAll: () => this.setState({ all: !a }) };
+  }
+}
+</script>
+</body>
+</html>
