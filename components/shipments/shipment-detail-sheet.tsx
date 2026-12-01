@@ -486,6 +486,40 @@ export default function ShipmentDetailSheet({
             )}
           </section>
 
+          {/* History */}
+          <section className="space-y-2 pt-2 border-t">
+            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+              <History className="h-3.5 w-3.5" />
+              History
+            </h4>
+            {isHistoryLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-brand-blue" />
+            ) : isHistoryError ? (
+              <p className="text-sm text-muted-foreground">
+                History is unavailable on this server version.
+              </p>
+            ) : !history?.length ? (
+              <p className="text-sm text-muted-foreground">
+                No staff changes recorded.
+              </p>
+            ) : (
+              <ol className="space-y-2">
+                {history.map((entry) => (
+                  <li key={entry.id} className="text-sm">
+                    <span className="font-medium">
+                      {formatAction(entry.action)}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDateTime(entry.timestamp)}
+                      {entry.admin ? ` · ${entry.admin.name}` : ""}
+                    </span>
+                    <ActivityDetails details={entry.details} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
           {/* Admin Actions */}
           <section className="space-y-2 pt-2 border-t">
             <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
