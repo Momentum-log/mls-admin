@@ -16,7 +16,12 @@ import { OverrideStatusModal } from "@/components/shipments/override-status-moda
 import { BypassPaymentModal } from "@/components/shipments/bypass-payment-modal";
 import { formatDate, formatDateTime } from "@/utils/format-date";
 import { formatPhoneNumber } from "@/utils/format-phone";
-import { getLabelLinkProps } from "@/utils/label-link";
+import { getLabelLinkProps, isServerLabelPath } from "@/utils/label-link";
+import { ReplaceLabelSheet } from "@/components/fulfilment/prepare-label-sheet";
+import {
+  useDownloadShipmentLabel,
+  useResendManualLabelEmail,
+} from "@/hooks/admin/use-fulfilment";
 import type { AdminShipment, AdminLead } from "@/types/admin-user-resources";
 import {
   Truck,
@@ -36,6 +41,9 @@ import {
   RotateCw,
   ClipboardList,
   Mail,
+  FileUp,
+  Send,
+  Download,
 } from "lucide-react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -85,6 +93,7 @@ function formatAddress(addr: AdminShipment["pickupAddress"]): string {
  * marked them paid without creating one. The server checks the same list.
  */
 const RETRYABLE_LABEL_STATUSES = new Set(["CREATION_FAILED", "CREATED", "PAID"]);
+const REPLACEABLE_LABEL_STATUSES = new Set(["PICKUP_SCHEDULED", "AWAITING_DROPOFF"]);
 
 /**
  * A slide-out sheet displaying full details for a single shipment.
@@ -99,7 +108,12 @@ export default function ShipmentDetailSheet({
 }: ShipmentDetailSheetProps) {
   const [overrideModalOpen, setOverrideModalOpen] = useState(false);
   const [bypassModalOpen, setBypassModalOpen] = useState(false);
+  const [replaceLabelOpen, setReplaceLabelOpen] = useState(false);
   const { mutate: retryLabel, isPending: isRetrying } = useRetryLabel();
+  const { mutate: downloadLabel, isPending: isDownloadingLabel } =
+    useDownloadShipmentLabel();
+  const { mutate: resendLabelEmail, isPending: isResendingEmail } =
+    useResendManualLabelEmail();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const { mutate: deleteShipment, isPending: isDeleting } = useDeleteShipment();
@@ -402,19 +416,75 @@ export default function ShipmentDetailSheet({
           </section>
 
           {/* Label link */}
-          {shipment.labelUrl && (
-            <Button variant="outline" className="w-full" asChild>
-              <a
-                {...getLabelLinkProps(
-                  shipment.labelUrl,
-                  shipment.customTrackingNumber,
-                )}
+          {shipment.labelUrl &&
+            (isServerLabelPath(shipment.labelUrl) ? (
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={isDownloadingLabel}
+                onClick={() =>
+                  downloadLabel({
+                    shipmentId: shipment.id,
+                    reference: shipment.customTrackingNumber,
+                  })
+                }
               >
-                <ExternalLink className="mr-2 h-4 w-4" />
-                View Shipping Label
-              </a>
-            </Button>
-          )}
+                {isDownloadingLabel ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                {isDownloadingLabel
+                  ? "Downloading label…"
+                  : "Download Shipping Label"}
+              </Button>
+            ) : (
+              <Button variant="outline" className="w-full" asChild>
+                <a
+                  {...getLabelLinkProps(
+                    shipment.labelUrl,
+                    shipment.customTrackingNumber,
+                  )}
+                >
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  View Shipping Label
+                </a>
+              </Button>
+            ))}
+
+          {/* History */}
+          <section className="space-y-2 pt-2 border-t">
+            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+              <History className="h-3.5 w-3.5" />
+              History
+            </h4>
+            {isHistoryLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-brand-blue" />
+            ) : isHistoryError ? (
+              <p className="text-sm text-muted-foreground">
+                History is unavailable on this server version.
+              </p>
+            ) : !history?.length ? (
+              <p className="text-sm text-muted-foreground">
+                No staff changes recorded.
+              </p>
+            ) : (
+              <ol className="space-y-2">
+                {history.map((entry) => (
+                  <li key={entry.id} className="text-sm">
+                    <span className="font-medium">
+                      {formatAction(entry.action)}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDateTime(entry.timestamp)}
+                      {entry.admin ? ` · ${entry.admin.name}` : ""}
+                    </span>
+                    <ActivityDetails details={entry.details} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
           {/* History */}
           <section className="space-y-2 pt-2 border-t">
@@ -505,6 +575,38 @@ export default function ShipmentDetailSheet({
                   </Link>
                 </Button>
               )}
+              {shipment.labelSource === "ADMIN_UPLOAD" &&
+                REPLACEABLE_LABEL_STATUSES.has(shipment.shipmentStatus) && (
+                  <Can do="shipment:write" fallback="disable">
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => setReplaceLabelOpen(true)}
+                    >
+                      <FileUp className="mr-2 h-4 w-4" />
+                      Replace label
+                    </Button>
+                  </Can>
+                )}
+              {(shipment.labelSource === "ADMIN_UPLOAD" || shipment.labelUrl) && (
+                <Can do="shipment:write" fallback="disable">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    disabled={isResendingEmail}
+                    onClick={() => resendLabelEmail(shipment.id)}
+                  >
+                    {isResendingEmail ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="mr-2 h-4 w-4" />
+                    )}
+                    {isResendingEmail
+                      ? "Sending label email…"
+                      : "Resend label email"}
+                  </Button>
+                </Can>
+              )}
               <Can do="email:write">
                 <Button
                   variant="outline"
@@ -591,6 +693,11 @@ export default function ShipmentDetailSheet({
         shipmentId={shipment.id}
         isOpen={bypassModalOpen}
         onClose={() => setBypassModalOpen(false)}
+      />
+      <ReplaceLabelSheet
+        shipment={shipment}
+        open={replaceLabelOpen}
+        onOpenChange={setReplaceLabelOpen}
       />
     </Sheet>
   );
