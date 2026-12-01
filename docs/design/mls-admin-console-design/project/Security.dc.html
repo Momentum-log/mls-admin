@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My security — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="sec" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Your account</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"></path></svg>Security</h1><p>Your own sign-in. Two-step verification is required for every staff account.</p></div></div>
+      <div class="row">
+        <section class="card" style="flex: 1 1 480px;" aria-labelledby="tf-h"><div class="card-h"><h2 id="tf-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM11 18h2"></path></svg>Authenticator app</h2><span class="pill p-amber">Setting up</span></div>
+          <div class="card-b"><div class="row" style="align-items: flex-start; gap: 20px;">
+            <div role="img" aria-label="QR code to scan with your authenticator app" style="width: 168px; height: 168px; border-radius: 12px; border: 1px solid #e5e7eb; background: repeating-conic-gradient(#171717 0 25%, #ffffff 0 50%) 0 0 / 21px 21px; flex: none;"></div>
+            <div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 12px;"><ol style="margin: 0; padding-left: 18px; font: 400 14px/22px var(--font-sans); color: #374151;"><li>Open Google Authenticator, 1Password or similar.</li><li>Scan the code, or enter the key below.</li><li>Type the 6-digit code it shows.</li></ol>
+              <span class="cell"><span class="mono" style="font-size: 13px;">JBSW Y3DP EHPK 3PXP</span><button type="button" class="cp" aria-label="Copy key"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span>
+              <label class="field"><span class="lbl">6-digit code</span><input class="inp app-field mono" inputmode="numeric" placeholder="000000" style="letter-spacing: 6px; width: 180px;"></label>
+              <button type="button" class="btn btn-p" style="align-self: flex-start;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Turn on</button></div></div></div></section>
+        <section class="card" style="flex: 1 1 380px;" aria-labelledby="bc-h"><div class="card-h"><h2 id="bc-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM11 11h10M18 11v3M21 11v2"></path></svg>Backup codes</h2></div>
+          <div class="card-b"><div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Shown once.</strong> Save them somewhere safe now. Each code works one time.</span></div>
+            <div class="grid-2" style="gap: 8px;"><sc-for list="{{codes}}" as="c" hint-placeholder-count="8"><span class="mono" style="padding: 8px 12px; border-radius: 8px; background: #f3f4f6; font-size: 13px;">{{c}}</span></sc-for></div>
+            <span class="cell"><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg>Copy all</button><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download .txt</button><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Make new codes</button></span></div></section>
+      </div>
+      <section class="card" aria-labelledby="ss-h"><div class="card-h"><h2 id="ss-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>Where you’re signed in</h2><button type="button" class="btn btn-do btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>Sign out everywhere else</button></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Device</th><th scope="col">Location</th><th scope="col">Last active</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead><tbody>
+          <tr class="sel"><td><strong>Chrome on macOS</strong> <span class="pill p-green">This device</span></td><td>Łódź, PL</td><td class="muted">Now</td><td></td></tr>
+          <tr><td><strong>Safari on iPhone</strong></td><td>Łódź, PL</td><td class="muted">2 hours ago</td><td><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>Sign out</button></td></tr>
+          <tr><td><strong>Edge on Windows</strong></td><td>Warszawa, PL</td><td class="muted">5 days ago</td><td><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>Sign out</button></td></tr>
+        </tbody></table></div></section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+renderVals() { return { codes: ['4F7K-92QD', 'X1BM-T6ZR', '8HPN-3WCE', 'J5VQ-L0YA', 'R2GS-7MUK', 'C9DT-E4FX', 'N6WH-1BPL', 'Q3ZY-K8VJ'] }; }
+}
+</script>
+</body>
+</html>

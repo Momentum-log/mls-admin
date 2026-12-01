@@ -74,6 +74,7 @@ The PRD workflow's artifacts. Each defines a feature as it was specified; the co
 | `docs/prd/prd-user-details-shipments-estimates.md` | User sub-pages | |
 | `docs/prd-admin-user-resources-v2.md`, `docs/prd-staff-and-carrier-management.md` | Users v2, staff & carriers | |
 | `docs/prd/prd-super-admin-password-rotation.md` | Password rotation | **Historical** — feature removed in 1.7.0 (N-019) |
+| `docs/design-brief.md`, `docs/admin-design-map.md` | Design inputs (2026-11-29, v1.21.0): what the console does and every screen; includes the required multi-recipient bulk email (needs server) | Brief for design proposals, not a PRD; bulk email still needs an approved PRD before build |
 
 ### Task lists — `docs/tasks/`, `docs/admin/tasks-*.md`
 Shipped feature checklists (0.4.0 – 1.3.0). Format reference for new tasks files: [workflows/PRD-WORKFLOW.md](workflows/PRD-WORKFLOW.md).

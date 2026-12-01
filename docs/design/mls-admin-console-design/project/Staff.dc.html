@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff and roles — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1050px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="staff" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">System</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path></svg>Staff and roles</h1><p>Who can sign in to the console, and what each role may do.</p></div>
+        <div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}</button></sc-for></div></div>
+      <sc-if value="{{isMembers}}" hint-placeholder-val="{{true}}">
+        <section class="card" aria-label="Staff members">
+          <div class="card-h"><label class="search app-field" style="flex: 0 1 320px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Name or email" aria-label="Search staff"></label><span class="cell"><button type="button" class="chip on">All 7</button><button type="button" class="chip">Active 6</button><button type="button" class="chip">Suspended 1</button></span><button type="button" class="btn btn-p" onClick="{{openAdd}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add staff member</button></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Two-step</th><th scope="col">Last sign-in</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead>
+          <tbody><sc-for list="{{staff}}" as="s" hint-placeholder-count="5"><tr><td><strong>{{s.n}}</strong></td><td class="muted">{{s.e}}</td><td><span class="pill p-blue">{{s.r}}</span></td><td><span class="cell"><span class="pill {{s.st}}">{{s.s}}</span><sc-if value="{{s.tmp}}" hint-placeholder-val="{{false}}"><span class="pill p-amber"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM11 11h10M18 11v3M21 11v2"></path></svg>Temporary password</span></sc-if></span></td><td>{{s.tfa}}</td><td class="muted">{{s.last}}</td><td><span class="cell"><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM11 11h10M18 11v3M21 11v2"></path></svg>Reset password</button><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8"></path></svg>{{s.act}}</button></span></td></tr></sc-for></tbody></table></div>
+        </section>
+        <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>Suspending signs the person out everywhere at once. You can’t suspend yourself or the last Super Administrator.</span></div>
+      </sc-if>
+      <sc-if value="{{isRoles}}" hint-placeholder-val="{{false}}">
+        <div class="row">
+          <section class="card" style="flex: 0 0 280px;" aria-label="Roles"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7v7H3zM14 7h7v7h-7zM8 17h8"></path></svg>Roles</h2><button type="button" class="ibtn" aria-label="New role"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+            <div class="card-b" style="gap: 6px;"><sc-for list="{{roles}}" as="r" hint-placeholder-count="4"><button type="button" style="{{r.style}}"><span style="display: flex; flex-direction: column; align-items: flex-start;"><strong>{{r.n}}</strong><span class="sub">{{r.c}}</span></span><sc-if value="{{r.sys}}" hint-placeholder-val="{{false}}"><span class="pill p-gray"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Built-in</span></sc-if></button></sc-for></div></section>
+          <section class="card" style="flex: 1 1 560px;" aria-labelledby="re-h"><div class="card-h"><h2 id="re-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>Operations</h2><span class="sub">4 people have this role</span></div>
+            <div class="card-b"><div class="grid-2"><label class="field"><span class="lbl">Role name</span><input class="inp app-field" value="Operations"></label><label class="field"><span class="lbl">Description</span><input class="inp app-field" value="Runs shipments, labels and collections"></label></div>
+              <span class="lbl">Permissions</span>
+              <div class="grid-2" style="gap: 12px;"><sc-for list="{{perms}}" as="g" hint-placeholder-count="4"><fieldset style="border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 8px;"><legend style="font: 700 13px/18px var(--font-sans); padding: 0 6px;">{{g.g}}</legend><sc-for list="{{g.items}}" as="p" hint-placeholder-count="3"><label class="check"><input type="checkbox" checked="{{p.on}}"><span class="mono" style="font-size: 12px;">{{p.k}}</span><span class="sub">{{p.d}}</span></label></sc-for></fieldset></sc-for></div>
+              <div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>Changes apply the next time each person loads a page. Removing <span class="mono">shipments:write</span> hides the Create shipment and Cancel buttons for 4 people.</span></div>
+              <div class="dlg-f"><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete role</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save role</button></div></div></section>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+  <sc-if value="{{add}}" hint-placeholder-val="{{false}}">
+    <div class="dlg-wrap"><section class="dlg" role="dialog" aria-labelledby="as-h">
+      <span class="dlg-ic" style="background: #dbeafe; color: #1d4ed8;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0"></path></svg></span><h2 id="as-h">Add staff member</h2>
+      <div class="grid-2"><label class="field"><span class="lbl">Full name</span><input class="inp app-field" placeholder="Full name"></label><label class="field"><span class="lbl">Work email</span><input class="inp app-field" placeholder="name@company.com"></label></div>
+      <label class="field"><span class="lbl">Role</span><select class="inp app-field"><option>Operations</option><option>Finance</option><option>Support</option><option>Super Administrator</option></select></label>
+      <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span>They get an email with a temporary password and must change it on first sign-in.</span></div>
+      <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Add and send invite</button></div></section></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1050}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'members', add: false }; }
+  renderVals() {
+    const t = this.state.tab;
+    const tabs = [['members', 'Staff members', 'M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7'], ['roles', 'Role management', 'M8 15a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM11 11h10M18 11v3M21 11v2']].map(([id, label, d]) => ({ label, d, on: id === t ? 'on' : '', sel: id === t, pick: () => this.setState({ tab: id }) }));
+    const staff = [['[Full name]', '[email address]', 'Super Administrator', 'Active', 'p-green', false, 'On', 'Today 08:12', 'Suspend'], ['[Full name]', '[email address]', 'Operations', 'Active', 'p-green', false, 'On', 'Today 07:40', 'Suspend'], ['[Full name]', '[email address]', 'Finance', 'Active', 'p-green', true, 'Not set up', 'Never', 'Suspend'], ['[Full name]', '[email address]', 'Support', 'Active', 'p-green', false, 'On', 'Yesterday', 'Suspend'], ['[Full name]', '[email address]', 'Operations', 'Suspended', 'p-red', false, 'On', '14 Oct', 'Reinstate']]
+      .map(([n, e, r, s, st, tmp, tfa, last, act]) => ({ n, e, r, s, st, tmp, tfa, last, act }));
+    const b = 'width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; border: 0; cursor: pointer; text-align: left; font: 400 14px/20px var(--font-sans);';
+    const roles = [['Super Administrator', 'All permissions', true], ['Operations', '14 permissions', false], ['Finance', '11 permissions', false], ['Support', '7 permissions', false]].map(([n, c, sys]) => ({ n, c, sys, style: b + (n === 'Operations' ? ' background: #eef5fc; color: #005db1;' : ' background: transparent;') }));
+    const P = { Shipments: [['shipments:read', 'View', true], ['shipments:write', 'Create, edit, cancel', true], ['labels:write', 'Upload labels', true]], Money: [['invoices:read', 'View invoices', true], ['refunds:write', 'Approve refunds', false], ['rates:write', 'Edit rates', false]], Customers: [['users:read', 'View users', true], ['users:write', 'Edit, ban', false], ['email:send', 'Bulk email', false]], System: [['staff:write', 'Staff and roles', false], ['settings:write', 'Settings', false], ['logs:read', 'Activity log', true]] };
+    const perms = Object.entries(P).map(([g, items]) => ({ g, items: items.map(([k, d, on]) => ({ k, d, on })) }));
+    return { tabs, staff, roles, perms, isMembers: t === 'members', isRoles: t === 'roles', add: this.state.add, openAdd: () => this.setState({ add: true }), close: () => this.setState({ add: false }) };
+  }
+}
+</script>
+</body>
+</html>

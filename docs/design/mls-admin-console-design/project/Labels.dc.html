@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Labels to prepare — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1150px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="labels" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph">
+        <div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"></path></svg>Labels to prepare <span class="pill p-amber" style="font-size: 13px; height: 26px;">7 waiting</span></h1><p>Paid shipments on manual-fulfilment carriers, oldest first. Customers are told labels are prepared within business hours.</p></div>
+        <div class="toolbar"><div class="tabs"><button type="button" class="tab on">All carriers</button><button type="button" class="tab">DPD</button><button type="button" class="tab">FedEx</button><button type="button" class="tab">Momentum</button></div></div>
+      </div>
+      <section class="card" aria-label="Queue">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Waiting</th><th scope="col">Tracking #</th><th scope="col">Carrier</th><th scope="col">Customer</th><th scope="col">Route</th><th scope="col">Handover</th><th scope="col">Paid</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Action</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+            <tr class="{{r.cls}}"><td><span class="pill {{r.wt}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"></path></svg>{{r.wait}}</span></td><td><span class="cell"><span class="mono" style="font-weight: 700;">{{r.t}}</span><button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></span></td><td>{{r.car}}</td><td>{{r.c}}</td><td>{{r.route}}</td><td>{{r.h}}</td><td>{{r.paid}}</td>
+            <td><button type="button" class="btn btn-p btn-sm" onClick="{{r.open}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path></svg>Prepare</button></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{true}}">
+    <div class="scrim"></div>
+    <aside class="sheet" role="dialog" aria-labelledby="pl-h" style="width: min(760px, 100%);">
+      <div class="sheet-h">
+        <div><span class="eyebrow">Prepare label · DPD · waiting 26 h</span><h2 id="pl-h" class="mono" style="margin: 4px 0 0; font: 700 20px/26px var(--font-mono);">MLS-30ZK2P11</h2></div>
+        <div class="cell"><a href="https://www.dpd.com" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Open DPD booking</a><button type="button" class="ibtn" aria-label="Close" onClick="{{close}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      </div>
+      <div class="sheet-b">
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Booking data</h2><span class="sub">Copy into the carrier’s site</span></div>
+          <div class="card-b grid-2" style="display: grid;">
+            <dl class="kv"><dt>Sender</dt><dd>[Company name]<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Address</dt><dd>ul. kpt. pilota Żwirki 17, 90-539 Łódź<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Phone</dt><dd>[phone]<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd></dl>
+            <dl class="kv"><dt>Recipient</dt><dd>[Recipient name]<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Address</dt><dd>[Street], 10115 Berlin, DE<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd><dt>Phone</dt><dd>[phone]<button type="button" class="cp" aria-label="Copy"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg></button></dd></dl>
+            <dl class="kv"><dt>Packages</dt><dd>2 · 10 kg</dd><dt>Sizes</dt><dd>30×20×15, 40×30×30 cm</dd><dt>Customs</dt><dd>Not needed (EU)</dd></dl>
+            <dl class="kv"><dt>Account</dt><dd>Business · U-48120</dd><dt>Paid</dt><dd>€58.20 (PayU)</dd><dt>Carrier cost</dt><dd>€41.10</dd></dl>
+          </div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path></svg>Label and tracking</h2></div>
+          <div class="card-b">
+            <div class="tabs" role="tablist" aria-label="Label source"><sc-for list="{{src}}" as="s" hint-placeholder-count="2"><button type="button" role="tab" class="tab {{s.on}}" aria-selected="{{s.sel}}" onClick="{{s.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg>{{s.label}}</button></sc-for></div>
+            <sc-if value="{{isFile}}" hint-placeholder-val="{{true}}"><label class="app-field" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px; border-radius: 14px; text-align: center; cursor: pointer;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path></svg><strong style="font: 700 14px/20px var(--font-sans);">Drop the label PDF or browse</strong><span class="sub">PDF up to 5 MB</span><input type="file" accept="application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0;"></label></sc-if>
+            <sc-if value="{{isLink}}" hint-placeholder-val="{{false}}"><label class="field"><span class="lbl">Label link</span><input class="inp app-field" placeholder="https://"></label></sc-if>
+            <div class="grid-2"><label class="field"><span class="lbl">Carrier tracking number</span><input class="inp app-field" placeholder="As shown by the carrier"></label><label class="field"><span class="lbl">Tracking link (optional)</span><input class="inp app-field" placeholder="https://"></label></div>
+            <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px;"><legend class="lbl" style="margin-bottom: 8px;">Handover (customer chose pickup)</legend>
+              <div class="grid-3"><label class="field"><span class="lbl">Day</span><input class="inp app-field" value="Tue 1 Dec"></label><label class="field"><span class="lbl">Window</span><input class="inp app-field" value="09:00–16:00"></label><label class="field"><span class="lbl">Confirmation #</span><input class="inp app-field" placeholder="From the carrier"></label></div></fieldset>
+            <div class="grid-2"><label class="field"><span class="lbl">Service booked</span><input class="inp app-field" value="DPD Classic"></label><label class="field"><span class="lbl">Internal notes</span><input class="inp app-field" placeholder="Not shown to the customer"></label></div>
+          </div></section>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Saving emails the customer</strong> their label and pickup details, and turns tracking on for MLS-30ZK2P11.</span></div>
+      </div>
+      <div class="sheet-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Save and email customer</button></div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1150}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sheet: true, src: 'file' }; }
+  renderVals() {
+    const R = [['26 h', 'p-red', 'MLS-30ZK2P11', 'DPD', '[Company name]', 'PL → DE', 'Pickup · Tue', '29 Nov 09:01'], ['21 h', 'p-amber', 'MLS-30RT5B02', 'FedEx', '[Customer name]', 'PL → GB', 'Drop-off', '29 Nov 14:20'], ['9 h', 'p-amber', 'MLS-30MM7Q55', 'DPD', '[Customer name]', 'PL → CZ', 'Pickup · Wed', '29 Nov 23:48'], ['6 h', 'p-gray', 'MLS-30HX0E19', 'Momentum', '[Customer name]', 'NG → PL', 'Collection', '30 Nov 03:10'], ['4 h', 'p-gray', 'MLS-30JD6U71', 'DPD', '[Company name]', 'PL → NL', 'Drop-off', '30 Nov 05:22'], ['2 h', 'p-gray', 'MLS-30FW8L37', 'FedEx', '[Customer name]', 'PL → FR', 'Pickup · Tue', '30 Nov 07:40'], ['20 min', 'p-gray', 'MLS-30AA2C64', 'DPD', '[Customer name]', 'PL → PL', 'Drop-off', '30 Nov 09:12']];
+    const rows = R.map(([wait, wt, t, car, c, route, h, paid], i) => ({ wait, wt, t, car, c, route, h, paid, cls: i === 0 ? 'sel' : '', open: () => this.setState({ sheet: true }) }));
+    const src = [['file', 'Upload PDF', 'M12 20V9M7 14l5-5 5 5M5 4h14'], ['link', 'Paste a link', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1']].map(([id, label, d]) => ({ label, d, on: id === this.state.src ? 'on' : '', sel: id === this.state.src, pick: () => this.setState({ src: id }) }));
+    return { rows, src, isFile: this.state.src === 'file', isLink: this.state.src === 'link', sheet: this.state.sheet, close: () => this.setState({ sheet: false }) };
+  }
+}
+</script>
+</body>
+</html>

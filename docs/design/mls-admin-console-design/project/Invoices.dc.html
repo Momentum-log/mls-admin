@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoices — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1100px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="inv" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Finance</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"></path></svg>Invoices</h1></div><button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export CSV</button></div>
+      <div class="toolbar">
+        <label class="search app-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Invoice number, customer or tracking" aria-label="Search invoices"></label>
+        <div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}</button></sc-for></div>
+        <label class="cell lbl"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM16 3v4M8 3v4M3 11h18"></path></svg>From <input type="date" class="inp app-field" style="width: 160px;" value="2026-11-01"></label>
+      </div>
+      <section class="card" aria-label="Invoices">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Invoice #</th><th scope="col">Customer</th><th scope="col">Shipment</th><th scope="col" class="num">Total</th><th scope="col">VAT</th><th scope="col">Issued</th><th scope="col">Status</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+            <tr class="{{r.cls}}"><td><button type="button" class="mono" onClick="{{r.open}}" style="border: 0; background: transparent; padding: 0; color: #005db1; font-weight: 700; cursor: pointer;">{{r.n}}</button></td><td>{{r.c}}</td><td class="mono">{{r.t}}</td><td class="num"><strong>{{r.tot}}</strong></td><td><span class="pill p-gray">{{r.vat}}</span></td><td class="muted">{{r.d}}</td>
+            <td><x-import component-from-global-scope="MLS.StatusBadge" kind="invoice" status="{{r.s}}" small="{{yes}}"></x-import></td></tr>
+          </sc-for></tbody>
+        </table></div>
+        <div class="pager"><span>Totals this filter: <strong>12 480.20 zł</strong> · <strong>€2 116.40</strong> (never summed)</span><span style="display: flex; align-items: center; gap: 8px;">Rows per page <select class="app-field" aria-label="Rows per page"><option>10</option><option>20</option><option>30</option><option>50</option></select><button type="button" class="pg" aria-label="Previous"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on">1</button><button type="button" class="pg">2</button><button type="button" class="pg" aria-label="Next"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></span></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{true}}">
+    <div class="scrim"></div>
+    <aside class="sheet" role="dialog" aria-labelledby="iv-h">
+      <div class="sheet-h"><div><span class="eyebrow">Invoice</span><h2 id="iv-h" class="mono" style="margin: 4px 0 0; font: 700 20px/26px var(--font-mono);">FV/2026/11/0430</h2></div><div class="cell"><x-import component-from-global-scope="MLS.StatusBadge" kind="invoice" status="PENDING"></x-import><button type="button" class="ibtn" aria-label="Close" onClick="{{close}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div></div>
+      <div class="sheet-b">
+        <section class="card"><div class="card-b">
+          <div class="grid-2" style="font: 400 13px/18px var(--font-sans);"><div><span class="lbl">Seller</span><br>Momentum Logistics Service<br>NIP [seller NIP]</div><div><span class="lbl">Buyer</span><br>[Company name], DE<br>VAT ID [buyer VAT ID]</div></div>
+          <dl class="kv"><dt>Shipment</dt><dd class="mono">MLS-30ZK2P11</dd><dt>Net</dt><dd>€58.20</dd><dt>VAT</dt><dd><span class="pill p-blue">RC</span> €0.00 · reverse charge</dd><dt>VAT note</dt><dd style="font-weight: 500;">“Odwrotne obciążenie / Reverse charge”</dd><dt>NBP rate</dt><dd>4.3120 PLN/EUR, 27 Nov (table 230/A/NBP/2026)</dd><dt>VAT in PLN</dt><dd>0.00 zł</dd><dt>Total</dt><dd style="font-size: 18px;">€58.20</dd></dl>
+        </div></section>
+        <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01"></path></svg>Mark as paid</h2></div><div class="card-b">
+          <div class="grid-2"><label class="field"><span class="lbl">Method</span><select class="inp app-field"><option>Bank transfer</option><option>Cash</option><option>On account</option><option>Waived</option></select></label><label class="field"><span class="lbl">Reference</span><input class="inp app-field" placeholder="Transfer reference"></label></div>
+          <label class="field"><span class="lbl">Notes</span><textarea class="inp app-field" rows="2" placeholder="Internal notes (required when waived)"></textarea></label>
+          <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>This also creates the label</strong> for MLS-30ZK2P11 and emails the customer a paid receipt.</span></div>
+        </div></section>
+      </div>
+      <div class="sheet-f"><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Request a refund</button><span style="flex: 1;"></span><button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>PDF</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Mark as paid</button></div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1100}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'all', sheet: true }; }
+  renderVals() {
+    const D = [['FV/2026/11/0430', '[Company name]', 'MLS-30ZK2P11', '€58.20', 'RC', '29 Nov', 'PENDING'], ['FV/2026/11/0429', '[Customer name]', 'MLS-31QF7A20', '214.40 zł', '23', '29 Nov', 'PENDING'], ['FV/2026/11/0421', '[Company name]', 'MLS-24K7Q9X2', '129.00 zł', '23', '26 Nov', 'PAID'], ['FV/2026/11/0411', '[Customer name]', 'MLS-29KD4M81', '€41.20', '23', '27 Nov', 'PAID'], ['FV/2026/11/0402', '[Customer name]', 'MLS-21LC2D90', '96.30 zł', '23', '20 Nov', 'EXPIRED'], ['FV/2026/11/0396', '[Customer name]', 'MLS-20MW6G72', '€318.00', '0', '18 Nov', 'PAID'], ['FV/2026/11/0388', '[Company name]', 'MLS-19RA0B11', '€74.00', 'NP', '16 Nov', 'PAID'], ['FV/2026/11/0381', '[Customer name]', 'MLS-18KX3J45', '64.50 zł', '23', '14 Nov', 'EXPIRED']];
+    const tabs = [['all', 'All', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'], ['PAID', 'Paid', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12l3 3 5-6'], ['PENDING', 'Pending', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2'], ['EXPIRED', 'Expired', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01']].map(([id, label, d]) => ({ label, d, on: id === this.state.tab ? 'on' : '', sel: id === this.state.tab, pick: () => this.setState({ tab: id }) }));
+    const rows = D.filter((r) => this.state.tab === 'all' || r[6] === this.state.tab).map(([n, c, t, tot, vat, d, s], i) => ({ n, c, t, tot, vat, d, s, cls: n === 'FV/2026/11/0430' ? 'sel' : '', open: () => this.setState({ sheet: true }) }));
+    return { tabs, rows, yes: true, sheet: this.state.sheet, close: () => this.setState({ sheet: false }) };
+  }
+}
+</script>
+</body>
+</html>

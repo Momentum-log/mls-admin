@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Address requests — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="addr" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Operations</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z"></path></svg>Address requests</h1><p>Requests raised before address proof was dropped from the product. Review and decide; rejections email your reason.</p></div>
+        <div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}} <span class="muted">{{t.n}}</span></button></sc-for></div></div>
+      <div class="row">
+        <section class="card" style="flex: 3 1 560px;" aria-label="Requests">
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th scope="col">Request</th><th scope="col">User</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Last update</th></tr></thead>
+            <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+              <tr class="{{r.cls}}"><td><button type="button" onClick="{{r.pick}}" class="mono" style="border: 0; background: transparent; padding: 0; color: #005db1; font-weight: 700; cursor: pointer;">{{r.id}}</button></td><td>{{r.u}}</td><td><span class="pill {{r.tone}}">{{r.s}}</span></td><td class="muted">{{r.sub}}</td><td class="muted">{{r.up}}</td></tr>
+            </sc-for></tbody>
+          </table></div>
+        </section>
+        <section class="card" style="flex: 2 1 380px;" aria-labelledby="ad-h">
+          <div class="card-h"><h2 id="ad-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>AR-1042</h2><span class="pill p-amber">Pending</span></div>
+          <div class="card-b">
+            <dl class="kv"><dt>User</dt><dd>[Full name] · U-47702</dd><dt>Current</dt><dd>[Street], 90-001 Łódź, PL</dd><dt>Requested</dt><dd>[Street], 91-034 Łódź, PL</dd><dt>Proof file</dt><dd><a href="#file"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>utility-bill.pdf</a></dd></dl>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font: 400 13px/18px var(--font-sans);"><li class="cell"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"></path></svg>Submitted 28 Nov, 16:20</li><li class="cell"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Opened by [Staff name] 29 Nov</li></ol>
+            <label class="field"><span class="cell" style="justify-content: space-between;"><span class="lbl">Reason if rejecting</span><span class="pill p-amber"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Emailed</span></span><textarea class="inp app-field" rows="2" placeholder="Required to reject"></textarea></label>
+            <div class="dlg-f"><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>Reject</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Approve</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'pending', sel: 'AR-1042' }; }
+  renderVals() {
+    const D = [['AR-1042', '[Full name]', 'Pending', 'p-amber', '28 Nov', '29 Nov'], ['AR-1039', '[Company name]', 'Pending', 'p-amber', '26 Nov', '26 Nov'], ['AR-1031', '[Full name]', 'Approved', 'p-green', '20 Nov', '21 Nov'], ['AR-1027', '[Full name]', 'Rejected', 'p-red', '18 Nov', '19 Nov']];
+    const tabs = [['all', 'All', 4], ['pending', 'Pending', 2], ['approved', 'Approved', 1], ['rejected', 'Rejected', 1]].map(([id, label, n]) => ({ label, n: String(n), on: id === this.state.tab ? 'on' : '', sel: id === this.state.tab, pick: () => this.setState({ tab: id }) }));
+    const rows = D.filter((d) => this.state.tab === 'all' || d[2].toLowerCase() === this.state.tab).map(([id, u, s, tone, sub, up]) => ({ id, u, s, tone, sub, up, cls: id === this.state.sel ? 'sel' : '', pick: () => this.setState({ sel: id }) }));
+    return { tabs, rows };
+  }
+}
+</script>
+</body>
+</html>

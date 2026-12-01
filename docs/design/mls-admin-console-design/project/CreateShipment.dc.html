@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create shipment — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1050px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="ship" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph">
+        <div><span class="crumb"><a href="Shipments.dc.html">Shipments</a><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>Create</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create a shipment for a user</h1><p>Books on the customer’s behalf. They see it in their account and get the usual emails.</p></div>
+      </div>
+      <div class="row">
+        <nav aria-label="Steps" class="card" style="flex: 0 0 260px; padding: 10px;">
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px;">
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+              <li><button type="button" onClick="{{s.go}}" aria-current="{{s.cur}}" style="{{s.style}}"><span style="{{s.dot}}">{{s.mark}}</span><span style="display: flex; flex-direction: column; align-items: flex-start;"><strong style="font: 700 14px/20px var(--font-sans);">{{s.label}}</strong><span style="font: 400 12px/16px var(--font-sans); color: #6b7280;">{{s.sum}}</span></span></button></li>
+            </sc-for>
+          </ol>
+        </nav>
+        <section class="card" style="flex: 999 1 560px;" aria-labelledby="st-h">
+          <div class="card-h"><h2 id="st-h">{{title}}</h2><span class="muted" style="font-size: 13px;">Step {{num}} of 6</span></div>
+          <div class="card-b">
+            <sc-if value="{{is1}}" hint-placeholder-val="{{true}}">
+              <label class="search app-field" style="flex: none;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Name, email or user code" aria-label="Find user"></label>
+              <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
+                <sc-for list="{{users}}" as="u" hint-placeholder-count="3">
+                  <li><button type="button" onClick="{{u.pick}}" aria-pressed="{{u.on}}" style="{{u.style}}"><span style="width: 36px; height: 36px; border-radius: 10px; background: #dbeafe; color: #1d4ed8; display: inline-flex; align-items: center; justify-content: center; font: 700 13px/16px var(--font-sans);">{{u.i}}</span><span style="flex: 1; text-align: left;"><strong style="font: 700 14px/20px var(--font-sans);">{{u.n}}</strong><span class="sub">{{u.e}} · <span class="mono">{{u.code}}</span></span></span><span class="pill {{u.tone}}">{{u.t}}</span></button></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{isAddr}}" hint-placeholder-val="{{false}}">
+              <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z"></path></svg><span>Prefilled from the user’s saved default address. Edit if this booking is different.</span></div>
+              <div class="grid-2">
+                <label class="field" style="grid-column: 1 / -1;"><span class="lbl">Street address</span><input class="inp app-field" placeholder="Start typing for suggestions"></label>
+                <label class="field"><span class="lbl">City</span><input class="inp app-field" placeholder="City"></label>
+                <label class="field"><span class="lbl">Postcode</span><input class="inp app-field" placeholder="Postcode"></label>
+                <label class="field"><span class="lbl">Contact name</span><input class="inp app-field" placeholder="Full name"></label>
+                <label class="field"><span class="lbl">Contact phone</span><input class="inp app-field" placeholder="Phone with country code"></label>
+              </div>
+            </sc-if>
+            <sc-if value="{{is4}}" hint-placeholder-val="{{false}}">
+              <div class="toolbar"><div class="tabs"><button type="button" class="tab on">kg · cm</button><button type="button" class="tab">lb · in</button></div></div>
+              <div class="grid-auto"><label class="field"><span class="lbl">Weight (kg)</span><input class="inp app-field" value="8"></label><label class="field"><span class="lbl">Length</span><input class="inp app-field" value="40"></label><label class="field"><span class="lbl">Width</span><input class="inp app-field" value="30"></label><label class="field"><span class="lbl">Height</span><input class="inp app-field" value="30"></label></div>
+              <button type="button" class="btn btn-o" style="align-self: flex-start;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add package</button>
+            </sc-if>
+            <sc-if value="{{is5}}" hint-placeholder-val="{{false}}">
+              <div class="tbl-wrap"><table class="tbl">
+                <thead><tr><th scope="col"></th><th scope="col">Customer sees</th><th scope="col">Carrier (internal)</th><th scope="col">Transit</th><th scope="col" class="num">Carrier cost</th><th scope="col" class="num">Price</th></tr></thead>
+                <tbody><sc-for list="{{rates}}" as="r" hint-placeholder-count="3"><tr class="{{r.cls}}"><td><input type="radio" name="rate" class="check" checked="{{r.on}}" onChange="{{r.pick}}" aria-label="{{r.tier}}"></td><td><strong>{{r.tier}}</strong></td><td>{{r.carrier}}</td><td>{{r.days}}</td><td class="num muted">{{r.cost}}</td><td class="num"><strong>{{r.price}}</strong></td></tr></sc-for></tbody>
+              </table></div>
+              <span class="sub">Sends currency, actualPrice, carrierSlug and estimateId. Prices are in PLN for this route.</span>
+            </sc-if>
+            <sc-if value="{{is6}}" hint-placeholder-val="{{false}}">
+              <dl class="kv"><dt>User</dt><dd>[Company name] · U-48120</dd><dt>Route</dt><dd>Łódź, PL → Berlin, DE</dd><dt>Packages</dt><dd>1 · 8 kg</dd><dt>Service</dt><dd>Balanced (DPD) · 129.00 zł</dd></dl>
+              <div style="padding: 14px; border-radius: 14px; border: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 10px;">
+                <span class="cell" style="justify-content: space-between;"><strong style="font: 700 14px/20px var(--font-sans);">Create and bypass payment</strong><button type="button" role="switch" aria-checked="{{bypass}}" class="sw {{bypassOn}}" aria-label="Bypass payment" onClick="{{toggleBypass}}"></button></span>
+                <sc-if value="{{bypass}}" hint-placeholder-val="{{false}}"><div class="grid-2"><label class="field"><span class="lbl">Method</span><select class="inp app-field"><option>Bank transfer</option><option>Cash</option><option>On account</option><option>Waived</option></select></label><label class="field"><span class="lbl">Reference</span><input class="inp app-field" placeholder="Transfer reference"></label></div></sc-if>
+              </div>
+              <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer sees:</strong> the shipment in their account and {{custNote}}.</span></div>
+            </sc-if>
+            <div class="dlg-f" style="padding-top: 6px; border-top: 1px solid #f3f4f6;">
+              <button type="button" class="btn btn-g" onClick="{{back}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Back</button>
+              <button type="button" class="btn btn-p" onClick="{{next}}">{{nextLabel}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1050}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { step: 5, u: 'b', rate: 'bal', bypass: false }; }
+  renderVals() {
+    const st = this.state.step;
+    const L = [['Select user', '[Company name]'], ['Pickup address', 'Łódź, PL'], ['Drop-off address', 'Berlin, DE'], ['Package details', '1 · 8 kg'], ['Select rate', 'Balanced · 129.00 zł'], ['Confirm', '']];
+    const sb = 'width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 12px; text-align: left; cursor: pointer;';
+    const steps = L.map(([label, sum], i) => { const n = i + 1; const done = n < st, on = n === st;
+      return { label, sum: done ? sum : on ? 'In progress' : '', mark: done ? '✓' : String(n), cur: on ? 'step' : 'false', go: () => this.setState({ step: n }),
+        style: sb + (on ? ' background: #eef5fc; color: #005db1;' : ' background: transparent; color: #111827;'),
+        dot: 'width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font: 800 12px/14px var(--font-sans); ' + (done ? 'background: #dcfce7; color: #15803d;' : on ? 'background: #005db1; color: #ffffff;' : 'background: #f3f4f6; color: #4b5563;') }; });
+    const ub = 'width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #ffffff; cursor: pointer;';
+    const users = [['a', 'FN', '[Full name]', '[email address]', 'U-48331', 'Individual', 'p-gray'], ['b', 'CN', '[Company name]', '[email address]', 'U-48120', 'Business', 'p-blue'], ['c', 'FN', '[Full name]', '[email address]', 'U-47702', 'Unverified', 'p-amber']]
+      .map(([id, i, n, e, code, t, tone]) => ({ i, n, e, code, t, tone, on: id === this.state.u, pick: () => this.setState({ u: id }), style: ub + (id === this.state.u ? ' border: 2px solid #005db1;' : ' border: 1px solid #e5e7eb;') }));
+    const rates = [['fast', 'Fastest', 'FedEx International Priority', '1–2 days', '138.20 zł', '189.00 zł'], ['bal', 'Balanced', 'DPD Classic', '2–3 days', '91.40 zł', '129.00 zł'], ['eco', 'Economy', 'DPD Economy', '4–6 days', '62.10 zł', '89.00 zł']]
+      .map(([id, tier, carrier, days, cost, price]) => ({ tier, carrier, days, cost, price, on: id === this.state.rate, cls: id === this.state.rate ? 'sel' : '', pick: () => this.setState({ rate: id }) }));
+    const T = ['Who is this for?', 'Pickup address', 'Drop-off address', 'Packages', 'Choose a rate', 'Confirm and create'];
+    const b = this.state.bypass;
+    return { steps, users, rates, num: String(st), title: T[st - 1], is1: st === 1, isAddr: st === 2 || st === 3, is4: st === 4, is5: st === 5, is6: st === 6,
+      bypass: b, bypassOn: b ? 'on' : '', toggleBypass: () => this.setState({ bypass: !b }),
+      custNote: b ? 'a paid invoice (payment recorded by staff)' : 'an invoice to pay before it expires',
+      nextLabel: st === 6 ? (b ? 'Create and record payment' : 'Create shipment') : 'Continue',
+      next: () => this.setState({ step: Math.min(6, st + 1) }), back: () => this.setState({ step: Math.max(1, st - 1) }) };
+  }
+}
+</script>
+</body>
+</html>

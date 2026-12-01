@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review recipients — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1000px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="mail" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb"><a href="EmailCompose.dc.html">Send an email</a><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>Review</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Review 1,284 recipients</h1><p>“Holiday delivery dates for December” · from Momentum Logistics Services</p></div>
+        <div class="toolbar"><a href="EmailCompose.dc.html" class="btn btn-g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Back to edit</a><button type="button" class="btn btn-p" onClick="{{openDlg}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send to 1,284</button></div></div>
+      <div class="grid-auto" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
+        <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg>Never shipped</span><span class="v">1,120</span></div>
+        <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5"></path></svg>Business</span><span class="v">286</span></div>
+        <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"></path></svg>Leads</span><span class="v">214</span></div>
+        <div class="stat"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0"></path></svg>By hand + pasted</span><span class="v">19</span></div>
+        <div class="stat" style="border-color: #fde68a;"><span class="k"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"></path></svg>In two groups</span><span class="v" style="color: #b45309;">−322</span><span class="sub">Each gets one email</span></div>
+      </div>
+      <div class="row" style="gap: 12px;">
+        <div class="note n-warn" style="flex: 1 1 300px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>41 unverified</strong> addresses may bounce. <button type="button" class="btn btn-g btn-sm" style="height: 24px; padding: 0 6px;">Exclude them</button></span></div>
+        <div class="note n-danger" style="flex: 1 1 300px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8"></path></svg><span><strong>1 banned user</strong> was picked by hand. Banned users are excluded unless you keep them. <button type="button" class="btn btn-g btn-sm" style="height: 24px; padding: 0 6px;">Keep anyway</button></span></div>
+        <div class="note n-info" style="flex: 1 1 300px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span><strong>2 malformed</strong> pasted addresses were skipped.</span></div>
+      </div>
+      <section class="card" aria-label="Recipient list">
+        <div class="card-h"><label class="search app-field" style="flex: 0 1 360px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Find a recipient" aria-label="Find a recipient"></label><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download CSV</button></div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Recipient</th><th scope="col">Email</th><th scope="col">Came from</th><th scope="col">First name</th><th scope="col">Flags</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Remove</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+            <tr><td>{{r.n}}</td><td class="mono">{{r.e}}</td><td><span class="cell" style="flex-wrap: wrap;"><sc-for list="{{r.src}}" as="s" hint-placeholder-count="1"><span class="pill p-blue">{{s}}</span></sc-for></span></td><td>{{r.fn}}</td><td><span class="pill {{r.ft}}">{{r.flag}}</span></td><td><button type="button" class="ibtn" aria-label="Remove {{r.n}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></td></tr>
+          </sc-for></tbody>
+        </table></div>
+        <div class="pager"><span style="display: flex; align-items: center; gap: 8px;">Rows per page <select class="app-field" aria-label="Rows per page"><option>25</option><option>50</option><option>100</option></select> · 1–7 of 1,284</span><nav style="display: flex; gap: 4px;" aria-label="Pagination"><button type="button" class="pg" aria-label="Previous"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on">1</button><button type="button" class="pg">2</button><button type="button" class="pg" aria-label="Next"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></nav></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="alertdialog" aria-labelledby="cf-h">
+        <span class="dlg-ic" style="background: #005db1; color: #ffffff;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg></span>
+        <h2 id="cf-h">Send to 1,284 people now?</h2>
+        <p style="margin: 0; font: 400 14px/21px var(--font-sans); color: #374151;">“Holiday delivery dates for December” goes out immediately. <strong>Sending can’t be undone</strong>, and replies come to info@momentumlogservices.com.</p>
+        <dl class="kv" style="padding: 12px 14px; border-radius: 12px; background: #f9fafb;"><dt>Recipients</dt><dd>1,284 (after removing 322 duplicates and 33 banned)</dd><dt>Test sent</dt><dd><span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>to you, 10:42</span></dd><dt>Logged</dt><dd>Sent history and Activity log</dd></dl>
+        <label class="cell lbl"><input type="checkbox" class="check" checked="{{ok}}" onChange="{{toggleOk}}">I’ve checked the list and the preview</label>
+        <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><a href="EmailResult.dc.html" class="btn btn-p" aria-disabled="{{notOk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send to 1,284 people</a></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true, ok: false }; }
+  renderVals() {
+    const rows = [['[Full name]', '[email address]', ['Never shipped'], '[First name]', 'OK', 'p-green'], ['[Company name]', '[email address]', ['Business', 'Leads'], '[First name]', 'In 2 groups', 'p-amber'], ['[Full name]', '[email address]', ['Never shipped'], '—', 'No first name', 'p-gray'], ['Guest · G-8841', '[guest email]', ['Leads'], '—', 'No account', 'p-gray'], ['[Full name]', '[email address]', ['By hand'], '[First name]', 'Banned', 'p-red'], ['[Full name]', '[email address]', ['Never shipped'], '[First name]', 'Unverified', 'p-amber'], ['—', '[pasted email]', ['Pasted'], '—', 'No account', 'p-gray']]
+      .map(([n, e, src, fn, flag, ft]) => ({ n, e, src, fn, flag, ft }));
+    return { rows, dlg: this.state.dlg, openDlg: () => this.setState({ dlg: true }), close: () => this.setState({ dlg: false }),
+      ok: this.state.ok, notOk: !this.state.ok, toggleOk: () => this.setState({ ok: !this.state.ok }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carriers — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1100px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="car" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01"></path></svg>Carriers</h1><p>Integrations, fulfilment mode and commission per carrier. Customers only ever see “Momentum” service names.</p></div>
+        <div class="toolbar"><button type="button" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"></path></svg>Fulfilment mode…</button><a href="Commissions.dc.html" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"></path></svg>Global commission</a><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add carrier</button></div></div>
+      <section class="card" aria-label="Carriers">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Carrier</th><th scope="col">Slug</th><th scope="col">Status</th><th scope="col">Fulfilment</th><th scope="col">Base URL</th><th scope="col">API key</th><th scope="col">Created</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+            <tr class="{{r.cls}}"><td><span class="cell"><button type="button" onClick="{{r.open}}" style="border: 0; background: transparent; padding: 0; font: 700 14px/20px var(--font-sans); color: #005db1; cursor: pointer;">{{r.n}}</button><sc-if value="{{r.nc}}" hint-placeholder-val="{{false}}"><span class="pill p-amber"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>Not configured</span></sc-if></span></td>
+            <td class="mono">{{r.slug}}</td><td><span class="pill {{r.st}}">{{r.s}}</span></td><td><span class="pill {{r.ft}}">{{r.f}}</span></td><td class="mono muted">{{r.url}}</td><td class="mono">{{r.key}}</td><td class="muted">{{r.c}}</td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{true}}">
+    <div class="scrim"></div>
+    <aside class="sheet" role="dialog" aria-labelledby="cs-h" style="width: min(820px, 100%);">
+      <div class="sheet-h"><div><span class="eyebrow">Carrier</span><h2 id="cs-h" style="margin: 4px 0 0; font: 700 22px/28px var(--font-sans);">DPD <span class="pill p-green">Active</span> <span class="pill p-gray">Manual</span></h2></div><button type="button" class="ibtn" aria-label="Close" onClick="{{close}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      <div style="padding: 12px 22px 0;"><div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}</button></sc-for></div></div>
+      <div class="sheet-b">
+        <sc-if value="{{isRate}}" hint-placeholder-val="{{true}}">
+          <div class="toolbar"><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path></svg>Import CSV</button><button type="button" class="btn btn-o btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download card</button><button type="button" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Template</button><span class="sub">Import replaces the whole card.</span></div>
+          <div class="note n-danger"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Last import rejected, nothing changed.</strong> Line 14: weight band “30-” has no upper limit · Line 22: price “12,5O” is not a number.</span></div>
+          <div class="tbl-wrap" style="border: 1px solid #e5e7eb; border-radius: 12px;"><table class="tbl">
+            <thead><tr><th scope="col">Lane</th><th scope="col">Service</th><th scope="col" class="num">0–1 kg</th><th scope="col" class="num">1–5 kg</th><th scope="col" class="num">5–10 kg</th><th scope="col" class="num">10–20 kg</th><th scope="col" class="num">20–31.5 kg</th></tr></thead>
+            <tbody>
+              <tr><td>PL → PL</td><td>Classic</td><td class="num">14.20 zł</td><td class="num">16.90 zł</td><td class="num">19.40 zł</td><td class="num">24.80 zł</td><td class="num">31.50 zł</td></tr>
+              <tr><td>PL → DE</td><td>Classic</td><td class="num">41.00 zł</td><td class="num">52.30 zł</td><td class="num">68.10 zł</td><td class="num">91.40 zł</td><td class="num">118.00 zł</td></tr>
+              <tr><td>PL → CZ</td><td>Classic</td><td class="num">38.50 zł</td><td class="num">47.20 zł</td><td class="num">59.90 zł</td><td class="num">79.00 zł</td><td class="num">101.60 zł</td></tr>
+              <tr><td>PL → NL</td><td>Classic</td><td class="num">44.10 zł</td><td class="num">56.80 zł</td><td class="num">72.40 zł</td><td class="num">97.30 zł</td><td class="num">126.20 zł</td></tr>
+            </tbody></table></div>
+        </sc-if>
+        <sc-if value="{{isInt}}" hint-placeholder-val="{{false}}">
+          <div class="grid-2"><label class="field"><span class="lbl">Name</span><input class="inp app-field" value="DPD"></label><label class="field"><span class="lbl">Slug</span><select class="inp app-field"><option>dpd</option><option>dhl-ecommerce</option><option>momentum-logistics</option></select></label><label class="field" style="grid-column: 1 / -1;"><span class="lbl">Base URL</span><input class="inp app-field mono" value="https://api.dpd.example"></label><label class="field"><span class="lbl">API key</span><input class="inp app-field mono" value="••••••••3f9a" aria-describedby="sec"></label><label class="field"><span class="lbl">API secret</span><input class="inp app-field mono" value="••••••••"></label></div>
+          <span id="sec" class="sub"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg> Secrets are never shown again after saving. Type a new value to replace.</span>
+          <span class="cell" style="justify-content: space-between;"><span class="lbl">Active</span><button type="button" role="switch" aria-checked="true" class="sw on" aria-label="Active"></button></span>
+          <div class="dlg-f"><button type="button" class="btn btn-do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete carrier</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save</button></div>
+        </sc-if>
+        <sc-if value="{{isCom}}" hint-placeholder-val="{{false}}">
+          <div class="grid-2"><label class="field"><span class="lbl">Percentage commission</span><input class="inp app-field" placeholder="Uses global (28%)"></label><label class="field"><span class="lbl">Flat commission (PLN)</span><input class="inp app-field" placeholder="None"></label><label class="field"><span class="lbl">Flat applies under (PLN)</span><input class="inp app-field" placeholder="No threshold"></label></div>
+          <div class="dlg-f"><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save commission</button></div>
+        </sc-if>
+      </div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1100}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sheet: true, tab: 'rate' }; }
+  renderVals() {
+    const op = () => this.setState({ sheet: true });
+    const rows = [['DPD', 'dpd', 'Active', 'p-green', 'Manual', 'p-gray', 'api.dpd.example', '••••3f9a', '2 Mar 2026', false], ['FedEx', 'fedex', 'Active', 'p-green', 'Automatic', 'p-blue', 'apis.fedex.example', '••••a120', '2 Mar 2026', false], ['DHL eCommerce', 'dhl-ecommerce', 'Hidden for customers', 'p-amber', 'Manual', 'p-gray', '—', '—', '18 Jun 2026', true], ['Momentum Logistics', 'momentum-logistics', 'Active', 'p-green', 'Manual (always)', 'p-violet', 'no carrier system', '—', '1 Aug 2026', false]]
+      .map(([n, slug, s, st, f, ft, url, key, c, nc]) => ({ n, slug, s, st, f, ft, url, key, c, nc, cls: n === 'DPD' ? 'sel' : '', open: op }));
+    const tabs = [['int', 'Integration', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'], ['com', 'Commissions', 'M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z'], ['rate', 'Rate card', 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18']].map(([id, label, d]) => ({ label, d, on: id === this.state.tab ? 'on' : '', sel: id === this.state.tab, pick: () => this.setState({ tab: id }) }));
+    return { rows, tabs, isRate: this.state.tab === 'rate', isInt: this.state.tab === 'int', isCom: this.state.tab === 'com', sheet: this.state.sheet, close: () => this.setState({ sheet: false }) };
+  }
+}
+</script>
+</body>
+</html>

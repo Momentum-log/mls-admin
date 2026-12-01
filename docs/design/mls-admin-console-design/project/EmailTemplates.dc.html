@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Email templates — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="mail" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Configuration</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Emails</h1></div>
+        <div class="tabs" role="tablist"><a role="tab" class="tab" href="EmailCompose.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send an email</a><a role="tab" aria-selected="true" class="tab on" href="EmailTemplates.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Templates</a><a role="tab" class="tab" href="EmailResult.dc.html"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"></path></svg>Sent history</a></div></div>
+      <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>Built-in emails (sign-in codes, receipts, tracking updates) can’t be changed here. The server uses a template only when it has no built-in email of the same name, and picks up edits after a restart.</span></div>
+      <section class="card" aria-label="Templates">
+        <div class="card-h"><label class="search app-field" style="flex: 0 1 340px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Template name or subject" aria-label="Search templates"></label><button type="button" class="btn btn-p" onClick="{{openDlg}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New template</button></div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Name</th><th scope="col">Subject</th><th scope="col">Type</th><th scope="col">Last edited</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><td class="mono"><strong>{{r.n}}</strong></td><td>{{r.s}}</td><td><span class="pill {{r.tone}}">{{r.t}}</span></td><td class="muted">{{r.e}}</td><td><span class="cell"><button type="button" class="btn btn-o btn-sm" onClick="{{r.edit}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>Edit</button><a href="EmailCompose.dc.html" class="btn btn-g btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Use in composer</a></span></td></tr></sc-for></tbody>
+        </table></div>
+      </section>
+      <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"></path></svg><span><strong>Open question:</strong> should picking a template here open the composer with it (one flow), or stay a separate tool as today?</span></div>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="dialog" aria-labelledby="tp-h" style="width: min(720px, 100%);">
+        <span class="dlg-ic" style="background: #dbeafe; color: #1d4ed8;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg></span>
+        <h2 id="tp-h">Edit template</h2>
+        <div class="grid-2"><label class="field"><span class="lbl">Name</span><input class="inp app-field mono" value="holiday-schedule"><span class="sub">Lowercase letters, numbers, - and _</span></label><label class="field"><span class="lbl">Type</span><select class="inp app-field"><option>Marketing</option><option>Service</option><option>Authentication</option></select></label></div>
+        <label class="field"><span class="lbl">Subject</span><input class="inp app-field" value="Holiday delivery dates for December"></label>
+        <label class="field"><span class="lbl">HTML body (Handlebars)</span><pre class="app-field mono" style="margin: 0; padding: 12px; border-radius: 10px; white-space: pre-wrap; font-size: 12px; line-height: 18px; max-height: 200px; overflow: auto;">{{bodySample}}</pre></label>
+        <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save template</button></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true }; }
+  renderVals() {
+    const op = () => this.setState({ dlg: true });
+    const rows = [['holiday-schedule', 'Holiday delivery dates for December', 'Marketing', 'p-violet', '2 days ago'], ['pickup-reminder', 'Your courier comes tomorrow', 'Service', 'p-blue', '12 Nov'], ['business-approved', 'Your business account is ready', 'Service', 'p-blue', '3 Nov'], ['welcome-series-1', 'Welcome to Momentum', 'Marketing', 'p-violet', '20 Oct'], ['login-code-override', 'Your sign-in code', 'Authentication', 'p-gray', '1 Oct']]
+      .map(([n, s, t, tone, e]) => ({ n, s, t, tone, e, edit: op }));
+    const bodySample = '<h1>Hi {{firstName}},</h1>\n<p>Our partners’ last collection days before the holidays:</p>\n{{#each countries}}\n  <p><strong>{{name}}</strong>: book by {{lastDay}}</p>\n{{/each}}\n<a href="{{bookUrl}}" class="button">Book a shipment</a>';
+    return { rows, bodySample, dlg: this.state.dlg, openDlg: op, close: () => this.setState({ dlg: false }) };
+  }
+}
+</script>
+</body>
+</html>

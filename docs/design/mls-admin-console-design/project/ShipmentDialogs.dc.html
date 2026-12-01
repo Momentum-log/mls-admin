@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shipment dialogs — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; padding: 40px; background: #4b5563; font-family: var(--font-sans); color: #171717;">
+  <div style="max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start;">
+
+    <section class="dlg" role="dialog" aria-labelledby="ov-h" style="width: auto;">
+      <span class="dlg-ic" style="background: #dbeafe; color: #1d4ed8;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg></span>
+      <h2 id="ov-h">Override status · MLS-24K7Q9X2</h2>
+      <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px;">
+        <legend class="lbl" style="margin-bottom: 6px;">New status</legend>
+        <sc-for list="{{statuses}}" as="s" hint-placeholder-count="4">
+          <button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}"><strong style="font: 700 14px/20px var(--font-sans);">{{s.label}}</strong><span style="font: 400 12px/16px var(--font-sans); color: #4b5563;">{{s.desc}}</span></button>
+        </sc-for>
+      </fieldset>
+      <label class="field"><span class="lbl">Location (optional)</span><input class="inp app-field" placeholder="City or facility"></label>
+      <label class="field"><span class="lbl">Note for the customer (optional)</span><textarea class="inp app-field" rows="2" placeholder="Shown on their tracking page"></textarea></label>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <span class="cell" style="justify-content: space-between;"><span class="lbl">Keep carrier tracking sync on</span><button type="button" role="switch" aria-checked="true" class="sw on" aria-label="Carrier tracking sync"></button></span>
+        <span class="cell" style="justify-content: space-between;"><span class="lbl">Email the customer</span><button type="button" role="switch" aria-checked="{{notify}}" class="sw {{notifyOn}}" aria-label="Notify user" onClick="{{toggleNotify}}"></button></span>
+      </div>
+      <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer sees:</strong> “{{custLabel}}” on their tracking page{{custMail}}.</span></div>
+      <div class="dlg-f"><button type="button" class="btn btn-g">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Apply override</button></div>
+    </section>
+
+    <section class="dlg" role="dialog" aria-labelledby="pay-h" style="width: auto;">
+      <span class="dlg-ic" style="background: #dcfce7; color: #15803d;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01"></path></svg></span>
+      <h2 id="pay-h">Record a payment · MLS-31QF7A20</h2>
+      <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>Invoice 214.40 zł is unpaid. Recording a payment marks it paid and starts fulfilment.</span></div>
+      <fieldset style="margin: 0; padding: 0; border: 0;">
+        <legend class="lbl" style="margin-bottom: 8px;">Method</legend>
+        <div class="grid-2" style="gap: 8px;">
+          <sc-for list="{{methods}}" as="m" hint-placeholder-count="4"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.d}}"></path></svg>{{m.label}}</button></sc-for>
+        </div>
+      </fieldset>
+      <label class="field"><span class="lbl">Reference</span><input class="inp app-field" placeholder="Transfer or receipt reference"></label>
+      <label class="field"><span class="lbl">Notes {{notesReq}}</span><textarea class="inp app-field" rows="3" placeholder="{{notesPh}}"></textarea></label>
+      <div class="dlg-f"><button type="button" class="btn btn-g">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Record payment</button></div>
+    </section>
+
+    <section class="dlg" role="alertdialog" aria-labelledby="del-h" style="width: auto;">
+      <span class="dlg-ic" style="background: #fee2e2; color: #b91c1c;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></span>
+      <h2 id="del-h">Permanently delete 2 shipments?</h2>
+      <p style="margin: 0; font: 400 14px/20px var(--font-sans); color: #374151;">MLS-31QF7A20 and MLS-19TR5V33 and their history are removed. This cannot be undone. Customers are <strong>not</strong> notified.</p>
+      <div class="note n-danger"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Force is on.</strong> Safety checks (paid, label issued, open refund) are skipped.</span></div>
+      <label class="field"><span class="lbl">Type DELETE to confirm</span><input class="inp app-field" placeholder="DELETE"></label>
+      <div class="dlg-f"><button type="button" class="btn btn-g">Keep them</button><button type="button" class="btn btn-d"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete permanently</button></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { st: 'IN_TRANSIT', m: 'waived', notify: true }; }
+  renderVals() {
+    const S = [['AT_HUB', 'At hub', 'At the Łódź sorting centre', 'In transit'], ['IN_TRANSIT', 'In transit', 'On its way to the recipient', 'In transit'], ['DELIVERED', 'Delivered', 'Delivered; you can then mark completed', 'Delivered'], ['FAILED', 'Failed', 'Failed in transit; customer is told to contact us', 'Failed']];
+    const sb = 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 12px; background: #ffffff; text-align: left; cursor: pointer;';
+    const statuses = S.map(([id, label, desc]) => ({ label, desc, on: id === this.state.st, pick: () => this.setState({ st: id }), style: sb + (id === this.state.st ? ' border: 2px solid #005db1; background: #f5f9fe;' : ' border: 1px solid #e5e7eb;') }));
+    const cur = S.find((s) => s[0] === this.state.st);
+    const M = [['bank', 'Bank transfer', 'M3 21h18M5 21V10M19 21V10M3 10l2-6h14l2 6zM9 21v-5h6v5'], ['cash', 'Cash', 'M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01'], ['acct', 'On account', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3'], ['waived', 'Waived', 'M19 5 5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z']];
+    const mb = 'display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 12px; background: #ffffff; font: 600 14px/20px var(--font-sans); cursor: pointer;';
+    const methods = M.map(([id, label, d]) => ({ label, d, on: id === this.state.m, pick: () => this.setState({ m: id }), style: mb + (id === this.state.m ? ' border: 2px solid #005db1; color: #005db1;' : ' border: 1px solid #e5e7eb; color: #374151;') }));
+    const w = this.state.m === 'waived';
+    return { statuses, methods, custLabel: cur[3], custMail: this.state.notify ? ' and gets an email' : '; no email is sent',
+      notify: this.state.notify, notifyOn: this.state.notify ? 'on' : '', toggleNotify: () => this.setState({ notify: !this.state.notify }),
+      notesReq: w ? '(required when waived)' : '(optional)', notesPh: w ? 'Why is this payment waived?' : 'Internal notes' };
+  }
+}
+</script>
+</body>
+</html>

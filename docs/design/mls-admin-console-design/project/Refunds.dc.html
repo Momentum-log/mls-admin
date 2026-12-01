@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Refunds — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="ref" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Finance</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Refunds</h1><p>Refund through the original gateway, retry a failed one, or pay out by hand and record the transfer.</p></div>
+        <div class="tabs"><button type="button" class="tab on">To do · 2</button><button type="button" class="tab">Completed</button><button type="button" class="tab">Rejected</button></div></div>
+      <section class="card" aria-label="Refunds">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Invoice</th><th scope="col" class="num">Amount</th><th scope="col">Gateway</th><th scope="col">Reason</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+            <tr><td><span class="mono" style="font-weight: 700;">{{r.inv}}</span><span class="sub mono">{{r.t}}</span></td><td class="num"><strong>{{r.amt}}</strong></td><td>{{r.gw}}</td><td style="max-width: 260px;">{{r.why}}<sc-if value="{{r.hasErr}}" hint-placeholder-val="{{false}}"><span class="sub" style="color: #b91c1c;">{{r.err}}</span></sc-if></td><td class="muted">{{r.when}}</td><td><span class="pill {{r.tone}}">{{r.s}}</span></td>
+            <td><span class="cell" style="flex-wrap: wrap;"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="2"><button type="button" class="btn {{a.cls}} btn-sm" onClick="{{a.go}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{a.d}}"></path></svg>{{a.label}}</button></sc-for></span></td></tr>
+          </sc-for></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{true}}">
+    <div class="dlg-wrap">
+      <section class="dlg" role="dialog" aria-labelledby="po-h">
+        <span class="dlg-ic" style="background: #dcfce7; color: #15803d;"><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01"></path></svg></span>
+        <h2 id="po-h">Mark paid out by hand · €212.00</h2>
+        <p style="margin: 0; font: 400 14px/20px var(--font-sans); color: #374151;">PayU refund failed twice. Send the money by bank transfer, then record it here. This closes the refund; nothing is sent through the gateway.</p>
+        <div class="grid-2"><label class="field"><span class="lbl">Transfer reference (required)</span><input class="inp app-field" placeholder="Bank transfer reference"></label><label class="field"><span class="lbl">Paid on</span><input class="inp app-field" type="date" value="2026-11-30"></label></div>
+        <label class="field"><span class="lbl">Notes</span><textarea class="inp app-field" rows="2" placeholder="Internal notes"></textarea></label>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span><strong>Customer gets an email:</strong> “Your refund of €212.00 has been sent by bank transfer.”</span></div>
+        <div class="dlg-f"><button type="button" class="btn btn-g" onClick="{{close}}">Cancel</button><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Mark paid out</button></div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dlg: true }; }
+  renderVals() {
+    const op = () => this.setState({ dlg: true });
+    const A = { gw: ['Refund via gateway', 'btn-p', 'M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10'], retry: ['Retry', 'btn-p', 'M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10'], hand: ['Refund by hand instead', 'btn-o', 'M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01'], out: ['Mark paid out', 'btn-p', 'm5 12 5 5 9-10'], rej: ['Reject', 'btn-do', 'M6 6l12 12M18 6 6 18'] };
+    const rows = [
+      ['FV/2026/11/0411', 'MLS-29KD4M81', '€41.20', 'Stripe', 'Cancellation approved', '', 'Today 10:02', 'Requested', 'p-amber', ['gw', 'hand', 'rej']],
+      ['FV/2026/11/0396', 'MLS-26NQ8R40', '€212.00', 'PayU', 'Duplicate payment', 'PayU: REFUND_REJECTED (account closed)', 'Yesterday', 'Failed', 'p-red', ['retry', 'hand']],
+      ['FV/2026/11/0388', 'MLS-19RA0B11', '€74.00', 'Bank transfer', 'Damaged in transit, goodwill', '', '27 Nov', 'Manual payout', 'p-violet', ['out']],
+      ['FV/2026/11/0371', 'MLS-19TR5V33', '88.10 zł', 'PayU', 'Cancellation approved', '', '16 Nov', 'Refunded', 'p-green', []]
+    ].map(([inv, t, amt, gw, why, err, when, s, tone, acts]) => ({ inv, t, amt, gw, why, err, hasErr: !!err, when, s, tone, acts: acts.map((k) => ({ label: A[k][0], cls: A[k][1], d: A[k][2], go: op })) }));
+    return { rows, dlg: this.state.dlg, close: () => this.setState({ dlg: false }) };
+  }
+}
+</script>
+</body>
+</html>

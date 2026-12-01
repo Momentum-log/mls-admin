@@ -1,0 +1,210 @@
+/* Momentum Logistics: baseline component styles. Every value reads a token from tokens.css.
+   Provisional: the redesign is expected to replace these looks; keep the class names and behaviour. */
+
+[class^="mls-"], [class*=" mls-"], [class^="mls-"] *, [class*=" mls-"] * { box-sizing: border-box; }
+.mls-icon { display: inline-block; flex-shrink: 0; vertical-align: middle; }
+.mls-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mls-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ---------- Button ---------- */
+/* Every variant shares one interaction: hover draws a 2px ring in the variant's colour, offset by a 2px
+   white gap, and lifts the button 2px onto a deeper shadow; pressing sinks it back and shrinks it to 97%. */
+.mls-btn {
+  --mls-ring: var(--focus-ring);
+  --mls-rest-shadow: 0 0 #0000;
+  --mls-hover-shadow: var(--shadow-lift);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font-family: var(--font-label); font-weight: 700; line-height: 20px;
+  border: var(--border-width-strong) solid transparent; cursor: pointer;
+  box-shadow: var(--mls-rest-shadow);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 200ms, color 200ms, border-color 200ms;
+}
+.mls-btn:hover:not(:disabled), .mls-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--mls-ring), var(--mls-hover-shadow);
+}
+.mls-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.mls-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--mls-ring), var(--mls-rest-shadow);
+  transition-duration: 100ms;
+}
+.mls-btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .mls-btn, .mls-btn:hover:not(:disabled), .mls-btn:active:not(:disabled) { transform: none; }
+}
+.mls-btn--sm { padding: 6px var(--space-4); font-size: 14px; }
+.mls-btn--md { padding: 10px var(--space-6); font-size: 16px; }
+.mls-btn--lg { padding: var(--space-3) var(--space-8); font-size: 18px; line-height: 24px; }
+.mls-btn--r-ios { border-radius: var(--radius-md); }
+.mls-btn--r-full { border-radius: var(--radius-full); }
+.mls-btn--primary { background: var(--color-primary); color: var(--text-on-brand); --mls-ring: var(--brand-blue); --mls-rest-shadow: var(--shadow-brand); --mls-hover-shadow: var(--shadow-brand-hover); }
+.mls-btn--secondary { background: var(--color-secondary); color: var(--foreground); --mls-ring: var(--brand-yellow); --mls-rest-shadow: var(--shadow-sm); }
+.mls-btn--outline { background: var(--white); border-color: var(--brand-blue); color: var(--brand-blue); --mls-ring: var(--brand-blue); }
+.mls-btn--outline:hover:not(:disabled) { background: var(--brand-blue); color: var(--text-on-brand); }
+.mls-btn--ghost { background: transparent; color: var(--text-body); --mls-ring: var(--brand-blue); }
+.mls-btn--ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-blue) 10%, var(--white)); color: var(--brand-blue); }
+.mls-btn--default { background: var(--gray-200); color: var(--gray-900); --mls-ring: var(--gray-400); }
+.mls-btn--default:hover:not(:disabled) { background: var(--gray-300); }
+.mls-btn--danger { background: var(--danger); color: var(--white); --mls-ring: var(--danger); --mls-rest-shadow: var(--shadow-sm); }
+.mls-btn__loading { display: inline-flex; align-items: center; gap: var(--space-2); }
+.mls-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: var(--radius-full); animation: mls-spin .8s linear infinite; }
+@keyframes mls-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Field, Input, PasswordInput ---------- */
+.mls-field { width: 100%; }
+.mls-label { display: block; margin-bottom: var(--space-2); font-family: var(--font-label); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--gray-700); }
+.mls-input {
+  display: block; width: 100%; height: var(--space-12); padding: var(--space-3) var(--space-4);
+  font: 400 14px/20px var(--font-text); color: var(--text-body);
+  background: var(--surface-input); border: var(--border-width) solid var(--border-default); border-radius: var(--radius-md);
+  transition: border-color 200ms, box-shadow 200ms;
+}
+.mls-input::placeholder { color: var(--text-faint); }
+.mls-input:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 20%, transparent); }
+.mls-input:disabled { opacity: .5; cursor: not-allowed; }
+.mls-input--trailing { padding-right: 52px; }
+.mls-password { position: relative; }
+/* Inset 4px inside a radius-md (12px) field, so its corners are 12 - 4 = radius-sm (8px). */
+.mls-password__toggle {
+  position: absolute; top: var(--space-1); right: var(--space-1); bottom: var(--space-1); width: 40px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--text-muted);
+  border-radius: var(--radius-sm); cursor: pointer; transition: background-color 200ms, color 200ms;
+}
+.mls-password__toggle:hover { color: var(--brand-blue); background: var(--surface-well); }
+.mls-password__toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+/* ---------- Select ---------- */
+.mls-select { position: relative; width: 100%; font-family: var(--font-text); }
+.mls-select__trigger {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-3); font: 400 14px/20px var(--font-text); color: var(--text-body); text-align: left;
+  background: var(--surface-card); border: var(--border-width) solid var(--border-default); border-radius: var(--radius-md); cursor: pointer;
+  transition: border-color 200ms, box-shadow 200ms;
+}
+.mls-select__trigger:focus-visible, .mls-select__trigger.is-open { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--focus-ring); }
+.mls-select__trigger:disabled { opacity: .5; cursor: not-allowed; }
+.mls-select__value { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mls-select__value .is-placeholder { color: var(--text-muted); }
+.mls-select__chevron { color: var(--text-muted); transition: transform 200ms; }
+.is-open .mls-select__chevron { transform: rotate(180deg); }
+.mls-select__icon { display: inline-flex; font-size: 18px; }
+.mls-select__menu {
+  position: absolute; z-index: 50; top: 100%; left: 0; width: 100%; margin-top: var(--space-2);
+  display: flex; flex-direction: column; max-height: 240px; overflow: hidden;
+  background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-xl);
+}
+.mls-select__search { position: relative; display: flex; align-items: center; padding: var(--space-2); background: var(--gray-50); border-bottom: var(--border-width) solid var(--border-subtle); }
+.mls-select__search .mls-icon { position: absolute; left: 20px; color: var(--text-muted); }
+/* Menu radius-md (12px) - search padding space-2 (8px) = radius-xs (4px). */
+.mls-select__search input {
+  width: 100%; padding: 6px var(--space-3) 6px 30px; font: 400 14px/20px var(--font-text); color: var(--text-body);
+  background: var(--white); border: var(--border-width) solid var(--border-default); border-radius: var(--radius-xs);
+}
+.mls-select__search input:focus { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+/* Menu radius-md (12px) - list padding space-1 (4px) = option radius-sm (8px). */
+.mls-select__list { padding: var(--space-1); overflow-y: auto; }
+.mls-select__option { display: flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-3); font-size: 14px; line-height: 20px; color: var(--gray-700); border-radius: var(--radius-sm); cursor: pointer; }
+.mls-select__option.is-active { background: var(--gray-50); }
+.mls-select__option.is-selected { background: color-mix(in srgb, var(--brand-blue) 6%, var(--white)); color: var(--brand-blue); font-weight: 500; }
+.mls-select__empty { padding: var(--space-8) var(--space-3); text-align: center; font-size: 14px; color: var(--text-muted); }
+
+/* ---------- StatusBadge ---------- */
+/* Solid fill, contrasting ink. The icon leads: its left inset equals the top and bottom inset
+   (6px around a 16px icon; 4px around 12px when small); the label side keeps the normal 12px / 8px. */
+.mls-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px var(--space-3) 6px 6px;
+  font: 600 13px/16px var(--font-label); border-radius: var(--radius-full); white-space: nowrap;
+  background: var(--badge-neutral); color: var(--on-badge);
+}
+.mls-badge__icon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
+.mls-badge--sm { gap: var(--space-1); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); font-size: 12px; line-height: 12px; }
+.mls-badge--sm .mls-badge__icon { width: 12px; height: 12px; }
+.mls-badge--info { background: var(--badge-info); }
+.mls-badge--success { background: var(--badge-success); }
+.mls-badge--warning, .mls-badge--pending { background: var(--badge-warning); color: var(--on-badge-warning); }
+.mls-badge--danger { background: var(--badge-danger); }
+.mls-badge--neutral { background: var(--badge-neutral); }
+.mls-badge--expired { background: var(--badge-expired); }
+.mls-badge--paid { background: var(--badge-paid); }
+
+/* ---------- VerticalTimeline ---------- */
+.mls-timeline { list-style: none; margin: 0; padding: 0; font-family: var(--font-text); }
+.mls-timeline__step { position: relative; display: flex; align-items: flex-start; gap: var(--space-4); min-height: 64px; padding-bottom: var(--space-8); }
+.mls-timeline__step:last-child { padding-bottom: 0; min-height: 0; }
+.mls-timeline__line { position: absolute; left: 11px; top: 28px; bottom: 4px; width: 2px; background: var(--border-default); transition: background-color 300ms; }
+.mls-timeline__step.is-completed .mls-timeline__line { background: var(--brand-blue); }
+.mls-timeline__dot { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-top: 2px; border-radius: var(--radius-full); background: var(--surface-well); color: var(--text-muted); }
+.mls-timeline__step.is-completed .mls-timeline__dot { background: color-mix(in srgb, var(--brand-blue) 10%, var(--white)); color: var(--brand-blue); }
+.mls-timeline__step.is-current .mls-timeline__dot { background: var(--brand-blue); color: var(--text-on-brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-blue) 12%, transparent); }
+.mls-timeline__text { display: flex; flex-direction: column; padding-top: 4px; }
+.mls-timeline__label { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--text-muted); }
+.mls-timeline__step.is-completed .mls-timeline__label { color: var(--text-strong); }
+.mls-timeline__step.is-current .mls-timeline__label { color: var(--brand-blue); }
+.mls-timeline__meta { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--brand-blue); }
+@media (prefers-reduced-motion: no-preference) {
+  .mls-timeline__step.is-current .mls-timeline__dot { animation: mls-pulse 2s ease-in-out infinite; }
+}
+@keyframes mls-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-blue) 6%, transparent); } }
+
+/* ---------- TierSelection ---------- */
+.mls-tiers { display: grid; gap: var(--space-4); font-family: var(--font-text); }
+.mls-tier-skeleton { height: 112px; border-radius: var(--radius-lg); background: var(--gray-50); border: var(--border-width) solid var(--border-subtle); }
+.mls-tier {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  width: 100%; padding: var(--space-6); text-align: left; font: inherit; color: var(--text-body); cursor: pointer;
+  background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  transition: border-color 200ms, box-shadow 200ms, background-color 200ms;
+}
+.mls-tier:hover { border-color: color-mix(in srgb, var(--brand-blue) 30%, var(--white)); }
+.mls-tier:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--focus-ring); }
+.mls-tier.is-selected { border-color: var(--brand-blue); background: color-mix(in srgb, var(--brand-blue) 5%, var(--white)); box-shadow: inset -8px 0 0 var(--brand-blue); }
+.mls-tier__main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.mls-tier__title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; font-weight: 900; color: var(--text-strong); }
+.mls-tier__icon { display: inline-flex; color: var(--brand-blue); }
+.mls-tier__chip { margin-left: var(--space-1); padding: 2px var(--space-2); font-size: 10px; line-height: 12px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--text-on-brand); background: var(--brand-blue); border-radius: var(--radius-full); }
+.mls-tier__transit { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.mls-tier__blurb { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.mls-tier__warnings { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-2); }
+.mls-tier__warning { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 16px; color: var(--warning-fg); }
+.mls-tier__price { display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding-right: var(--space-2); }
+.mls-tier__amount { font-size: 20px; line-height: 28px; font-weight: 900; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.mls-tier__caption { font-size: 10px; line-height: 12px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; color: var(--brand-blue); }
+.mls-tiers-empty { padding: var(--space-12) var(--space-6); text-align: center; background: var(--gray-50); border: var(--border-width) dashed var(--border-default); border-radius: var(--radius-xl); font-family: var(--font-text); }
+.mls-tiers-empty__icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 auto var(--space-4); border-radius: var(--radius-full); background: var(--white); color: var(--gray-400); box-shadow: var(--shadow-sm); }
+.mls-tiers-empty h3 { margin: 0; font: 700 18px/28px var(--font-heading); color: var(--text-strong); }
+.mls-tiers-empty p { max-width: 384px; margin: var(--space-2) auto 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-muted); }
+.mls-tiers-empty__errors { list-style: none; max-width: 384px; margin: var(--space-5) auto var(--space-6); padding: 0; display: grid; gap: 6px; text-align: left; }
+.mls-tiers-empty__errors li { padding: var(--space-2) var(--space-3); font-size: 12px; line-height: 16px; color: var(--warning-fg); background: var(--warning-bg); border-radius: var(--radius-md); }
+
+/* ---------- MarkerHeading, Eyebrow ---------- */
+.mls-marker-heading { margin: 0; font-family: var(--font-display); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; color: var(--foreground); }
+/* BrushHighlight: a painted stroke under a word. Colour via --mls-brush-color, height via --mls-brush-height. */
+.mls-brush { position: relative; display: inline-block; isolation: isolate; white-space: nowrap; }
+.mls-brush__stroke {
+  position: absolute; z-index: -1; left: -0.12em; right: -0.18em; bottom: 0.02em;
+  width: calc(100% + 0.3em); height: var(--mls-brush-height, 0.5em);
+  color: var(--mls-brush-color, var(--brand-yellow)); overflow: visible; pointer-events: none;
+  transform: rotate(-2deg); transform-origin: left center;
+}
+.mls-brush__stroke--full { bottom: -0.14em; left: -0.3em; width: calc(100% + 1.1em); transform: rotate(-0.6deg); }
+.mls-brush--flip .mls-brush__stroke--full { transform: rotate(-0.6deg) scaleX(-1); }
+.mls-brush--flip .mls-brush__stroke { transform: rotate(-2deg) scaleX(-1); transform-origin: center; }
+.mls-brush__text { position: relative; }
+.mls-eyebrow { font-family: var(--font-label); font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--brand-blue); }
+
+/* ---------- StatTile ---------- */
+/* Tile radius-xl (24px) - padding space-4 (16px) = chip radius-sm (8px). */
+.mls-stat { padding: var(--space-4); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); font-family: var(--font-text); }
+.mls-stat__chip { display: inline-flex; padding: 10px; border-radius: var(--radius-sm); }
+.mls-stat__value { margin-top: var(--space-4); font-family: var(--font-heading); font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.mls-stat__label { margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-strong); }
+.mls-stat__sub { margin-top: 2px; font-size: 12px; line-height: 1.625; color: var(--text-muted); }
+.mls-stat--blue .mls-stat__chip { background: color-mix(in srgb, var(--brand-blue) 10%, var(--white)); color: var(--brand-blue); }
+.mls-stat--blue .mls-stat__value { color: var(--brand-blue); }
+.mls-stat--yellow .mls-stat__chip { background: var(--brand-yellow); color: var(--foreground); }
+.mls-stat--yellow .mls-stat__value { color: var(--foreground); }
+.mls-stat--violet .mls-stat__chip { background: color-mix(in srgb, var(--accent-dark) 10%, var(--white)); color: var(--accent-dark); }
+.mls-stat--violet .mls-stat__value { color: var(--accent-dark); }

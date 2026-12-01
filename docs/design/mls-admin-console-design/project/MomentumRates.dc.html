@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momentum rates — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 1150px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="rates" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Finance</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 7 1c1 0 2 1 2 2s-1 1-2 1l-7 1-2 5h-2l1-5-5-1-1 2H2l1-4-1-4h1l1 2 5-1-1-6z"></path></svg>Momentum rates</h1><p>Prices for Momentum’s own Nigeria ↔ EU service. Always manual fulfilment, no carrier system.</p></div>
+        <span class="cell"><span class="lbl">Momentum carrier active</span><button type="button" role="switch" aria-checked="true" class="sw on" aria-label="Momentum carrier active"></button></span></div>
+      <div class="tabs" role="tablist"><sc-for list="{{dirs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 7 1c1 0 2 1 2 2s-1 1-2 1l-7 1-2 5h-2l1-5-5-1-1 2H2l1-4-1-4h1l1 2 5-1-1-6z"></path></svg>{{t.label}}</button></sc-for></div>
+      <div class="row">
+        <section class="card" style="flex: 3 1 560px;" aria-labelledby="pr-h">
+          <div class="card-h"><h2 id="pr-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 12h.01M18 12h.01"></path></svg>Prices · {{dirLabel}}</h2><span class="pill p-gray">Currency per route below</span></div>
+          <div class="card-b">
+            <div class="grid-3">
+              <label class="field"><span class="lbl">Price per kg</span><input class="inp app-field" value="{{perKg}}"></label>
+              <label class="field"><span class="lbl">Minimum weight (kg)</span><input class="inp app-field" value="5"></label>
+              <label class="field"><span class="lbl">Flat fee under minimum</span><input class="inp app-field" value="{{flat}}"></label>
+              <label class="field"><span class="lbl">Standard days</span><input class="inp app-field" value="10–14"></label>
+              <label class="field"><span class="lbl">Express price per kg (optional)</span><input class="inp app-field" value="{{express}}"></label>
+              <label class="field"><span class="lbl">Express days</span><input class="inp app-field" value="5–7"></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="lbl">Weight rounding</span><select class="inp app-field"><option>Up to next 0.5 kg</option><option>Up to next 1 kg</option></select></label>
+              <label class="field"><span class="lbl">Dimensional weight divisor</span><input class="inp app-field" value="5000"></label>
+            </div>
+            <label class="field"><span class="lbl">Support WhatsApp shown to customers</span><input class="inp app-field" value="+48 579 306 288"></label>
+            <div class="dlg-f"><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save prices</button></div>
+          </div>
+        </section>
+        <div style="flex: 2 1 380px; display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+          <section class="card" aria-labelledby="pv-h"><div class="card-h"><h2 id="pv-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Preview</h2></div>
+            <div class="card-b">
+              <label class="field"><span class="cell" style="justify-content: space-between;"><span class="lbl">Weight</span><strong>{{w}} kg</strong></span><input type="range" min="1" max="40" value="{{w}}" onChange="{{setW}}" style="accent-color: #005db1;" aria-label="Weight"></label>
+              <dl class="kv" style="padding: 14px; border-radius: 14px; border: 2px solid #005db1; background: #f5f9fe;"><dt>Standard</dt><dd style="font-size: 18px;">{{std}}</dd><dt>Express</dt><dd>{{exp}}</dd><dt>Rule</dt><dd style="font-weight: 500;">{{rule}}</dd></dl>
+            </div></section>
+          <section class="card" aria-labelledby="cp-h"><div class="card-h"><h2 id="cp-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"></path></svg>Customer pays in</h2></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Route</th><th scope="col">EUR</th><th scope="col">PLN</th><th scope="col">NGN</th></tr></thead><tbody>
+              <tr><td>Nigeria → Poland</td><td><input type="radio" name="r1" class="check" aria-label="EUR"></td><td><input type="radio" name="r1" class="check" checked aria-label="PLN"></td><td><input type="radio" name="r1" class="check" disabled aria-label="NGN, needs a gateway"></td></tr>
+              <tr><td>Nigeria → EU (other)</td><td><input type="radio" name="r2" class="check" checked aria-label="EUR"></td><td><input type="radio" name="r2" class="check" aria-label="PLN"></td><td><input type="radio" name="r2" class="check" disabled aria-label="NGN"></td></tr>
+              <tr><td>EU → Nigeria</td><td><input type="radio" name="r3" class="check" checked aria-label="EUR"></td><td><input type="radio" name="r3" class="check" aria-label="PLN"></td><td><input type="radio" name="r3" class="check" disabled aria-label="NGN"></td></tr>
+            </tbody></table></div>
+            <div class="pager"><span class="cell"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Naira stays off until a gateway supports it</span></div></section>
+          <section class="card"><div class="card-h"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"></path></svg>Reference rates</h2><span class="sub">Display only</span></div><div class="card-b"><dl class="kv"><dt>1 EUR</dt><dd>4.3120 PLN · NBP 27 Nov</dd><dt>1 EUR</dt><dd>[rate] NGN · manual</dd></dl></div></section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1150}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dir: 'in', w: 12 }; }
+  renderVals() {
+    const dirs = [['in', 'Nigeria → EU'], ['out', 'EU → Nigeria']].map(([id, label]) => ({ label, on: id === this.state.dir ? 'on' : '', sel: id === this.state.dir, pick: () => this.setState({ dir: id }) }));
+    const inb = this.state.dir === 'in';
+    const per = inb ? 9.5 : 11, flat = inb ? 45 : 55, ex = inb ? 14 : 16;
+    const w = Number(this.state.w);
+    const std = w < 5 ? flat : Math.ceil(w * 2) / 2 * per;
+    const exp = w < 5 ? flat * 1.5 : Math.ceil(w * 2) / 2 * ex;
+    return { dirs, dirLabel: inb ? 'Nigeria → EU' : 'EU → Nigeria', perKg: '€' + per.toFixed(2), flat: '€' + flat.toFixed(2), express: '€' + ex.toFixed(2),
+      w: String(w), setW: (e) => this.setState({ w: e.target.value }), std: '€' + std.toFixed(2), exp: '€' + exp.toFixed(2),
+      rule: w < 5 ? 'Under the 5 kg minimum: flat fee' : 'Rounded up to ' + (Math.ceil(w * 2) / 2) + ' kg × per-kg price' };
+  }
+}
+</script>
+</body>
+</html>

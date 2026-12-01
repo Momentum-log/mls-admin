@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone queue — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f9fafb; font-family: var(--font-sans); color: #171717; display: flex; flex-direction: column; position: relative; overflow: hidden;">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #ffffff; border-bottom: 1px solid #e5e7eb;">
+    <button type="button" class="ibtn" aria-label="Open menu" style="width: 44px; height: 44px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button>
+    <strong style="flex: 1; font: 700 17px/22px var(--font-sans);">{{title}}</strong>
+    <button type="button" class="ibtn" aria-label="Search" style="width: 44px; height: 44px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+  </header>
+  <sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+    <div style="padding: 12px; display: flex; gap: 6px; overflow-x: auto;"><button type="button" class="chip on">New 3</button><button type="button" class="chip">Read 1</button><button type="button" class="chip">Answered</button><button type="button" class="chip">Resolved</button></div>
+    <ul style="list-style: none; margin: 0; padding: 0 12px 96px; display: flex; flex-direction: column; gap: 8px;">
+      <sc-for list="{{cases}}" as="c" hint-placeholder-count="4"><li><button type="button" onClick="{{c.open}}" style="width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; background: #ffffff; border: 1px solid #e5e7eb; text-align: left; cursor: pointer;"><span style="display: flex; justify-content: space-between; width: 100%;"><strong style="font: 700 15px/20px var(--font-sans);">{{c.from}}</strong><span class="pill {{c.tone}}">{{c.s}}</span></span><span style="font: 400 14px/20px var(--font-sans); color: #374151;">{{c.subj}}</span><span class="sub">{{c.when}}</span></button></li></sc-for>
+    </ul>
+  </sc-if>
+  <sc-if value="{{isCase}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; overflow-y: auto; padding: 14px 12px 160px; display: flex; flex-direction: column; gap: 10px;">
+      <button type="button" class="btn btn-g btn-sm" style="align-self: flex-start;" onClick="{{back}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>All cases</button>
+      <strong style="font: 700 17px/24px var(--font-sans);">Can you collect from our warehouse instead?</strong>
+      <span class="sub">[Full name] · MLS-30ZK2P11</span>
+      <article style="padding: 12px 14px; border-radius: 14px; background: #ffffff; border: 1px solid #e5e7eb; font: 400 14px/21px var(--font-sans);">We booked pickup at our office but the boxes are at our warehouse in Stryków. Can the courier collect there on Tuesday?</article>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; background: #ffffff; border-top: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 8px;">
+      <textarea class="inp app-field" rows="2" placeholder="Write a reply" aria-label="Reply"></textarea>
+      <div class="cell" style="justify-content: space-between;"><span class="sub"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg> Emailed to the customer</span><button type="button" class="btn btn-p" style="height: 44px;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send</button></div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { view: 'case' }; }
+  renderVals() {
+    const open = () => this.setState({ view: 'case' });
+    const cases = [['[Full name]', 'Can you collect from our warehouse instead?', 'Today 11:02', 'New', 'p-amber'], ['[Full name]', 'Invoice needs our VAT ID', 'Today 08:40', 'New', 'p-amber'], ['[Full name]', 'Bulk rates for 50 parcels a month', '26 Nov', 'New', 'p-amber'], ['[Full name]', 'Parcel shows delivered but not received', 'Yesterday', 'Read', 'p-blue']].map(([from, subj, when, s, tone]) => ({ from, subj, when, s, tone, open }));
+    const c = this.state.view === 'case';
+    return { cases, isList: !c, isCase: c, title: c ? 'Case' : 'Messages', back: () => this.setState({ view: 'list' }) };
+  }
+}
+</script>
+</body>
+</html>

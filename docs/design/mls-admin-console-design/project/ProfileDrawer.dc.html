@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile drawer — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 900px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="dash" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Overview</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v8H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 16h6v4H4z"></path></svg>Dashboard</h1></div></div>
+      <div class="grid-3"><div class="card" style="height: 120px;"></div><div class="card" style="height: 120px;"></div><div class="card" style="height: 120px;"></div></div>
+      <div class="card" style="height: 360px;"></div>
+    </main>
+  </div>
+  <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+    <div class="scrim"></div>
+    <aside class="sheet" role="dialog" aria-labelledby="pd-h" style="width: min(440px, 100%);">
+      <div class="sheet-h"><div style="display: flex; gap: 12px; align-items: center;"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 999px; background: #005db1; color: #ffffff; display: grid; place-items: center; font: 700 16px/1 var(--font-sans);">AB</span><div><h2 id="pd-h" style="margin: 0; font: 700 18px/24px var(--font-sans);">[Full name]</h2><span class="sub">[email address] · <span class="pill p-blue">Operations</span></span></div></div><button type="button" class="ibtn" aria-label="Close" onClick="{{close}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      <div style="padding: 12px 22px 0;"><div class="tabs" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="tab {{t.on}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}</button></sc-for></div></div>
+      <div class="sheet-b">
+        <sc-if value="{{isProfile}}" hint-placeholder-val="{{true}}">
+          <label class="field"><span class="lbl">Full name</span><input class="inp app-field" placeholder="Full name"></label>
+          <label class="field"><span class="lbl">Email</span><input class="inp app-field" placeholder="Work email" disabled><span class="sub">Ask a Super Administrator to change it.</span></label>
+          
+          <div class="dlg-f"><button type="button" class="btn btn-p"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Save</button></div>
+        </sc-if>
+        <sc-if value="{{isSec}}" hint-placeholder-val="{{false}}">
+          <div class="kv"><span class="lbl">Two-step</span><span class="pill p-green"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>On · authenticator</span></div>
+          <div class="kv"><span class="lbl">Password</span><span>Changed 12 days ago · next in 18 days</span></div>
+          <a href="Security.dc.html" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"></path></svg>Open security settings</a>
+        </sc-if>
+        <sc-if value="{{isAct}}" hint-placeholder-val="{{false}}">
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;"><li class="kv"><span class="lbl">09:14</span><span>Cancelled MLS-30ZK2P11</span></li><li class="kv"><span class="lbl">09:02</span><span>Uploaded a label for MLS-28QX7A04</span></li><li class="kv"><span class="lbl">08:12</span><span>Signed in</span></li></ul>
+          <a href="ActivityLog.dc.html" class="btn btn-g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>See all in Activity log</a>
+        </sc-if>
+        <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 4px 0;">
+        <a href="Reference.dc.html" class="btn btn-g" style="justify-content: flex-start;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5"></path></svg>Staff guide and status reference</a>
+        <button type="button" class="btn btn-do" style="justify-content: flex-start;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>Sign out</button>
+      </div>
+      <div class="sheet-f" style="justify-content: space-between;"><span class="sub mono">v2.14.0 · build 8f3c21a</span><span class="pill p-green">Production</span></div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { open: true, tab: 'profile' }; }
+  renderVals() {
+    const t = this.state.tab;
+    const tabs = [['profile', 'Profile', 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0'], ['sec', 'Security', 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z'], ['act', 'Activity', 'M3 12h4l3-8 4 16 3-8h4']].map(([id, label, d]) => ({ label, d, on: id === t ? 'on' : '', sel: id === t, pick: () => this.setState({ tab: id }) }));
+    return { tabs, open: this.state.open, isProfile: t === 'profile', isSec: t === 'sec', isAct: t === 'act', close: () => this.setState({ open: false }) };
+  }
+}
+</script>
+</body>
+</html>

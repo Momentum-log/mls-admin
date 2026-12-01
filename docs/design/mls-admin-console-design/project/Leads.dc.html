@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marketing leads — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div class="app" style="min-height: 950px;">
+  <div class="app-side"><dc-import name="AdminSidebar" active="leads" hint-size="264px,1000px"></dc-import></div>
+  <div class="app-main">
+    <dc-import name="AdminTopbar" hint-size="100%,64px"></dc-import>
+    <main class="page">
+
+      <div class="ph"><div><span class="crumb">Growth</span><h1><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"></path></svg>Marketing leads</h1><p>Shipping estimates made by guests and users, and whether they turned into a shipment.</p></div>
+        <a href="EmailCompose.dc.html" class="btn btn-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Email lead group</a></div>
+      <div class="toolbar">
+        <label class="search app-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Email, phone, name or guest ID" aria-label="Search leads"></label>
+        <div class="toolbar" role="group" aria-label="Conversion"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button type="button" class="chip {{f.on}}" aria-pressed="{{f.sel}}" onClick="{{f.pick}}">{{f.label}} <span class="n">{{f.n}}</span></button></sc-for></div>
+      </div>
+      <section class="card" aria-label="Leads">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Customer / guest</th><th scope="col">Route</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Best price</th><th scope="col">Conversion</th><th scope="col">Date</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Actions</span></th></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+            <tr><td><span class="cell"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg><span>{{r.who}}<span class="sub">{{r.contact}}</span></span></span></td><td>{{r.route}}</td><td class="num">{{r.w}}</td><td class="num"><strong>{{r.p}}</strong></td><td><span class="pill {{r.ct}}">{{r.conv}}</span></td><td class="muted">{{r.when}}</td>
+            <td><span class="cell"><button type="button" class="ibtn" aria-label="Open estimate"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg></button><button type="button" class="ibtn" aria-label="Delete estimate" style="color: #b91c1c;"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button></span></td></tr>
+          </sc-for></tbody>
+        </table></div>
+        <div class="pager"><span style="display: flex; align-items: center; gap: 8px;">Rows per page <select class="app-field" aria-label="Rows per page"><option>10</option><option>20</option><option>50</option></select> · 1–7 of 214</span><nav aria-label="Pagination" style="display: flex; gap: 4px;"><button type="button" class="pg" aria-label="Previous"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button type="button" class="pg on">1</button><button type="button" class="pg">2</button><button type="button" class="pg" aria-label="Next"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></nav></div>
+      </section>
+    </main>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 950}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { f: 'all' }; }
+  renderVals() {
+    const D = [['Guest · G-8841', '[guest email]', 'Łódź → Berlin', '4 kg', '89.00 zł', false, '12 min ago', false], ['[Customer name]', 'U-48331', 'Lagos → Warszawa', '12 kg', '€146.00', false, '1 h ago', true], ['Guest · G-8839', '[guest email]', 'Kraków → London', '2 kg', '74.50 zł', false, '2 h ago', false], ['[Customer name]', 'U-47702', 'Łódź → Paris', '6 kg', '€41.20', true, '28 Nov', true], ['Guest · G-8810', '[guest phone]', 'Łódź → Prague', '2 kg', '64.50 zł', true, '27 Nov', false], ['[Company name]', 'U-48120', 'Łódź → Milan', '14 kg', '€88.90', false, '25 Nov', true], ['Guest · G-8790', '[guest email]', 'Lagos → Berlin', '20 kg', '€231.00', false, '24 Nov', false]];
+    const conv = (r) => r[5];
+    const filters = [['all', 'All', D.length], ['yes', 'Converted', D.filter(conv).length], ['no', 'Not converted', D.filter((r) => !conv(r)).length]].map(([id, label, n]) => ({ label, n: String(n), on: id === this.state.f ? 'on' : '', sel: id === this.state.f, pick: () => this.setState({ f: id }) }));
+    const rows = D.filter((r) => this.state.f === 'all' || (this.state.f === 'yes') === r[5]).map(([who, contact, route, w, p, c, when, user]) => ({ who, contact, route, w, p, when, conv: c ? 'Converted to shipment' : 'Not converted', ct: c ? 'p-green' : 'p-gray', d: user ? 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0' : 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z' }));
+    return { filters, rows };
+  }
+}
+</script>
+</body>
+</html>

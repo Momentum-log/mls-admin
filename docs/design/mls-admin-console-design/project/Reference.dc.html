@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reference: statuses and states — Momentum admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mls/tokens.css">
+<link rel="stylesheet" href="ds/mls/components/bundle.css">
+<link rel="stylesheet" href="admin.css">
+<script src="ds/mls/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--font-heading:var(--font-sans)}
+a{color:#005db1}a:hover{color:#004a8d}
+</style>
+</helmet>
+<div style="min-height: 1500px; padding: 48px 56px; box-sizing: border-box; font-family: var(--font-sans); color: #171717; background: #f9fafb; display: flex; flex-direction: column; gap: 28px;">
+  <header><span class="eyebrow">Staff reference</span><h1 style="margin: 6px 0 0; font: 800 32px/38px var(--font-sans);">Statuses, permissions and request language</h1><p class="sub" style="margin: 6px 0 0;">One page that every screen follows. Change a badge here and in the design system, not per screen.</p></header>
+  <div class="row" style="align-items: flex-start;">
+    <section class="card" style="flex: 3 1 760px;" aria-labelledby="st-h"><div class="card-h"><h2 id="st-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18a2 2 0 1 0 0 .01M18 18a2 2 0 1 0 0 .01"></path></svg>Shipment statuses (18)</h2><span class="sub">Multi-leg rows only appear on hub-routed shipments</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Status</th><th scope="col">What is going on</th><th scope="col">Staff can</th></tr></thead>
+      <tbody><sc-for list="{{st}}" as="s" hint-placeholder-count="18"><tr><td style="white-space: nowrap;"><x-import component-from-global-scope="MLS.StatusBadge" status="{{s.code}}" label="{{s.l}}" tone="{{s.t}}" small="{{yes}}"></x-import></td><td>{{s.m}}</td><td class="muted">{{s.a}}</td></tr></sc-for></tbody></table></div>
+      <div class="card-b"><div class="note n-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span><strong>Unknown status</strong> from the server shows as a grey badge with the raw code and “The server may be ahead of this build. Refresh, or tell engineering.”</span></div></div>
+    </section>
+    <div style="flex: 2 1 480px; display: flex; flex-direction: column; gap: 20px;">
+      <section class="card" aria-labelledby="pm-h"><div class="card-h"><h2 id="pm-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Permission states (4)</h2></div><div class="card-b" style="gap: 14px;">
+        <div class="kv"><span class="lbl">Allowed</span><button type="button" class="btn btn-p btn-sm"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create shipment</button></div>
+        <div class="kv"><span class="lbl">Disabled + reason</span><span style="display: flex; flex-direction: column; gap: 4px;"><button type="button" class="btn btn-p btn-sm" disabled aria-describedby="pr1"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8.5L4 10"></path></svg>Approve refund</button><span id="pr1" class="sub"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg> Requires refunds:write</span></span></div>
+        <div class="kv"><span class="lbl">Locked (sidebar)</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #f3f4f6; color: #6b7280; font: 600 14px/20px var(--font-sans);"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path></svg>Staff and roles <svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></span></div>
+        <div class="kv"><span class="lbl">Hidden</span><span class="sub">Only for things with no meaning to the role (e.g. other people’s sessions). Never for whole pages.</span></div>
+        <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"></path></svg><span>Rule: pages lock, buttons disable with a reason, nothing silently disappears.</span></div></div></section>
+      <section class="card" aria-labelledby="cv-h"><div class="card-h"><h2 id="cv-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg>Customer-visible markers</h2></div><div class="card-b" style="gap: 10px;">
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span>Emailed to the customer</span></div>
+        <div class="note n-cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"></path></svg><span>Changes the customer’s tracking page</span></div>
+        <div class="note n-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>Internal only. The customer never sees this</span></div></div></section>
+    </div>
+  </div>
+  <section class="card" aria-labelledby="rq-h"><div class="card-h"><h2 id="rq-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Same words across cases, refunds, invoices and requests</h2></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Flow</th><th scope="col">Waiting</th><th scope="col">Yes</th><th scope="col">No</th><th scope="col">Ended</th><th scope="col">Reason</th></tr></thead>
+    <tbody><sc-for list="{{flows}}" as="f" hint-placeholder-count="6"><tr><td><strong>{{f.n}}</strong></td><td><span class="pill p-amber">{{f.w}}</span></td><td><span class="pill p-green">{{f.y}}</span></td><td><span class="pill p-red">{{f.no}}</span></td><td><span class="pill p-gray">{{f.e}}</span></td><td class="muted">{{f.r}}</td></tr></sc-for></tbody></table></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1500}}'>
+class Component extends DCLogic {
+renderVals() {
+    const st = [['CREATED', 'Created', 'neutral', 'Exists, payment not complete', 'Record a payment, delete'], ['PAID', 'Paid', 'success', 'Payment confirmed, no label yet', 'Retry label, override'], ['LABEL_TO_PREPARE', 'Label to prepare', 'warning', 'Paid on a manual carrier', 'Prepare label'], ['AWAITING_FULFILLMENT', 'Awaiting fulfilment', 'pending', 'Label ready; customer choosing pickup or drop-off', 'Override, email'], ['PICKUP_SCHEDULED', 'Pickup scheduled', 'info', 'Courier booked', 'Override'], ['AWAITING_DROPOFF', 'Awaiting drop-off', 'pending', 'Customer will drop the parcel off', 'Override'], ['AWAITING_HUB_CONFIRMATION', 'Awaiting hub confirmation', 'warning', 'Waiting for the parcel to reach the centre', 'Confirm arrival'], ['LEG2_PENDING', 'Leg 2 pending', 'warning', 'Arrival confirmed, leg 2 not created', 'Create leg 2'], ['LEG2_CREATED', 'Leg 2 created', 'info', 'Second leg dispatched', 'Track'], ['AWAITING_MLS_COLLECTION', 'Awaiting MLS collection', 'pending', 'Momentum will collect', 'Collections'], ['AT_HUB', 'At hub', 'info', 'At the sorting centre', 'Track'], ['IN_TRANSIT', 'In transit', 'info', 'On the way', 'Override, email'], ['DELIVERED', 'Delivered', 'success', 'Delivered to the recipient', 'Mark completed'], ['COMPLETED', 'Completed', 'success', 'Finalised', '—'], ['CANCELLED', 'Cancelled', 'neutral', 'Cancelled', '— (refund via Refunds)'], ['FAILED', 'Failed', 'danger', 'Failed in transit', 'Override, email'], ['PAYMENT_FAILED', 'Payment failed', 'danger', 'Payment did not go through', 'Record a payment'], ['CREATION_FAILED', 'Creation failed', 'danger', 'Carrier rejected the shipment', 'Retry label']]
+      .map(([code, l, t, m, a]) => ({ code, l, t, m, a }));
+    const flows = [['Cancellation request', 'Requested', 'Approved', 'Rejected', 'Withdrawn', 'Emailed on reject'], ['Refund', 'Pending', 'Refunded', 'Declined', 'Failed', 'Emailed on decline'], ['Invoice', 'Pending', 'Paid', 'Expired', 'Cancelled', '—'], ['Address request', 'Pending', 'Approved', 'Rejected', '—', 'Emailed on reject'], ['Account change', 'Pending', 'Approved', 'Rejected', '—', 'Emailed on reject'], ['Enquiry / message', 'New', 'Answered', '—', 'Resolved', 'Internal note optional']]
+      .map(([n, w, y, no, e, r]) => ({ n, w, y, no, e, r }));
+    return { st, flows, yes: true };
+  }
+}
+</script>
+</body>
+</html>
