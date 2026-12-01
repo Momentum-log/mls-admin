@@ -44,6 +44,14 @@ export interface AdminShipment {
   paymentStatus: string;
   shipmentStatus: string;
   labelUrl?: string;
+  labelSource?: "CARRIER_API" | "ADMIN_UPLOAD" | null;
+  labelStorageKey?: string | null;
+  fulfilmentMode?: "AUTOMATIC" | "MANUAL" | null;
+  fulfillmentType?: "PICKUP" | "DROPOFF" | null;
+  scheduledPickupDate?: string | null;
+  pickupReadyTime?: string | null;
+  pickupCloseTime?: string | null;
+  pickupConfirmationCode?: string | null;
   manualOverride: boolean;
   trackingSyncEnabled: boolean;
   createdAt: string;
@@ -55,7 +63,9 @@ export interface AdminShipment {
     userCode: string;
   };
   carrier: {
+    id?: string;
     name: string;
+    slug?: string;
   };
 }
 

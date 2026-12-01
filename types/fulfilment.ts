@@ -85,4 +85,12 @@ export interface ManualLabelResponse {
   replaced: boolean;
   shipmentStatus: string;
   carrierTrackingNumber: string;
+  labelStorageKey?: string | null;
+}
+
+export interface ResendLabelEmailResponse {
+  message: string;
+  shipmentId: string;
+  recipient: string;
+  attachedPdf: boolean;
 }

@@ -1,6 +1,15 @@
 import type { AnchorHTMLAttributes } from "react";
 
 /**
+ * True when `labelUrl` points at the authenticated server download endpoint
+ * (`/api/shipments/:id/label`) rather than an external URL or inline base64 PDF.
+ */
+export function isServerLabelPath(labelUrl: string | null | undefined): boolean {
+  if (!labelUrl) return false;
+  return /^\/api\/.*\/label$/i.test(labelUrl.trim());
+}
+
+/**
  * Props for a "download label" link.
  *
  * Carriers hand labels back in two shapes. FedEx returns a hosted https URL,

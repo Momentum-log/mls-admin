@@ -5,6 +5,16 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.1] - 2026-12-01 - Manual label uploader, S3 download, replace and resend
+
+**Requires:** `mls-server` manual label S3/R2 storage and download/resend endpoints (migration `20261201030000_add_shipment_label_storage_key`).
+
+- **Added**: drag-and-drop PDF uploader (`components/fulfilment/manual-label-form.tsx`) migrated to Zod + `react-hook-form`, showing filename, size, clear action, and `%PDF`/5 MB validation.
+- **Added**: **Replace label** (`ReplaceLabelSheet`) and **Resend label email** actions on `ShipmentDetailSheet` for manually fulfilled shipments (`PICKUP_SCHEDULED`, `AWAITING_DROPOFF`), plus authenticated PDF download via `GET /api/admin/shipments/:id/label`.
+- **Changed**: structured external-portal booking copy UX (`components/fulfilment/booking-details.tsx`) with individual copyable address/package/customs fields and copy button on `customTrackingNumber`.
+- **Fixed**: sender contact in `PrepareLabelSheet` now reads from `customerCollectionAddress ?? pickupAddress` instead of hardcoding `pickupAddress.contact`; `handoverPreference.notes` is now rendered in `handoverText()`.
+- Verification: `bun run lint` passes (0 errors, 0 warnings in app code); `bunx tsc --noEmit` has 0 errors in app code (only pre-existing stale `.next/dev/types/validator.ts` entry for removed `tax-rules`).
+
 ## [1.21.0] - 2026-11-27 - Messages as cases, rich text replies
 
 **Requires:** the `mls-server` PR for the contact case workflow (migration `20261127140000_contact_case_workflow`). Merge the server PR first; without it the Read and Resolved statuses and rich replies fail.
