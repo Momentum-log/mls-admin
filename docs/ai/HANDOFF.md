@@ -9,14 +9,13 @@ last_reviewed: "2026-12-01"
 
 # Handoff — MLS Admin
 
-**Status:** `IDLE` — MLS Admin Momentum design system redesign is complete and verified; ready for owner review and commit.
+**Status:** `IDLE` — MLS Admin Momentum redesign and Bulk Email (server + admin) are complete and verified; ready for owner migration deploy, review, and commit.
 
-**Last session:** 2026-12-01 — Full MLS Admin Console Redesign across all 6 phases (Phase 0 tokens/primitives & app shell, Phase 1 auth & dashboard, Phase 2 operations, Phase 3 finance, Phase 4 growth, Phase 5 configuration & system including the Bulk Email UI shell). Resolved `N-013 (C-02)` raw Tailwind palette debt. `bunx tsc --noEmit` and `bun run lint` pass with 0 errors/warnings in `app/`, `components/`, and `lib/`. `package.json` and `changelog.md` intentionally left unbumped pending owner SemVer confirmation.
+**Last session:** 2026-12-02 — Implemented Email Fixes and Bulk Send across `mls-server` (email diagnostics, plain-text extraction, template cache invalidation, server preview, inline images & attachments, `add_email_campaigns` migration, variable engine, 10-segment audience resolver, throttled campaign runner with circuit breaker & boot auto-resume, OpenAPI & tests) and `mls-admin` (wired Bulk Email UI shell, live segment counts, server preview with "Preview as", base64 attachments, and polled campaign history with cancel/resume; deleted `lib/email/message-layout.ts`).
 
 **Next action for any agent:**
-1. Owner reviews and commits the redesign changes (and confirms SemVer bump for `package.json`, `AdminProfileDrawer.tsx` footer, and `changelog.md`).
-2. Next planned feature work is **Bulk Email / Resend** ([plans/active/PLAN-email-bulk-send.md](plans/active/PLAN-email-bulk-send.md)), starting in `../mls-server`, then wiring the already-built Bulk Email UI shell in `app/dashboard/emails/` and `components/emails/`.
-3. After email work, resume remaining launch blockers in [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
+1. Owner applies `20261202120000_add_email_campaigns` in `mls-server` (`bunx prisma migrate deploy`), reviews, and commits both repos (and confirms SemVer bump).
+2. Resume remaining launch blockers in [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
 
 ---
 

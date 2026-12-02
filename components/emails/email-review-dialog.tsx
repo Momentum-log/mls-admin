@@ -25,7 +25,8 @@ import {
   formatAttachmentSize,
   type EmailAttachmentSummary,
 } from "@/components/emails/email-preview";
-import { Info, Loader2, Paperclip, Send, X } from "lucide-react";
+import type { ResolveAudienceResponse } from "@/types/email-template";
+import { AlertTriangle, Loader2, Send, X } from "lucide-react";
 
 export function EmailReviewDialog({
   open,
@@ -33,6 +34,8 @@ export function EmailReviewDialog({
   subject,
   fromName,
   summary,
+  resolved,
+  isResolving = false,
   attachments = [],
   isSending,
   onRemoveRecipient,
@@ -43,6 +46,8 @@ export function EmailReviewDialog({
   subject: string;
   fromName: string;
   summary: AudienceSummary;
+  resolved?: ResolveAudienceResponse | null;
+  isResolving?: boolean;
   attachments?: EmailAttachmentSummary[];
   isSending: boolean;
   onRemoveRecipient: (email: string) => void;
@@ -57,11 +62,27 @@ export function EmailReviewDialog({
 
   const totalAttachmentBytes = attachments.reduce((sum, a) => sum + a.size, 0);
 
-  const countLabel = summary.hasSegments
-    ? `${summary.selectedSegments.length} segment${summary.selectedSegments.length === 1 ? "" : "s"}${
-        summary.totalKnown > 0 ? ` + ${summary.totalKnown} direct` : ""
-      }`
-    : `${summary.totalKnown} recipient${summary.totalKnown === 1 ? "" : "s"}`;
+  const exactTotal = resolved ? resolved.total : summary.totalKnown;
+  const duplicateCount = resolved ? resolved.duplicateCount : summary.duplicateCount;
+  const excludedCount = resolved ? resolved.excludedCount : summary.excludedCount;
+  const invalidCount = resolved ? resolved.invalidCount : summary.malformedCount;
+  const exceedsCap = resolved?.exceedsCap ?? false;
+
+  const previewRows = resolved
+    ? resolved.recipients.map((r) => ({
+        email: r.email,
+        name: r.name || r.email,
+        sources: r.sources,
+        flag: r.flag,
+      }))
+    : summary.rows;
+
+  const countLabel = isResolving
+    ? "resolving…"
+    : `${exactTotal.toLocaleString()} recipient${exactTotal === 1 ? "" : "s"}`;
+
+  const sendBlocked =
+    !checked || isSending || isResolving || exactTotal === 0 || exceedsCap;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -79,31 +100,30 @@ export function EmailReviewDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {summary.isBulk && (
-            <div className="mls-note mls-note-info">
-              <Info className="h-4 w-4" />
-              <span>
-                <strong>Bulk send backend is next</strong> — single-recipient
-                send works now. Select a single address to send immediately, or
-                preview your bulk list here.
-              </span>
+          {isResolving && (
+            <div className="flex items-center gap-2 rounded-xl border border-admin-line-soft bg-background p-3 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-brand-blue" />
+              Resolving exact recipients, exclusions, and duplicates…
             </div>
           )}
 
-          {attachments.length > 0 && (
-            <div className="mls-note mls-note-info">
-              <Paperclip className="h-4 w-4" />
+          {exceedsCap && resolved && (
+            <div className="mls-note mls-note-danger">
+              <AlertTriangle className="h-4 w-4" />
               <span>
-                <strong>File attachments will be delivered once the email backend update lands</strong>{" "}
-                — sending now delivers the message body only.
+                This audience has{" "}
+                <strong>{resolved.total.toLocaleString()}</strong> recipients,
+                which exceeds the cap of{" "}
+                <strong>{resolved.cap.toLocaleString()}</strong> per campaign.
+                Narrow the segments or list to continue.
               </span>
             </div>
           )}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-admin-line-soft bg-background p-3.5 text-xs">
-            <dt className="text-muted-foreground">Direct / picked / pasted</dt>
+            <dt className="text-muted-foreground">Resolved recipients</dt>
             <dd className="text-right font-bold tabular-nums text-admin-ink">
-              {summary.totalKnown}
+              {isResolving ? "…" : exactTotal.toLocaleString()}
             </dd>
             <dt className="text-muted-foreground">Segments selected</dt>
             <dd className="text-right font-bold tabular-nums text-admin-ink">
@@ -117,27 +137,27 @@ export function EmailReviewDialog({
                 </dd>
               </>
             )}
-            {summary.duplicateCount > 0 && (
+            {duplicateCount > 0 && (
               <>
                 <dt className="text-muted-foreground">Duplicates merged</dt>
                 <dd className="text-right font-semibold tabular-nums text-warning-fg">
-                  −{summary.duplicateCount}
+                  −{duplicateCount}
                 </dd>
               </>
             )}
-            {summary.excludedCount > 0 && (
+            {excludedCount > 0 && (
               <>
                 <dt className="text-muted-foreground">Excluded by rules</dt>
                 <dd className="text-right font-semibold tabular-nums text-admin-strong">
-                  −{summary.excludedCount}
+                  −{excludedCount}
                 </dd>
               </>
             )}
-            {summary.malformedCount > 0 && (
+            {invalidCount > 0 && (
               <>
                 <dt className="text-muted-foreground">Malformed skipped</dt>
                 <dd className="text-right font-semibold tabular-nums text-danger-fg">
-                  {summary.malformedCount}
+                  {invalidCount}
                 </dd>
               </>
             )}
@@ -175,7 +195,7 @@ export function EmailReviewDialog({
             </div>
           )}
 
-          {summary.rows.length > 0 && (
+          {previewRows.length > 0 && (
             <div className="max-h-56 overflow-y-auto rounded-xl border border-border">
               <Table>
                 <TableHeader>
@@ -183,11 +203,11 @@ export function EmailReviewDialog({
                     <TableHead>Recipient</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Source</TableHead>
-                    <TableHead className="w-10" />
+                    {!summary.hasSegments && <TableHead className="w-10" />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {summary.rows.slice(0, 20).map((row) => (
+                  {previewRows.slice(0, 20).map((row) => (
                     <TableRow key={row.email}>
                       <TableCell className="text-xs font-medium text-admin-ink">
                         {row.name}
@@ -217,23 +237,25 @@ export function EmailReviewDialog({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${row.email}`}
-                          onClick={() => onRemoveRecipient(row.email)}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-admin-muted transition-colors hover:bg-muted hover:text-admin-ink"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </TableCell>
+                      {!summary.hasSegments && (
+                        <TableCell>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${row.email}`}
+                            onClick={() => onRemoveRecipient(row.email)}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-admin-muted transition-colors hover:bg-muted hover:text-admin-ink"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              {summary.rows.length > 20 && (
+              {previewRows.length > 20 && (
                 <p className="border-t border-admin-line-soft bg-background px-3 py-2 text-xs text-muted-foreground">
-                  Showing 20 of {summary.rows.length} recipients.
+                  Showing 20 of {previewRows.length.toLocaleString()} recipients.
                 </p>
               )}
             </div>
@@ -260,7 +282,7 @@ export function EmailReviewDialog({
           </Button>
           <Button
             type="button"
-            disabled={!checked || isSending || (summary.totalKnown === 0 && !summary.hasSegments)}
+            disabled={sendBlocked}
             onClick={onConfirmSend}
           >
             {isSending ? (
@@ -268,7 +290,7 @@ export function EmailReviewDialog({
             ) : (
               <Send className="h-4 w-4" />
             )}
-            {summary.isBulk ? `Send to ${countLabel}` : "Send now"}
+            {summary.isBulk ? `Queue send (${countLabel})` : "Send now"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -69,7 +69,7 @@ last_reviewed: "2026-12-01"
 | Staff payments: bypass and invoice mark-paid send method (bank transfer, cash, on account, waived) + reference + notes and run the full paid pipeline; Retry label for paid shipments without a label | Complete (1.12.0) |
 | VAT Rules (versioned 7x4 matrix, invoice wording, transit lanes, history and revert), VAT Review queue with sidebar badge, Settings cards for exchange rates, hidden services, alert recipients and billing | Complete (1.19.0); the old Tax Rules page is removed |
 | Collections (DHL first mile) with hub handoff: courier booking or service point | Complete (1.8.0) |
-| Invoices (list, detail, CSV), Partner Enquiries, Emails (templates + one-off + Bulk Email UI shell awaiting server campaign endpoint), Activity Log, Business Upgrades | Complete (1.8.0); one-off composer is rich text with live MLS-design preview (1.9.0); Bulk Email UI shell added in Momentum redesign (2026-12-01) |
+| Invoices (list, detail, CSV), Partner Enquiries, Emails (templates + one-off + Bulk Email campaigns with server preview, attachments, live segments, and campaign history), Activity Log, Business Upgrades | Complete (2026-12-02); requires `mls-server` migration `20261202120000_add_email_campaigns` |
 | Momentum Admin Design System (semantic tokens in `app/globals.css`, `<StatusBadge>`, `.mls-field`, `.mls-note-*`, 264px white sidebar, 64px topbar, all 32 screens restyled) | Complete (2026-12-01); zero raw Tailwind palette/hex classes or gradients in UI |
 | Admin profile drawer: details, password change (staff), activity logs, docs viewer, version footer | Complete |
 | **Not built** — developer-mode toggle (server route removed); `GET /users/{identifier}` adoption; bulk user/lead delete wiring | Not planned |

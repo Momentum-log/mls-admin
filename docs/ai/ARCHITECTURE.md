@@ -102,7 +102,7 @@ Detail: [domains/rbac-permissions.md](domains/rbac-permissions.md).
 | `/dashboard/vat-reviews` | Orders needing VAT review or held while a tax ID registry is down; resolve with a note | `staff:read` (resolve: `staff:write`) |
 | `/dashboard/inquiries` | Partner enquiries and their status | `inquiries:read` |
 | `/dashboard/settings` | Commission safety net, DHL, invoice window, payment reminders, exchange rates, hidden services, VAT alerts, billing (per-card permissions) | `dashboard:read` |
-| `/dashboard/emails` | Database email templates and a one-off sender (rich text editor, live preview in the MLS design via `lib/email/message-layout.ts`, a mirror of the server's `layouts/message.hbs`) | `email:read` |
+| `/dashboard/emails` | Database email templates, one-off & bulk email campaigns (rich text editor, merge variables, inline images & attachments, server-rendered preview via `POST /admin/emails/preview`, live segment counts, campaign history with cancel/resume) | `email:read` |
 | `/dashboard/activity-logs` | Audit log for staff and customers | `staff:read` |
 | `/dashboard/leads` | Marketing leads / shipping estimates | `user:read` + `leads:read` |
 | `/dashboard/carriers` | Carrier CRUD, per-carrier commissions, thresholds, global commission sheet | `carrier:read` |

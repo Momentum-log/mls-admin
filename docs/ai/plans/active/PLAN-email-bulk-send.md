@@ -1,8 +1,9 @@
 ---
 doc: PLAN-email-bulk-send
-status: proposed
+status: implemented
 created: "2026-11-29"
 recorded_in_repo: "2026-12-01"
+implemented: "2026-12-02"
 purpose: "Email fixes and bulk send (campaigns, recipient builder, per-recipient variables, throttling, history) across mls-server and mls-admin"
 ---
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useUsers } from "@/hooks/users/use-users";
+import { useEmailSegments } from "@/hooks/admin/use-email-templates";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { User } from "@/types/user";
 import { Badge } from "@/components/ui/badge";
@@ -599,6 +600,8 @@ function SegmentsMultiSelectDropdown({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { data: liveSegments = [] } = useEmailSegments();
+  const countById = new Map(liveSegments.map((s) => [s.id, s.count]));
 
   useClickOutside(containerRef, open, () => setOpen(false));
 
@@ -703,6 +706,11 @@ function SegmentsMultiSelectDropdown({
                         {seg.hint}
                       </span>
                     </span>
+                    {countById.has(seg.id) && (
+                      <Badge variant="neutral" className="shrink-0 tabular-nums">
+                        {countById.get(seg.id)?.toLocaleString()}
+                      </Badge>
+                    )}
                   </label>
                 </li>
               );
@@ -837,16 +845,6 @@ export function AudienceBuilder({
 
         {way === "segments" && (
           <div className="space-y-3">
-            <div className="mls-note mls-note-info">
-              <Layers className="h-4 w-4" />
-              <span>
-                Segment counts and bulk delivery will wire directly to{" "}
-                <code className="font-mono font-semibold">
-                  POST /admin/emails/campaigns
-                </code>{" "}
-                once the bulk email server endpoint lands.
-              </span>
-            </div>
             <SegmentsMultiSelectDropdown
               selectedSegments={state.selectedSegments}
               onChangeSegments={(selectedSegments) =>
@@ -921,20 +919,30 @@ export function AudienceBuilder({
           </span>
           {(
             [
-              { key: "banned", label: "Banned" },
-              { key: "unverified", label: "Unverified" },
-              { key: "optedOut", label: "Opted out" },
+              { key: "banned", label: "Banned", disabled: false },
+              { key: "unverified", label: "Unverified", disabled: false },
+              {
+                key: "optedOut",
+                label: "Opted out (coming soon)",
+                disabled: true,
+              },
             ] as const
           ).map((item) => {
-            const active = state.exclusions[item.key];
+            const active = !item.disabled && state.exclusions[item.key];
             return (
               <button
                 key={item.key}
                 type="button"
+                disabled={item.disabled}
+                title={
+                  item.disabled
+                    ? "Marketing unsubscribe tracking is not enabled yet"
+                    : undefined
+                }
                 aria-pressed={active}
-                onClick={() => toggleExclusion(item.key)}
+                onClick={() => !item.disabled && toggleExclusion(item.key)}
                 className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors",
+                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                   active
                     ? "border-brand-blue bg-admin-tint text-brand-blue"
                     : "border-border bg-card text-admin-subtle hover:bg-muted",

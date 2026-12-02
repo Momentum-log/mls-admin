@@ -5,12 +5,19 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { z } from "zod";
 import {
+  useCreateEmailCampaign,
   useEmailTemplates,
+  useResolveEmailAudience,
   useSendOneOffEmail,
   useUpsertEmailTemplate,
 } from "@/hooks/admin/use-email-templates";
+import { fileToBase64Attachment } from "@/lib/api/admin/email-templates";
 import { useMe } from "@/hooks/auth/use-auth";
-import type { EmailTemplate, EmailTemplateType } from "@/types/email-template";
+import type {
+  EmailTemplate,
+  EmailTemplateType,
+  ResolveAudienceResponse,
+} from "@/types/email-template";
 import { formatDateTime } from "@/utils/format-date";
 import { EXAMPLE_MESSAGES } from "@/lib/email/example-messages";
 import { toEmailHtml } from "@/lib/email/to-email-html";
@@ -28,6 +35,7 @@ import {
   EmailPreview,
   formatAttachmentSize,
   type EmailAttachmentSummary,
+  type PreviewRecipientOption,
 } from "@/components/emails/email-preview";
 import { EmailReviewDialog } from "@/components/emails/email-review-dialog";
 import { RichTextEditor } from "@/components/emails/rich-text-editor";
@@ -278,8 +286,8 @@ function TemplateForm({
 }
 
 /**
- * Email composer with single-recipient send (live today) and Bulk Audience UI
- * shell ready for the upcoming `POST /admin/emails/campaigns` endpoint.
+ * Email composer supporting both single-recipient sends and bulk campaigns
+ * with per-recipient merge variables, inline images, and file attachments.
  */
 function EmailComposer({
   initialTo = "",
@@ -287,12 +295,14 @@ function EmailComposer({
   initialBodyHtml,
   templates,
   onSentSingle,
+  onCampaignCreated,
 }: {
   initialTo?: string;
   initialSubject?: string;
   initialBodyHtml?: string;
   templates: EmailTemplate[];
   onSentSingle: (entry: SessionSentEmail) => void;
+  onCampaignCreated: (campaignId: string) => void;
 }) {
   const { data: me } = useMe();
   const [sourceId, setSourceId] = useState(
@@ -309,7 +319,7 @@ function EmailComposer({
     pickedUsers: [],
     selectedSegments: [],
     pastedRaw: "",
-    exclusions: { banned: true, unverified: false, optedOut: true },
+    exclusions: { banned: true, unverified: false, optedOut: false },
   });
 
   const [form, setForm] = useState({
@@ -331,9 +341,19 @@ function EmailComposer({
   const attachmentSeqRef = useRef(0);
 
   const [error, setError] = useState<string | null>(null);
-  const [bulkNotice, setBulkNotice] = useState(false);
+  const [unknownVariables, setUnknownVariables] = useState<string[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const { mutate: send, isPending } = useSendOneOffEmail();
+  const [resolvedAudience, setResolvedAudience] =
+    useState<ResolveAudienceResponse | null>(null);
+  const [encodingFiles, setEncodingFiles] = useState(false);
+
+  const { mutate: send, isPending: isSendingOne } = useSendOneOffEmail();
+  const { mutate: createCampaign, isPending: isCreatingCampaign } =
+    useCreateEmailCampaign();
+  const { mutate: resolveAudience, isPending: isResolving } =
+    useResolveEmailAudience();
+
+  const isPending = isSendingOne || isCreatingCampaign || encodingFiles;
 
   const emailHtml = useMemo(() => toEmailHtml(body.html), [body.html]);
   const summary = useMemo(() => summarizeAudience(audience), [audience]);
@@ -341,6 +361,29 @@ function EmailComposer({
     () => attachments.reduce((sum, item) => sum + item.size, 0),
     [attachments],
   );
+
+  const sampleRecipients = useMemo<PreviewRecipientOption[]>(() => {
+    const out: PreviewRecipientOption[] = [];
+    for (const u of audience.pickedUsers) {
+      out.push({
+        id: `user:${u.id}`,
+        label: `${u.name || u.email} (${u.email})`,
+        email: u.email,
+        name: u.name,
+        userCode: u.userCode,
+      });
+    }
+    if (audience.directEmail.trim()) {
+      const email = audience.directEmail.trim();
+      out.push({
+        id: `direct:${email}`,
+        label: email,
+        email,
+        name: null,
+      });
+    }
+    return out;
+  }, [audience.pickedUsers, audience.directEmail]);
 
   const handleAttachFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
     setAttachmentError(null);
@@ -426,11 +469,30 @@ function EmailComposer({
         .filter((t) => t && t.toLowerCase() !== lower)
         .join("\n"),
     }));
+    setResolvedAudience((prev) => {
+      if (!prev) return prev;
+      const recipients = prev.recipients.filter(
+        (r) => r.email.toLowerCase() !== lower,
+      );
+      return {
+        ...prev,
+        recipients,
+        total: recipients.length,
+        exceedsCap: recipients.length > prev.cap,
+      };
+    });
   };
+
+  const buildAudiencePayload = () => ({
+    directEmail: audience.directEmail.trim() || undefined,
+    userIds: audience.pickedUsers.map((u) => u.id),
+    segments: audience.selectedSegments,
+    pastedRaw: audience.pastedRaw.trim() || undefined,
+    exclusions: audience.exclusions,
+  });
 
   const handleOpenReview = () => {
     setError(null);
-    setBulkNotice(false);
     if (!form.subject.trim()) {
       setError("Add a subject before reviewing.");
       return;
@@ -439,19 +501,74 @@ function EmailComposer({
       setError("Write the message before reviewing.");
       return;
     }
+    if (unknownVariables.length > 0) {
+      setError(
+        `Remove or fix unknown variables before sending: ${unknownVariables.join(", ")}`,
+      );
+      return;
+    }
     if (summary.totalKnown === 0 && !summary.hasSegments) {
       setError("Add at least one recipient or select a segment.");
       return;
     }
+    setResolvedAudience(null);
     setReviewOpen(true);
+    if (summary.isBulk) {
+      resolveAudience(buildAudiencePayload(), {
+        onSuccess: (data) => setResolvedAudience(data),
+      });
+    }
   };
 
-  const handleConfirmSend = () => {
+  const encodeCurrentAttachments = async () => {
+    if (attachments.length === 0) return undefined;
+    setEncodingFiles(true);
+    try {
+      return await Promise.all(
+        attachments.map((item) => fileToBase64Attachment(item.file)),
+      );
+    } finally {
+      setEncodingFiles(false);
+    }
+  };
+
+  const handleConfirmSend = async () => {
+    let encodedAttachments;
+    try {
+      encodedAttachments = await encodeCurrentAttachments();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not read attachment files.",
+      );
+      return;
+    }
+
     if (summary.isBulk) {
-      setBulkNotice(true);
-      toast("Bulk send backend is next — single-recipient send works now", {
-        icon: "ℹ️",
-      });
+      createCampaign(
+        {
+          ...buildAudiencePayload(),
+          subject: form.subject.trim(),
+          bodyHtml: emailHtml,
+          preheader: form.preheader.trim() || undefined,
+          fromName: form.fromName.trim() || undefined,
+          attachments: encodedAttachments,
+        },
+        {
+          onSuccess: (campaign) => {
+            setReviewOpen(false);
+            setResolvedAudience(null);
+            setAudience((prev) => ({
+              ...prev,
+              directEmail: "",
+              pickedUsers: [],
+              selectedSegments: [],
+              pastedRaw: "",
+            }));
+            setAttachments([]);
+            onCampaignCreated(campaign.id);
+          },
+        },
+      );
       return;
     }
 
@@ -476,6 +593,7 @@ function EmailComposer({
         ...rest,
         fromName: fromName || undefined,
         preheader: preheader || undefined,
+        attachments: encodedAttachments,
       },
       {
         onSuccess: () => {
@@ -499,7 +617,7 @@ function EmailComposer({
     );
   };
 
-  const handleSendTestToMe = () => {
+  const handleSendTestToMe = async () => {
     setError(null);
     if (!me?.email) {
       toast.error("No signed-in admin email found for test send.");
@@ -516,12 +634,22 @@ function EmailComposer({
       setError(parsed.error.issues[0]?.message ?? "Check the form.");
       return;
     }
+    let encodedAttachments;
+    try {
+      encodedAttachments = await encodeCurrentAttachments();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not read attachment files.",
+      );
+      return;
+    }
     const { fromName, preheader, ...rest } = parsed.data;
     send(
       {
         ...rest,
         fromName: fromName || undefined,
         preheader: preheader || undefined,
+        attachments: encodedAttachments,
       },
       {
         onSuccess: () => {
@@ -546,26 +674,6 @@ function EmailComposer({
 
   return (
     <div className="space-y-4">
-      <div className="mls-note mls-note-info">
-        <Info className="h-4 w-4" />
-        <span>
-          <strong>Single-recipient send works now</strong> via{" "}
-          <code className="font-mono font-semibold">POST /admin/emails/send</code>
-          . Multi-recipient campaigns, segments, and persistent history will
-          activate as soon as the bulk email server endpoint lands.
-        </span>
-      </div>
-
-      {bulkNotice && (
-        <div className="mls-note mls-note-info">
-          <Info className="h-4 w-4" />
-          <span>
-            <strong>Bulk send backend is next</strong> — single-recipient send
-            works now. Narrow the audience to 1 address to send immediately.
-          </span>
-        </div>
-      )}
-
       <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)] xl:items-start">
         {/* Left column: Audience + Message */}
         <div className="min-w-0 space-y-5">
@@ -744,8 +852,8 @@ function EmailComposer({
                 <Info className="h-4 w-4" />
                 <span>
                   Goes out inside the MLS email layout: header, your message,
-                  sign-off, and footer. Merge variables resolve per recipient
-                  when bulk campaigns are enabled.
+                  sign-off, and footer. Merge variables resolve per recipient on
+                  bulk campaigns.
                 </span>
               </div>
 
@@ -879,15 +987,6 @@ function EmailComposer({
                 )}
               </dl>
 
-              {summary.isBulk && (
-                <div className="mls-note mls-note-info">
-                  <Info className="h-4 w-4" />
-                  <span>
-                    Bulk send backend is next — single-recipient send works now.
-                  </span>
-                </div>
-              )}
-
               <div className="flex flex-col gap-2">
                 <Can do="email:write" fallback="disable">
                   <Button
@@ -935,6 +1034,8 @@ function EmailComposer({
                 preheader={form.preheader}
                 bodyHtml={body.isEmpty ? "" : emailHtml}
                 attachments={attachments}
+                sampleRecipients={sampleRecipients}
+                onUnknownVariablesChange={setUnknownVariables}
               />
             </CardContent>
           </Card>
@@ -947,6 +1048,8 @@ function EmailComposer({
         subject={form.subject}
         fromName={form.fromName || DEFAULT_SENDER_NAME}
         summary={summary}
+        resolved={resolvedAudience}
+        isResolving={isResolving}
         attachments={attachments}
         isSending={isPending}
         onRemoveRecipient={handleRemoveRecipient}
@@ -966,6 +1069,7 @@ export default function EmailsPage() {
   const [creating, setCreating] = useState(false);
   const [templateSearch, setTemplateSearch] = useState("");
   const [sessionSends, setSessionSends] = useState<SessionSentEmail[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
 
   const searchParams = useSearchParams();
   const prefillTo = searchParams.get("to") ?? "";
@@ -1048,9 +1152,9 @@ export default function EmailsPage() {
             <Info className="h-4 w-4" />
             <span>
               Built-in emails (sign-in codes, receipts, tracking updates) can’t
-              be changed here. The server uses a template only when it has no
-              built-in email of the same name, and picks up edits after a
-              restart.
+              be changed here. The server uses a database template only when it
+              has no built-in email of the same name; edits take effect
+              immediately.
             </span>
           </div>
 
@@ -1168,11 +1272,19 @@ export default function EmailsPage() {
             onSentSingle={(entry) =>
               setSessionSends((prev) => [entry, ...prev])
             }
+            onCampaignCreated={(campaignId) => {
+              setSelectedCampaignId(campaignId);
+              setActiveTab("history");
+            }}
           />
         </TabsContent>
 
         <TabsContent value="history" className="mt-0">
-          <EmailHistoryTab sessionSends={sessionSends} />
+          <EmailHistoryTab
+            key={selectedCampaignId ?? "history"}
+            sessionSends={sessionSends}
+            initialSelectedCampaignId={selectedCampaignId}
+          />
         </TabsContent>
       </Tabs>
 
