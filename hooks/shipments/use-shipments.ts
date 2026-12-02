@@ -22,11 +22,15 @@ import {
   UserShipmentFilter,
 } from "@/types/shipment";
 
-export const useShipments = (filters: ShipmentFilter) => {
+export const useShipments = (
+  filters: ShipmentFilter,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["shipments", filters],
     queryFn: () => getShipments(filters),
     placeholderData: (previousData) => previousData,
+    enabled: options?.enabled ?? true,
   });
 };
 

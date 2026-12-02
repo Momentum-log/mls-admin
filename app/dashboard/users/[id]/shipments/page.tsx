@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useUsers } from "@/hooks/users/use-users";
 import { useUserShipments } from "@/hooks/shipments/use-shipments";
 import { useUserLeads } from "@/hooks/leads/use-leads";
@@ -10,6 +11,9 @@ import { formatDate } from "@/utils/format-date";
 import UserInfoHeader from "@/components/users/user-info-header";
 import CopyButton from "@/components/ui/copy-button";
 import ShipmentDetailSheet from "@/components/shipments/shipment-detail-sheet";
+import { Pager } from "@/components/admin/pager";
+import { Card } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type { AdminShipment } from "@/types/admin-user-resources";
 import {
   Table,
@@ -20,12 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Loader2, Package } from "lucide-react";
-import {
-  getPaymentStatusVariant,
-  getShipmentStatusMeta,
-} from "@/lib/shipment-status";
+import { ArrowLeft, ChevronRight, Loader2, Package } from "lucide-react";
 
 /** Items per page for the paginated table. */
 const PAGE_SIZE = 10;
@@ -33,9 +32,6 @@ const PAGE_SIZE = 10;
 /**
  * "See All" page for a user's shipments.
  * Route: /dashboard/users/[id]/shipments
- *
- * Displays a compact user info header at the top and a paginated
- * table of all shipments belonging to that user.
  */
 export default function UserShipmentsPage() {
   const params = useParams();
@@ -64,17 +60,12 @@ export default function UserShipmentsPage() {
     limit: 100,
   });
 
-  /** Resolved shipments from the `data` wrapper. */
   const shipments = responseData?.data ?? [];
   const pagination = responseData?.pagination;
 
   /**
    * Compute correlation for the selected shipment.
-   *
-   * Must stay above the early returns below — React counts hooks per render,
-   * so a `useMemo` placed after them runs on the loaded render but not the
-   * loading one, and the mismatch throws "Rendered more hooks than during the
-   * previous render" the moment the user query resolves.
+   * Must stay above early returns so hook count stays stable across renders.
    */
   const linkedEstimate = useMemo(
     () =>
@@ -86,8 +77,8 @@ export default function UserShipmentsPage() {
 
   if (userLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -95,31 +86,61 @@ export default function UserShipmentsPage() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          <ArrowLeft className="size-4" />
           Back
         </Button>
-        <p className="text-center text-muted-foreground">User not found.</p>
+        <Card className="p-8 text-center text-admin-subtle">
+          User not found.
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Back + Title */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1 text-xs font-semibold text-admin-muted"
+          >
+            <Link
+              href="/dashboard/users"
+              className="text-primary hover:underline"
+            >
+              Users
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <Link
+              href={`/dashboard/users/${userCode}`}
+              className="font-mono text-primary hover:underline"
+            >
+              {user.userCode || userCode}
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <span className="text-admin-subtle">Shipments</span>
+          </nav>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-admin-ink">
+            <Package className="size-6 text-primary" />
+            User shipments
+          </h1>
+        </div>
+
+        <Button variant="outline" size="sm" asChild>
+          <Link href={`/dashboard/users/${userCode}`}>
+            <ArrowLeft className="size-4" />
+            Back to user
+          </Link>
         </Button>
-        <h2 className="text-2xl font-bold tracking-tight">User Shipments</h2>
       </div>
 
       {/* Compact user header */}
       <UserInfoHeader user={user} />
 
       {/* Shipments table */}
-      <div className="rounded-md border">
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -133,15 +154,15 @@ export default function UserShipmentsPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                <TableCell colSpan={5} className="h-36 text-center">
+                  <Loader2 className="mx-auto size-6 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : shipments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-32 text-center">
-                  <div className="flex flex-col items-center justify-center text-muted-foreground">
-                    <Package className="h-8 w-8 mb-2" />
+                <TableCell colSpan={5} className="h-36 text-center">
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-admin-muted">
+                    <Package className="size-7 opacity-40" />
                     <p className="text-sm">No shipments found for this user.</p>
                   </div>
                 </TableCell>
@@ -150,40 +171,38 @@ export default function UserShipmentsPage() {
               shipments.map((shipment) => (
                 <TableRow
                   key={shipment.id}
-                  className="cursor-pointer hover:bg-muted/50"
+                  className="cursor-pointer"
                   onClick={() => setSelectedShipment(shipment)}
                 >
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-1">
-                      <span className="font-mono text-sm">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedShipment(shipment)}
+                        className="font-mono text-[13px] font-semibold text-primary hover:underline"
+                      >
                         {shipment.customTrackingNumber}
-                      </span>
+                      </button>
                       <CopyButton
                         text={shipment.customTrackingNumber}
                         tooltipText="Copy tracking #"
                       />
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell className="text-sm text-admin-strong">
                     {shipment.carrier?.name ?? "—"}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        getShipmentStatusMeta(shipment.shipmentStatus).variant
-                      }
-                    >
-                      {getShipmentStatusMeta(shipment.shipmentStatus).label}
-                    </Badge>
+                    <StatusBadge status={shipment.shipmentStatus} small />
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={getPaymentStatusVariant(shipment.paymentStatus)}
-                    >
-                      {shipment.paymentStatus}
-                    </Badge>
+                    <StatusBadge
+                      kind="payment"
+                      status={shipment.paymentStatus}
+                      small
+                    />
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-sm text-admin-subtle">
                     {formatDate(shipment.createdAt)}
                   </TableCell>
                 </TableRow>
@@ -191,33 +210,14 @@ export default function UserShipmentsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between py-2">
-        <p className="text-sm text-muted-foreground">
-          Page {page}
-          {pagination?.totalPages ? ` of ${pagination.totalPages}` : ""}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (pagination?.totalPages ?? 1) || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+        <Pager
+          page={page}
+          pagination={pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+        />
+      </Card>
 
       {/* Detail Sheet */}
       <ShipmentDetailSheet

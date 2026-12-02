@@ -10,16 +10,16 @@ export default function DashboardLayout({
 }) {
   return (
     <ForcePasswordChange>
-      <div className="h-full relative">
-        <div className="hidden h-full md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 z-80">
+      <div className="min-h-screen relative bg-background">
+        <div className="hidden h-full md:flex md:w-[264px] md:flex-col md:fixed md:inset-y-0 z-30">
           <AdminSidebar />
         </div>
-        <main className="md:pl-72 pb-10">
+        <div className="md:pl-[264px] min-h-screen flex flex-col">
           <AdminTopbar />
-          <div className="px-4 py-6 md:px-8">
+          <main className="w-full max-w-[1400px] mx-auto px-4 py-6 md:px-8 md:pb-12 flex-1">
             <PermissionGuard>{children}</PermissionGuard>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     </ForcePasswordChange>
   );

@@ -2,12 +2,15 @@
 
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import CopyButton from "@/components/ui/copy-button";
 import ConversionBadge from "@/components/ui/conversion-badge";
 import { formatDate, formatDateTime } from "@/utils/format-date";
@@ -15,7 +18,6 @@ import type { AdminLead, AdminShipment } from "@/types/admin-user-resources";
 import {
   FileText,
   MapPin,
-  Package,
   CreditCard,
   User as UserIcon,
   Truck,
@@ -60,342 +62,273 @@ export default function EstimateDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+      <SheetContent side="right">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Estimate Details
-          </SheetTitle>
-          <SheetDescription>
-            <span className="font-mono text-xs">{estimate.id}</span>
-          </SheetDescription>
+          <div className="space-y-1.5 pr-8">
+            <SheetTitle className="flex items-center gap-2 text-lg font-bold text-admin-ink">
+              <FileText className="size-5 text-primary" />
+              Estimate details
+            </SheetTitle>
+            <SheetDescription className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+              <span>{estimate.id}</span>
+              <CopyButton text={estimate.id} tooltipText="Copy estimate ID" />
+            </SheetDescription>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <ConversionBadge
+                converted={estimate.converted || !!linkedShipment}
+              />
+              {!estimate.user && <Badge variant="neutral">Guest</Badge>}
+            </div>
+          </div>
         </SheetHeader>
 
-        <div className="space-y-6 px-4 pb-6">
-          {/* Conversion Status */}
-          <div className="flex items-center gap-3">
-            <ConversionBadge
-              converted={estimate.converted || !!linkedShipment}
-            />
-            {!estimate.user && <Badge variant="secondary">Guest</Badge>}
-          </div>
-
+        <SheetBody>
           {/* Created Shipment Correlation */}
-          <section className="space-y-2">
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5" />
-              Created Shipment
-            </h4>
-            {linkedShipment ? (
-              <div className="rounded-md border border-green-200 bg-green-50 p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <Truck className="h-4 w-4 text-green-600" />
-                  <span className="text-sm font-medium text-green-800">
-                    Shipment Created
-                  </span>
-                  <Badge variant="outline" className="text-xs">
-                    {linkedShipment.shipmentStatus}
-                  </Badge>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-green-700">Tracking #</span>
-                    <div className="flex items-center gap-1">
-                      <span className="font-mono text-green-900">
-                        {linkedShipment.customTrackingNumber}
-                      </span>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <Link2 className="size-4 text-primary" />
+                Created shipment
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {linkedShipment ? (
+                <div className="space-y-2.5 rounded-xl border border-success/30 bg-success-soft p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Truck className="size-4 text-success-fg" />
+                    <span className="text-sm font-bold text-success-fg">
+                      Shipment created
+                    </span>
+                    <StatusBadge
+                      status={linkedShipment.shipmentStatus}
+                      small
+                    />
+                  </div>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                    <dt className="text-admin-subtle">Tracking #</dt>
+                    <dd className="flex items-center justify-end gap-1 font-mono font-semibold text-admin-ink">
+                      <span>{linkedShipment.customTrackingNumber}</span>
                       <CopyButton
                         text={linkedShipment.customTrackingNumber}
                         tooltipText="Copy tracking #"
                       />
-                    </div>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-green-700">Carrier</span>
-                    <span className="text-green-900">
+                    </dd>
+                    <dt className="text-admin-subtle">Carrier</dt>
+                    <dd className="text-right font-semibold text-admin-ink">
                       {linkedShipment.carrier?.name ?? "—"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-green-700">Service</span>
-                    <span className="text-green-900">
+                    </dd>
+                    <dt className="text-admin-subtle">Service</dt>
+                    <dd className="text-right font-semibold text-admin-ink">
                       {linkedShipment.serviceName}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-green-700">Price</span>
-                    <span className="font-medium text-green-900">
+                    </dd>
+                    <dt className="text-admin-subtle">Price</dt>
+                    <dd className="text-right font-semibold tabular-nums text-admin-ink">
                       {linkedShipment.actualPrice} {linkedShipment.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-green-700">Payment</span>
-                    <Badge
-                      variant={
-                        linkedShipment.paymentStatus === "PAID"
-                          ? "default"
-                          : "secondary"
-                      }
-                      className="text-xs"
-                    >
-                      {linkedShipment.paymentStatus}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-green-700">Shipped</span>
-                    <span className="text-green-900">
+                    </dd>
+                    <dt className="text-admin-subtle">Payment</dt>
+                    <dd className="flex justify-end">
+                      <StatusBadge
+                        status={linkedShipment.paymentStatus}
+                        kind="payment"
+                        variant="soft"
+                        small
+                      />
+                    </dd>
+                    <dt className="text-admin-subtle">Shipped</dt>
+                    <dd className="text-right font-semibold text-admin-ink">
                       {formatDate(linkedShipment.createdAt)}
-                    </span>
-                  </div>
+                    </dd>
+                  </dl>
                 </div>
-              </div>
-            ) : estimate.converted ? (
-              <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3">
-                <p className="text-sm text-yellow-800">
-                  Marked as converted, but matching shipment not found in loaded
-                  data.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-md border border-dashed p-3">
+              ) : estimate.converted ? (
+                <div className="mls-note mls-note-warn">
+                  <span>
+                    Marked as converted, but matching shipment was not found in
+                    loaded data.
+                  </span>
+                </div>
+              ) : (
                 <p className="text-sm text-muted-foreground">
                   This estimate has not been converted into a shipment.
                 </p>
-              </div>
-            )}
-          </section>
+              )}
+            </CardContent>
+          </Card>
 
-          {/* Locations */}
-          <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5" />
-              Locations
-            </h4>
-            <div className="space-y-3">
-              <div className="rounded-md border p-3 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  PICKUP
-                </p>
-                <p className="text-sm">
+          {/* Locations & Package */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <MapPin className="size-4 text-primary" />
+                Route and package
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">From</dt>
+                <dd className="font-semibold text-admin-ink">
                   {formatLocation(estimate.pickupLocation)}
-                </p>
-              </div>
-              <div className="rounded-md border p-3 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  DROPOFF
-                </p>
-                <p className="text-sm">
+                </dd>
+                <dt className="text-muted-foreground">To</dt>
+                <dd className="font-semibold text-admin-ink">
                   {formatLocation(estimate.dropoffLocation)}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Package */}
-          <section className="space-y-2">
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5" />
-              Package
-            </h4>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Weight</span>
-                <span>
+                </dd>
+                <dt className="text-muted-foreground">Weight</dt>
+                <dd className="font-semibold tabular-nums text-admin-ink">
                   {estimate.weight?.value ?? "—"} {estimate.weight?.units ?? ""}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Dimensions</span>
-                <span>
+                </dd>
+                <dt className="text-muted-foreground">Dimensions</dt>
+                <dd className="font-semibold tabular-nums text-admin-ink">
                   {estimate.dimensions
                     ? `${estimate.dimensions.length}×${estimate.dimensions.width}×${estimate.dimensions.height} ${estimate.dimensions.units}`
                     : "—"}
-                </span>
-              </div>
-            </div>
-          </section>
+                </dd>
+              </dl>
+            </CardContent>
+          </Card>
 
           {/* Rates */}
-          <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5" />
-              Rates ({estimate.rates?.length ?? 0})
-            </h4>
-            {estimate.rates?.length ? (
-              <div className="space-y-2">
-                {estimate.rates.map((rate, i) => {
-                  /** Highlight the rate that was actually selected for the shipment. */
-                  const isSelectedRate =
-                    linkedShipment?.serviceType === rate.serviceType;
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <CreditCard className="size-4 text-primary" />
+                Rates ({estimate.rates?.length ?? 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {estimate.rates?.length ? (
+                <div className="space-y-2">
+                  {estimate.rates.map((rate, i) => {
+                    const isSelectedRate =
+                      linkedShipment?.serviceType === rate.serviceType;
 
-                  return (
-                    <div
-                      key={`${rate.serviceType}-${i}`}
-                      className={`rounded-md border p-3 space-y-1.5 ${
-                        isSelectedRate ? "border-green-300 bg-green-50" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">
-                          {rate.serviceName}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {isSelectedRate && (
-                            <Badge
-                              variant="default"
-                              className="text-xs bg-green-600"
-                            >
-                              Selected
-                            </Badge>
-                          )}
-                          <Badge variant="outline">{rate.carrier}</Badge>
+                    return (
+                      <div
+                        key={`${rate.serviceType}-${i}`}
+                        className={`space-y-1.5 rounded-xl border p-3 ${
+                          isSelectedRate
+                            ? "border-success/40 bg-success-soft"
+                            : "border-border bg-card"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-admin-ink">
+                            {rate.serviceName}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {isSelectedRate && (
+                              <Badge variant="success">Selected</Badge>
+                            )}
+                            <Badge variant="neutral">{rate.carrier}</Badge>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            {rate.deliveryDescription ?? "—"}
+                          </span>
+                          <span className="font-bold tabular-nums text-admin-ink">
+                            {rate.actualPrice} {rate.currency}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
+                          <span>Carrier price</span>
+                          <span>
+                            {rate.carrierPrice} {rate.currency}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">
-                          {rate.deliveryDescription ?? "—"}
-                        </span>
-                        <span className="font-medium">
-                          {rate.actualPrice} {rate.currency}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>Carrier price</span>
-                        <span>
-                          {rate.carrierPrice} {rate.currency}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No rates available.
-              </p>
-            )}
-          </section>
-
-          {/* Contact Info (if provided) */}
-          {(estimate.email || estimate.phone) && (
-            <section className="space-y-2">
-              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                Contact Info
-              </h4>
-              <div className="space-y-1.5 text-sm">
-                {estimate.email && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Email</span>
-                    <div className="flex items-center gap-1">
-                      <span>{estimate.email}</span>
-                      <CopyButton text={estimate.email} tooltipText="Copy" />
-                    </div>
-                  </div>
-                )}
-                {estimate.phone && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Phone</span>
-                    <div className="flex items-center gap-1">
-                      <span>{estimate.phone}</span>
-                      <CopyButton text={estimate.phone} tooltipText="Copy" />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* User (if linked) */}
-          {estimate.user && (
-            <section className="space-y-2">
-              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                <UserIcon className="h-3.5 w-3.5" />
-                User
-              </h4>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Name</span>
-                  <span>{estimate.user.name}</span>
+                    );
+                  })}
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Email</span>
-                  <div className="flex items-center gap-1">
-                    <span>{estimate.user.email}</span>
-                    <CopyButton text={estimate.user.email} tooltipText="Copy" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Code</span>
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono">{estimate.user.userCode}</span>
-                    <CopyButton
-                      text={estimate.user.userCode}
-                      tooltipText="Copy"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No rates available.
+                </p>
+              )}
+            </CardContent>
+          </Card>
 
-          {/* Guest Info */}
-          {!estimate.user && (
-            <section className="space-y-2">
-              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                <UserIcon className="h-3.5 w-3.5" />
-                Guest Contact
-              </h4>
-              <div className="space-y-1.5 text-sm">
-                {estimate.email && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Email</span>
-                    <div className="flex items-center gap-1">
-                      <span>{estimate.email}</span>
+          {/* User or Guest Contact */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <UserIcon className="size-4 text-primary" />
+                {estimate.user ? "Customer" : "Guest contact"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                {estimate.user ? (
+                  <>
+                    <dt className="text-muted-foreground">Name</dt>
+                    <dd className="font-semibold text-admin-ink">
+                      {estimate.user.name}
+                    </dd>
+                    <dt className="text-muted-foreground">Email</dt>
+                    <dd className="flex items-center gap-1 font-semibold text-admin-ink">
+                      <span className="truncate">{estimate.user.email}</span>
                       <CopyButton
-                        text={estimate.email}
-                        tooltipText="Copy email"
+                        text={estimate.user.email}
+                        tooltipText="Copy"
                       />
-                    </div>
-                  </div>
-                )}
-                {estimate.phone && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Phone</span>
-                    <div className="flex items-center gap-1">
-                      <span>{estimate.phone}</span>
+                    </dd>
+                    <dt className="text-muted-foreground">Code</dt>
+                    <dd className="flex items-center gap-1 font-mono font-semibold text-admin-ink">
+                      <span>{estimate.user.userCode}</span>
                       <CopyButton
-                        text={estimate.phone}
-                        tooltipText="Copy phone"
+                        text={estimate.user.userCode}
+                        tooltipText="Copy"
                       />
-                    </div>
-                  </div>
+                    </dd>
+                  </>
+                ) : (
+                  <>
+                    {estimate.email && (
+                      <>
+                        <dt className="text-muted-foreground">Email</dt>
+                        <dd className="flex items-center gap-1 font-semibold text-admin-ink">
+                          <span className="truncate">{estimate.email}</span>
+                          <CopyButton
+                            text={estimate.email}
+                            tooltipText="Copy email"
+                          />
+                        </dd>
+                      </>
+                    )}
+                    {estimate.phone && (
+                      <>
+                        <dt className="text-muted-foreground">Phone</dt>
+                        <dd className="flex items-center gap-1 font-semibold text-admin-ink">
+                          <span>{estimate.phone}</span>
+                          <CopyButton
+                            text={estimate.phone}
+                            tooltipText="Copy phone"
+                          />
+                        </dd>
+                      </>
+                    )}
+                    {estimate.guestId && (
+                      <>
+                        <dt className="text-muted-foreground">Guest ID</dt>
+                        <dd className="flex items-center gap-1 font-mono text-xs font-semibold text-admin-ink">
+                          <span>{estimate.guestId}</span>
+                          <CopyButton
+                            text={estimate.guestId}
+                            tooltipText="Copy ID"
+                          />
+                        </dd>
+                      </>
+                    )}
+                  </>
                 )}
-                {estimate.guestId && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Guest ID</span>
-                    <div className="flex items-center gap-1">
-                      <span className="font-mono text-xs">
-                        {estimate.guestId}
-                      </span>
-                      <CopyButton
-                        text={estimate.guestId}
-                        tooltipText="Copy ID"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* Timestamps */}
-          <section className="space-y-1.5 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Created</span>
-              <span>{formatDateTime(estimate.createdAt)}</span>
-            </div>
-          </section>
-        </div>
+                <dt className="text-muted-foreground">Created</dt>
+                <dd className="font-semibold text-admin-ink">
+                  {formatDateTime(estimate.createdAt)}
+                </dd>
+              </dl>
+            </CardContent>
+          </Card>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

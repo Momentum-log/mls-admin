@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -42,7 +43,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AlertTriangle, Calculator, Loader2 } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertTriangle,
+  Calculator,
+  Check,
+  Globe,
+  Loader2,
+  Pencil,
+  Percent,
+  Truck,
+} from "lucide-react";
 
 const MODES: { value: CommissionMode; label: string; description: string }[] = [
   {
@@ -92,7 +103,7 @@ function ModeSelect({
       value={value}
       onValueChange={(v) => onChange(v as CommissionMode | "INHERIT")}
     >
-      <SelectTrigger id={id}>
+      <SelectTrigger id={id} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -123,16 +134,19 @@ function GlobalCard() {
   };
 
   return (
-    <Card>
+    <Card className="flex-[3] min-w-[320px]">
       <CardHeader>
-        <CardTitle>Global commission</CardTitle>
-        <CardDescription>
-          Applies to every carrier that does not override it below.
-        </CardDescription>
+        <CardTitle>
+          <Globe className="size-4 text-primary" />
+          Global commission
+        </CardTitle>
+        <CardAction>
+          <Badge variant="success">Applies without an override</Badge>
+        </CardAction>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-brand-blue" />
+          <Loader2 className="size-5 animate-spin text-primary" />
         ) : !supported ? (
           <p className="text-sm text-muted-foreground">
             The server does not know commission modes yet. Deploy mls-server
@@ -163,87 +177,107 @@ function GlobalForm({
     targetValue !== saved.target ||
     threshold !== saved.threshold;
 
+  const activeModeMeta = MODES.find((m) => m.value === mode);
+
   return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="global-mode">Mode</Label>
-          <ModeSelect
-            id="global-mode"
-            value={mode}
-            onChange={(v) => v !== "INHERIT" && setMode(v)}
+    <div className="space-y-4">
+      <Tabs
+        value={mode}
+        onValueChange={(v) => setMode(v as CommissionMode)}
+      >
+        <TabsList>
+          {MODES.map((m) => (
+            <TabsTrigger key={m.value} value={m.value}>
+              {m.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      <p className="text-sm text-admin-strong">
+        {activeModeMeta?.description}
+      </p>
+
+      {mode === "TARGET_UPLIFT" && (
+        <div className="max-w-sm space-y-1.5">
+          <Label
+            htmlFor="global-target"
+            className="text-[13px] font-semibold text-admin-strong"
+          >
+            Target uplift (%)
+          </Label>
+          <Input
+            id="global-target"
+            inputMode="decimal"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            aria-invalid={targetValue === null}
           />
           <p className="text-xs text-muted-foreground">
-            {MODES.find((m) => m.value === mode)?.description}
+            Total the customer pays over the carrier price, VAT included. 30
+            means carrier 100.00 becomes 130.00.
           </p>
         </div>
-        {mode === "TARGET_UPLIFT" && (
-          <div className="space-y-2">
-            <Label htmlFor="global-target">Target uplift (%)</Label>
-            <Input
-              id="global-target"
-              inputMode="decimal"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              aria-invalid={targetValue === null}
-            />
-            <p className="text-xs text-muted-foreground">
-              Total the customer pays over the carrier price, VAT included. 30
-              means carrier 100.00 becomes 130.00.
-            </p>
-          </div>
-        )}
-      </div>
+      )}
 
       {mode === "FIXED_MARKUP" && (
-        <div className="flex items-start gap-3">
-          <Switch
-            id="global-threshold"
-            checked={threshold}
-            onCheckedChange={setThreshold}
-          />
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
           <div className="space-y-0.5">
-            <Label htmlFor="global-threshold">
+            <Label
+              htmlFor="global-threshold"
+              className="font-semibold text-admin-ink"
+            >
               Minimum commission safety net
             </Label>
             <p className="text-xs text-muted-foreground">
               For cheap parcels a % earns almost nothing, so below the price
-              threshold we add a flat amount instead (e.g. carrier 30 → 30 + 20 =
-              50). The amounts are edited in{" "}
+              threshold we add a flat amount instead (e.g. carrier 30 → 30 + 20
+              = 50). The amounts are edited in{" "}
               <Link
                 href="/dashboard/settings"
-                className="text-brand-blue hover:underline"
+                className="font-semibold text-primary hover:underline"
               >
                 Settings
               </Link>
               .
             </p>
           </div>
+          <Switch
+            id="global-threshold"
+            checked={threshold}
+            onCheckedChange={setThreshold}
+          />
         </div>
       )}
 
-      <Can do="staff:write" fallback="disable">
-        <Button
-          disabled={
-            !dirty ||
-            isPending ||
-            (mode === "TARGET_UPLIFT" && targetValue === null)
-          }
-          onClick={() =>
-            save({
-              mode,
-              ...(targetValue !== null
-                ? { targetUpliftPercent: targetValue }
-                : {}),
-              minThresholdEnabled: threshold,
-            })
-          }
-        >
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save global commission
-        </Button>
-      </Can>
-    </>
+      <div className="flex justify-end pt-1">
+        <Can do="staff:write" fallback="disable">
+          <Button
+            disabled={
+              !dirty ||
+              isPending ||
+              (mode === "TARGET_UPLIFT" && targetValue === null)
+            }
+            onClick={() =>
+              save({
+                mode,
+                ...(targetValue !== null
+                  ? { targetUpliftPercent: targetValue }
+                  : {}),
+                minThresholdEnabled: threshold,
+              })
+            }
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Check className="size-4" />
+            )}
+            Save global commission
+          </Button>
+        </Can>
+      </div>
+    </div>
   );
 }
 
@@ -260,10 +294,10 @@ function CarrierOverrideRow({
 }) {
   const { data, isLoading } = useCarrierCommissionSettings(carrier.id);
   const nameCell = (
-    <TableCell className="font-medium">
+    <TableCell className="font-semibold text-admin-ink">
       <div className="flex items-center gap-2">
-        {carrier.name}
-        {!carrier.isActive && <Badge variant="secondary">Inactive</Badge>}
+        <span>{carrier.name}</span>
+        {!carrier.isActive && <Badge variant="neutral">Inactive</Badge>}
       </div>
     </TableCell>
   );
@@ -274,7 +308,7 @@ function CarrierOverrideRow({
         {nameCell}
         <TableCell colSpan={3}>
           {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
           ) : (
             <span className="text-sm text-muted-foreground">
               Could not load
@@ -329,7 +363,7 @@ function OverrideControls({
   return (
     <TableRow>
       {nameCell}
-      <TableCell className="min-w-48">
+      <TableCell className="min-w-52">
         <ModeSelect
           id={`mode-${carrier.id}`}
           value={mode}
@@ -337,7 +371,7 @@ function OverrideControls({
           inheritLabel={`Global (${modeLabel(globalMode)})`}
         />
       </TableCell>
-      <TableCell className="w-36">
+      <TableCell className="w-40">
         {effectiveMode === "TARGET_UPLIFT" ? (
           <Input
             aria-label={`${carrier.name} target uplift percent`}
@@ -367,7 +401,7 @@ function OverrideControls({
               })
             }
           >
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
+            {isPending ? <Loader2 className="size-3.5 animate-spin" /> : "Save"}
           </Button>
         </Can>
       </TableCell>
@@ -382,52 +416,53 @@ function OverridesCard() {
   const globalTarget = global?.targetUpliftPercent ?? 30;
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle>Carrier overrides</CardTitle>
+        <CardTitle>
+          <Truck className="size-4 text-primary" />
+          Carrier overrides
+        </CardTitle>
         <CardDescription>
-          A carrier can use its own mode or target. Leave it on Global to follow
-          the setting above. Fixed markup percentages per route are edited on
-          the{" "}
-          <Link
-            href="/dashboard/carriers"
-            className="text-brand-blue hover:underline"
-          >
-            Carriers
-          </Link>{" "}
-          page.
+          Leave on Global to inherit, or override a carrier&apos;s mode or
+          target uplift.
         </CardDescription>
+        <CardAction>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/dashboard/carriers">
+              <Pencil className="size-3.5" />
+              Edit on carrier
+            </Link>
+          </Button>
+        </CardAction>
       </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-brand-blue" />
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Carrier</TableHead>
-                  <TableHead>Mode</TableHead>
-                  <TableHead>Target %</TableHead>
-                  <TableHead className="text-right">
-                    <span className="sr-only">Save</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(carriers ?? []).map((carrier) => (
-                  <CarrierOverrideRow
-                    key={carrier.id}
-                    carrier={carrier}
-                    globalMode={globalMode}
-                    globalTarget={globalTarget}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
+      {isLoading ? (
+        <CardContent>
+          <Loader2 className="size-5 animate-spin text-primary" />
+        </CardContent>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Carrier</TableHead>
+              <TableHead>Mode</TableHead>
+              <TableHead>Target %</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">Save</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(carriers ?? []).map((carrier) => (
+              <CarrierOverrideRow
+                key={carrier.id}
+                carrier={carrier}
+                globalMode={globalMode}
+                globalTarget={globalTarget}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </Card>
   );
 }
@@ -466,23 +501,27 @@ function CalculatorCard() {
   const money = (n: number) => formatCurrency(b?.currency ?? currency, n);
 
   return (
-    <Card>
+    <Card className="flex-[2] min-w-[320px]">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Calculator className="h-5 w-5" />
-          Price calculator
+        <CardTitle>
+          <Calculator className="size-4 text-primary" />
+          Calculator
         </CardTitle>
-        <CardDescription>
-          What a customer would pay, worked out by the same code as checkout,
-          with the saved settings.
-        </CardDescription>
+        <CardAction>
+          <span className="text-xs text-muted-foreground">Asks the server</span>
+        </CardAction>
       </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="calc-carrier">Carrier</Label>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label
+              htmlFor="calc-carrier"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              Carrier
+            </Label>
             <Select value={carrierSlug} onValueChange={setCarrierSlug}>
-              <SelectTrigger id="calc-carrier">
+              <SelectTrigger id="calc-carrier" className="w-full">
                 <SelectValue placeholder="Choose a carrier" />
               </SelectTrigger>
               <SelectContent>
@@ -494,8 +533,13 @@ function CalculatorCard() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="calc-price">Carrier price (net)</Label>
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="calc-price"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              Carrier price (net)
+            </Label>
             <Input
               id="calc-price"
               inputMode="decimal"
@@ -503,13 +547,18 @@ function CalculatorCard() {
               onChange={(e) => setPrice(e.target.value)}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="calc-currency">Currency</Label>
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="calc-currency"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              Currency
+            </Label>
             <Select
               value={currency}
               onValueChange={(v) => setCurrency(v as "PLN" | "EUR")}
             >
-              <SelectTrigger id="calc-currency">
+              <SelectTrigger id="calc-currency" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -518,19 +567,31 @@ function CalculatorCard() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="calc-origin">From (country)</Label>
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="calc-origin"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              From (ISO2)
+            </Label>
             <Input
               id="calc-origin"
+              className="font-mono uppercase"
               maxLength={2}
               value={origin}
               onChange={(e) => setOrigin(e.target.value.toUpperCase())}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="calc-dest">To (country)</Label>
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="calc-dest"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              To (ISO2)
+            </Label>
             <Input
               id="calc-dest"
+              className="font-mono uppercase"
               maxLength={2}
               value={dest}
               onChange={(e) => setDest(e.target.value.toUpperCase())}
@@ -542,59 +603,67 @@ function CalculatorCard() {
               checked={business}
               onCheckedChange={setBusiness}
             />
-            <Label htmlFor="calc-business">Business customer</Label>
+            <Label
+              htmlFor="calc-business"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              Business customer
+            </Label>
           </div>
         </div>
 
-        <div className="rounded-lg border p-4" aria-live="polite">
+        <div
+          className="rounded-[14px] border-2 border-primary bg-admin-tint p-3.5"
+          aria-live="polite"
+        >
           {!input ? (
             <p className="text-sm text-muted-foreground">
               Enter a carrier price and two-letter country codes.
             </p>
           ) : isError ? (
-            <p className="text-sm text-destructive">
+            <p className="text-sm font-medium text-danger-fg">
               The server could not price this. Check it runs mls-server PR #24.
             </p>
           ) : !b ? (
-            <Loader2 className="h-5 w-5 animate-spin text-brand-blue" />
+            <Loader2 className="size-5 animate-spin text-primary" />
           ) : (
             <dl
-              className={`space-y-2 text-sm ${isFetching ? "opacity-60" : ""}`}
+              className={`grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm ${isFetching ? "opacity-60" : ""}`}
             >
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Carrier</dt>
-                <dd>{money(b.carrier)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">
-                  Handling fee (our commission)
-                </dt>
-                <dd>{money(b.handlingFee)}</dd>
-              </div>
+              <dt className="text-muted-foreground">Carrier</dt>
+              <dd className="text-right font-semibold tabular-nums text-admin-ink">
+                {money(b.carrier)}
+              </dd>
+              <dt className="text-muted-foreground">Commission</dt>
+              <dd className="text-right font-semibold tabular-nums text-admin-ink">
+                {money(b.handlingFee)}
+              </dd>
               {b.pickupFee > 0 && (
-                <div className="flex justify-between">
+                <>
                   <dt className="text-muted-foreground">Pickup fee</dt>
-                  <dd>{money(b.pickupFee)}</dd>
-                </div>
+                  <dd className="text-right font-semibold tabular-nums text-admin-ink">
+                    {money(b.pickupFee)}
+                  </dd>
+                </>
               )}
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">VAT ({b.vatRate}%)</dt>
-                <dd>{money(b.vat)}</dd>
-              </div>
-              <div className="flex justify-between border-t pt-2 font-semibold">
-                <dt>Customer pays</dt>
-                <dd>{money(b.total)}</dd>
-              </div>
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <dt>Mode used</dt>
-                <dd>
-                  {modeLabel(data.settings.mode)}
-                  {data.settings.mode === "TARGET_UPLIFT" &&
-                    ` ${data.settings.targetUpliftPercent}%`}
-                  {" · "}
-                  {data.upliftPercent}% over carrier
-                </dd>
-              </div>
+              <dt className="text-muted-foreground">VAT ({b.vatRate}%)</dt>
+              <dd className="text-right font-semibold tabular-nums text-admin-ink">
+                {money(b.vat)}
+              </dd>
+              <dt className="border-t border-admin-line pt-1.5 font-semibold text-admin-ink">
+                Checkout charges
+              </dt>
+              <dd className="border-t border-admin-line pt-1.5 text-right text-lg font-bold tabular-nums text-admin-ink">
+                {money(b.total)}
+              </dd>
+              <dt className="text-xs text-muted-foreground">Mode</dt>
+              <dd className="text-right text-xs text-muted-foreground">
+                {modeLabel(data.settings.mode)}
+                {data.settings.mode === "TARGET_UPLIFT" &&
+                  ` ${data.settings.targetUpliftPercent}%`}
+                {" · "}
+                {data.upliftPercent}% over carrier
+              </dd>
             </dl>
           )}
         </div>
@@ -609,30 +678,37 @@ function CalculatorCard() {
  */
 export default function CommissionsPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Commissions</h2>
-        <p className="text-muted-foreground">
-          What customers pay on top of the carrier price. Customers see it as
-          the &quot;Handling fee&quot;.
+        <span className="text-[13px] font-medium text-muted-foreground">
+          Finance
+        </span>
+        <h1 className="mt-0.5 flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-tight text-admin-ink">
+          <Percent className="size-6 text-primary" />
+          Commissions
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          What Momentum adds on top of the carrier&apos;s price. Checkout uses
+          these numbers; the calculator asks the server what a customer would
+          pay.
         </p>
       </div>
 
-      <div
-        role="note"
-        className="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-      >
-        <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
-        <p>
+      <div role="note" className="mls-note mls-note-warn">
+        <AlertTriangle aria-hidden="true" />
+        <span>
           Target uplift charges VAT on the handling fee as well (carrier 100 +
           fee 5.69 + VAT 24.31 = 130.00 at 23%). Confirm this VAT base with the
           accountant before switching it on for live customers.
-        </p>
+        </span>
       </div>
 
-      <GlobalCard />
+      <div className="flex flex-wrap items-start gap-5">
+        <GlobalCard />
+        <CalculatorCard />
+      </div>
+
       <OverridesCard />
-      <CalculatorCard />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Banknote, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,10 +40,12 @@ export function MarkPaidDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
+          <div className="mb-1 inline-flex size-11 items-center justify-center rounded-[14px] bg-success-bg text-success-fg">
+            <Banknote className="size-5" />
+          </div>
           <DialogTitle>Mark this invoice paid?</DialogTitle>
           <DialogDescription>
-            Use this when the customer paid outside the gateway. If the invoice
-            belongs to a shipment, its label is created too.
+            Use this when the customer paid outside the gateway.
           </DialogDescription>
         </DialogHeader>
         {/* Mounted only while open, so every opening starts empty. */}
@@ -82,6 +85,13 @@ function MarkPaidForm({
         onChange={setValue}
         idPrefix="mark-paid"
       />
+      <div className="mls-note mls-note-cust">
+        <Eye aria-hidden="true" />
+        <span>
+          <strong>This also creates the label</strong> if the invoice belongs to
+          a shipment and emails the customer a paid receipt.
+        </span>
+      </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel

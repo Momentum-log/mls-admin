@@ -1,17 +1,30 @@
 import { useState, useEffect } from "react";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
+  SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  AlertTriangle,
+  Check,
+  Link2,
+  Loader2,
+  Lock,
+  Percent,
+  Table2,
+  Trash2,
+} from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Select,
@@ -21,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  ALWAYS_MANUAL_SLUGS,
   CARRIER_SLUGS,
   RATE_CARD_CARRIER_SLUGS,
 } from "@/lib/api/carriers/constants";
@@ -102,8 +116,9 @@ export default function CarrierDetailSheet({
   const canEditThresholds = can("staff:write");
   const { mutate: remove, isPending: isDeleting } = useDeleteCarrier();
 
-  const { data: serverSettings } =
-    useCarrierCommissionSettings(isEditMode ? carrier.id : null);
+  const { data: serverSettings } = useCarrierCommissionSettings(
+    isEditMode ? carrier.id : null,
+  );
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -234,114 +249,152 @@ export default function CarrierDetailSheet({
     }
   };
 
-  const isLoading =
-    isCreating || isDeleting || isSaving || isSubmitting;
+  const isLoading = isCreating || isDeleting || isSaving || isSubmitting;
+  const isAlwaysManual = !!carrier && ALWAYS_MANUAL_SLUGS.includes(carrier.slug);
 
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="sm:max-w-xl w-full overflow-y-auto flex flex-col">
-          <SheetHeader className="px-6 pt-6 pb-4 border-b shrink-0">
-            <SheetTitle>
-              {isEditMode ? `Edit ${carrier.name}` : "Add New Carrier"}
+        <SheetContent className="w-full p-0 sm:max-w-[780px]">
+          <SheetHeader className="shrink-0">
+            <span className="mls-eyebrow">
+              {isEditMode ? "Carrier" : "New carrier"}
+            </span>
+            <SheetTitle className="mt-0.5 flex flex-wrap items-center gap-2 text-[22px] leading-7">
+              <span>{isEditMode ? carrier.name : "Add carrier"}</span>
+              {isEditMode && (
+                <>
+                  <StatusBadge
+                    kind="flow"
+                    status={carrier.isActive ? "ACTIVE" : "INACTIVE"}
+                    label={carrier.isActive ? "Active" : "Inactive"}
+                    tone={carrier.isActive ? "success" : "neutral"}
+                  />
+                  {isAlwaysManual ? (
+                    <Badge variant="violet">Manual (always)</Badge>
+                  ) : manualFulfilment ? (
+                    <Badge variant="neutral">Manual</Badge>
+                  ) : (
+                    <Badge variant="info">Automatic</Badge>
+                  )}
+                </>
+              )}
             </SheetTitle>
             <SheetDescription>
               {isEditMode
-                ? "Manage carrier integration details and commissions."
+                ? "Manage carrier integration details, commissions and rate cards."
                 : "Configure a new shipping provider integration."}
             </SheetDescription>
           </SheetHeader>
 
           <form
             onSubmit={handleSubmit}
-            className="px-6 pb-6 pt-4 flex-1 flex flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <Tabs defaultValue="details" className="flex-1">
-              <TabsList
-                className={`grid w-full ${hasRateCard ? "grid-cols-3" : "grid-cols-2"}`}
-              >
-                <TabsTrigger value="details">Integration Details</TabsTrigger>
-                <TabsTrigger value="commissions">Commissions</TabsTrigger>
-                {hasRateCard && (
-                  <TabsTrigger value="rate-card">Rate Card</TabsTrigger>
-                )}
-              </TabsList>
+            <SheetBody>
+              <Tabs defaultValue="details" className="flex-1">
+                <TabsList
+                  className={`grid w-full ${hasRateCard ? "grid-cols-3" : "grid-cols-2"}`}
+                >
+                  <TabsTrigger value="details">
+                    <Link2 className="size-3.5" />
+                    Integration
+                  </TabsTrigger>
+                  <TabsTrigger value="commissions">
+                    <Percent className="size-3.5" />
+                    Commissions
+                  </TabsTrigger>
+                  {hasRateCard && (
+                    <TabsTrigger value="rate-card">
+                      <Table2 className="size-3.5" />
+                      Rate card
+                    </TabsTrigger>
+                  )}
+                </TabsList>
 
-              <TabsContent value="details" className="space-y-4 pt-4">
-                {isEditMode && carrier.isConfigured === false && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                    <p className="font-semibold">Not configured on the server</p>
-                    <p>
-                      The server this dashboard talks to cannot quote {carrier.name}, so
-                      it is never offered, even when active.
-                      {carrier.slug === "dpd"
-                        ? " Set DPD_LOGIN, DPD_PASSWORD and DPD_MASTER_FID in the server environment and restart it."
-                        : " It needs no credentials, so the server is running an older build: deploy the latest dev and reload. The server's /health page lists the carriers it can quote."}
-                    </p>
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <Label htmlFor="name">Carrier Name *</Label>
-                  <Input
-                    id="name"
-                    required
-                    placeholder="e.g. FedEx"
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="slug">Programmatic Slug *</Label>
-                  <Select
-                    value={
-                      isCustomSlug
-                        ? "other"
-                        : CARRIER_SLUGS.some((s) => s.id === formData.slug)
-                          ? formData.slug
-                          : ""
-                    }
-                    onValueChange={(value) => {
-                      if (value === "other") {
-                        setIsCustomSlug(true);
-                        setFormData({ ...formData, slug: "" });
-                      } else {
-                        setIsCustomSlug(false);
-                        setFormData({ ...formData, slug: value });
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="slug">
-                      <SelectValue placeholder="Select a carrier adapter" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CARRIER_SLUGS.map((slug) => (
-                        <SelectItem key={slug.id} value={slug.id}>
-                          {slug.name}
-                        </SelectItem>
-                      ))}
-                      <SelectItem
-                        value="other"
-                        className="text-brand-blue font-medium"
+                <TabsContent value="details" className="space-y-4">
+                  {isEditMode && carrier.isConfigured === false && (
+                    <div className="mls-note mls-note-warn">
+                      <AlertTriangle />
+                      <div>
+                        <p className="font-bold">Not configured on the server</p>
+                        <p className="mt-0.5 font-normal">
+                          The server this dashboard talks to cannot quote{" "}
+                          {carrier.name}, so it is never offered, even when
+                          active.
+                          {carrier.slug === "dpd"
+                            ? " Set DPD_LOGIN, DPD_PASSWORD and DPD_MASTER_FID in the server environment and restart it."
+                            : " It needs no credentials, so the server is running an older build: deploy the latest dev and reload. The server's /health page lists the carriers it can quote."}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="name">Carrier name *</Label>
+                      <Input
+                        id="name"
+                        required
+                        placeholder="e.g. FedEx"
+                        value={formData.name}
+                        onChange={(e) =>
+                          setFormData({ ...formData, name: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="slug">Programmatic slug *</Label>
+                      <Select
+                        value={
+                          isCustomSlug
+                            ? "other"
+                            : CARRIER_SLUGS.some((s) => s.id === formData.slug)
+                              ? formData.slug
+                              : ""
+                        }
+                        onValueChange={(value) => {
+                          if (value === "other") {
+                            setIsCustomSlug(true);
+                            setFormData({ ...formData, slug: "" });
+                          } else {
+                            setIsCustomSlug(false);
+                            setFormData({ ...formData, slug: value });
+                          }
+                        }}
                       >
-                        Other / Custom...
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                        <SelectTrigger id="slug">
+                          <SelectValue placeholder="Select a carrier adapter" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CARRIER_SLUGS.map((slug) => (
+                            <SelectItem key={slug.id} value={slug.id}>
+                              {slug.name}
+                            </SelectItem>
+                          ))}
+                          <SelectItem
+                            value="other"
+                            className="font-medium text-brand-blue"
+                          >
+                            Other / Custom...
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
 
                   {isCustomSlug && (
-                    <div className="pt-2 animate-in fade-in slide-in-from-top-1">
+                    <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1">
                       <Label
                         htmlFor="custom-slug"
-                        className="text-xs text-muted-foreground uppercase font-semibold"
+                        className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                       >
-                        Custom Slug Name
+                        Custom slug name
                       </Label>
                       <Input
                         id="custom-slug"
                         placeholder="e.g. ups, dpd"
-                        className="mt-1"
+                        className="font-mono"
                         value={formData.slug}
                         onChange={(e) =>
                           setFormData({
@@ -357,7 +410,7 @@ export default function CarrierDetailSheet({
                         !formData.slug.includes(
                           formData.name.toLowerCase().replace(/\s+/g, "-"),
                         ) && (
-                          <p className="text-[0.8rem] text-destructive mt-1">
+                          <p className="text-xs font-medium text-danger-fg">
                             Slug must include the carrier name (
                             {formData.name.toLowerCase().replace(/\s+/g, "-")})
                           </p>
@@ -365,121 +418,149 @@ export default function CarrierDetailSheet({
                     </div>
                   )}
 
-                  <p className="text-[0.8rem] text-muted-foreground">
-                    Crucial: This maps the carrier to its backend integration
-                    adapter.
+                  <p className="text-xs text-muted-foreground">
+                    Maps this carrier to its backend integration adapter.
                   </p>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="baseUrl">Base URL</Label>
-                  <Input
-                    id="baseUrl"
-                    placeholder="https://api.fedex.com"
-                    value={formData.baseUrl}
-                    onChange={(e) =>
-                      setFormData({ ...formData, baseUrl: e.target.value })
-                    }
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="apiKey">API Key</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="baseUrl">Base URL</Label>
                     <Input
-                      id="apiKey"
-                      type="password"
-                      placeholder={isEditMode ? "Unchanged" : "Optional"}
-                      value={formData.apiKey}
+                      id="baseUrl"
+                      className="font-mono"
+                      placeholder="https://api.fedex.com"
+                      value={formData.baseUrl}
                       onChange={(e) =>
-                        setFormData({ ...formData, apiKey: e.target.value })
+                        setFormData({ ...formData, baseUrl: e.target.value })
                       }
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="apiSecret">API Secret</Label>
-                    <Input
-                      id="apiSecret"
-                      type="password"
-                      placeholder={isEditMode ? "Unchanged" : "Optional"}
-                      value={formData.apiSecret}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          apiSecret: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between rounded-lg border p-4 mt-2">
-                  <div className="space-y-0.5">
-                    <Label className="text-base">Active Status</Label>
-                    <SheetDescription>
-                      Enable or disable this carrier integration.
-                    </SheetDescription>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="apiKey">API key</Label>
+                      <Input
+                        id="apiKey"
+                        type="password"
+                        className="font-mono"
+                        placeholder={isEditMode ? "Unchanged" : "Optional"}
+                        value={formData.apiKey}
+                        onChange={(e) =>
+                          setFormData({ ...formData, apiKey: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="apiSecret">API secret</Label>
+                      <Input
+                        id="apiSecret"
+                        type="password"
+                        className="font-mono"
+                        placeholder={isEditMode ? "Unchanged" : "Optional"}
+                        value={formData.apiSecret}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            apiSecret: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
                   </div>
-                  <Switch
-                    checked={formData.isActive}
-                    onCheckedChange={(checked) =>
-                      setFormData({ ...formData, isActive: checked })
-                    }
-                  />
-                </div>
 
-                {isEditMode && (
-                  <div className="flex items-center justify-between gap-4 rounded-lg border p-4 mt-2">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Lock className="size-3.5 shrink-0" />
+                    Secrets are never shown again after saving. Type a new value
+                    to replace.
+                  </p>
+
+                  <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
                     <div className="space-y-0.5">
-                      <Label htmlFor="carrier-manual" className="text-base">
-                        Fulfilment: {manualFulfilment || carrier?.slug === "momentum" ? "Manual" : "Automatic"}
+                      <Label className="text-sm font-bold text-admin-ink">
+                        Active
                       </Label>
-                      <SheetDescription>
-                        {carrier?.slug === "momentum"
-                          ? "Momentum has no carrier system, so its shipments are always prepared by staff under Labels to prepare."
-                          : "Manual: customers still see prices and pay, but no label is created automatically. Each paid shipment waits under Labels to prepare for staff to book it on the carrier's website. Applies to shipments paid after you save."}
-                      </SheetDescription>
+                      <p className="text-xs text-muted-foreground">
+                        Enable or disable this carrier integration.
+                      </p>
                     </div>
                     <Switch
-                      id="carrier-manual"
-                      checked={manualFulfilment || carrier?.slug === "momentum"}
-                      disabled={carrier?.slug === "momentum"}
-                      onCheckedChange={setManualFulfilment}
+                      checked={formData.isActive}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, isActive: checked })
+                      }
                     />
                   </div>
-                )}
-              </TabsContent>
 
-              <TabsContent value="commissions" className="pt-4 pb-12">
-                <CommissionEditor
-                  commissions={commissions}
-                  onChange={setCommissions}
-                />
-
-                <hr className="my-8 border-t border-border/40" />
-
-                <ThresholdEditor settings={settings} onChange={setSettings} />
-              </TabsContent>
-
-              {hasRateCard && (
-                <TabsContent value="rate-card" className="pt-4 pb-12">
-                  <RateCardEditor slug={carrier.slug} carrierName={carrier.name} />
+                  {isEditMode && (
+                    <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
+                      <div className="space-y-0.5">
+                        <Label
+                          htmlFor="carrier-manual"
+                          className="text-sm font-bold text-admin-ink"
+                        >
+                          Fulfilment:{" "}
+                          {manualFulfilment || isAlwaysManual
+                            ? "Manual"
+                            : "Automatic"}
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          {isAlwaysManual
+                            ? "Momentum has no carrier system, so its shipments are always prepared by staff under Labels to prepare."
+                            : "Manual: customers still see prices and pay, but no label is created automatically. Each paid shipment waits under Labels to prepare for staff to book it on the carrier's website. Applies to shipments paid after you save."}
+                        </p>
+                      </div>
+                      <Switch
+                        id="carrier-manual"
+                        checked={manualFulfilment || isAlwaysManual}
+                        disabled={isAlwaysManual}
+                        onCheckedChange={setManualFulfilment}
+                      />
+                    </div>
+                  )}
                 </TabsContent>
-              )}
-            </Tabs>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-6 mt-auto shrink-0 border-t">
+                <TabsContent value="commissions" className="pb-6">
+                  <CommissionEditor
+                    commissions={commissions}
+                    onChange={setCommissions}
+                  />
+
+                  <hr className="my-6 border-t border-admin-line-soft" />
+
+                  <ThresholdEditor settings={settings} onChange={setSettings} />
+                </TabsContent>
+
+                {hasRateCard && (
+                  <TabsContent value="rate-card" className="pb-6">
+                    <RateCardEditor
+                      slug={carrier.slug}
+                      carrierName={carrier.name}
+                    />
+                  </TabsContent>
+                )}
+              </Tabs>
+            </SheetBody>
+
+            <SheetFooter className="shrink-0">
               {isEditMode && (
                 <Button
                   type="button"
-                  variant="destructive"
-                  className="w-full sm:w-auto sm:mr-auto"
+                  variant="destructive-outline"
+                  className="mr-auto"
                   onClick={() => setDeleteConfirmOpen(true)}
+                  disabled={isLoading}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  <Trash2 className="size-4" />
+                  Delete carrier
                 </Button>
               )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
               <Button
                 type="submit"
                 disabled={
@@ -491,12 +572,15 @@ export default function CarrierDetailSheet({
                       formData.name.toLowerCase().replace(/\s+/g, "-"),
                     ))
                 }
-                className="w-full sm:w-auto min-w-[130px]"
               >
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {!isLoading && (isEditMode ? "Save Changes" : "Create Carrier")}
+                {isLoading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Check className="size-4" />
+                )}
+                {isEditMode ? "Save changes" : "Create carrier"}
               </Button>
-            </div>
+            </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>

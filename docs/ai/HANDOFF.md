@@ -4,16 +4,18 @@ purpose: "The baton: what is in flight right now and what the next agent must do
 authority: canonical
 hosts_rules: []
 mirrors_rules: [RULE-DOC-005, RULE-GIT-001]
-last_reviewed: "2026-10-14"
+last_reviewed: "2026-12-01"
 ---
 
 # Handoff — MLS Admin
 
-**Status:** `IDLE` — no application work is in flight.
+**Status:** `IDLE` — MLS Admin Momentum redesign and Bulk Email (server + admin) are complete and verified; ready for owner migration deploy, review, and commit.
 
-**Last session:** 2026-10-14 — release 1.8.0 (staff queues, finance screens, settings, carrier save fixes), pushed to `origin/claude/project-thread-u9oh01` as a draft PR into `main`. See `changelog.md` 1.8.0.
+**Last session:** 2026-12-02 — Implemented Email Fixes and Bulk Send across `mls-server` (email diagnostics, plain-text extraction, template cache invalidation, server preview, inline images & attachments, `add_email_campaigns` migration, variable engine, 10-segment audience resolver, throttled campaign runner with circuit breaker & boot auto-resume, OpenAPI & tests) and `mls-admin` (wired Bulk Email UI shell, live segment counts, server preview with "Preview as", base64 attachments, and polled campaign history with cancel/resume; deleted `lib/email/message-layout.ts`).
 
-**Next action for any agent:** none pending. 1.7.1 is merged into `main` and into the 1.8.0 branch; the owner merges the 1.8.0 PR. `bun run lint` passes with no problems.
+**Next action for any agent:**
+1. Owner applies `20261202120000_add_email_campaigns` in `mls-server` (`bunx prisma migrate deploy`), reviews, and commits both repos (and confirms SemVer bump).
+2. Resume remaining launch blockers in [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
 
 ---
 

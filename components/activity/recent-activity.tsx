@@ -5,8 +5,13 @@ import { useActivityLogs } from "@/hooks/admin/use-activity-logs";
 import { useCan } from "@/components/auth/can";
 import { formatDateTime } from "@/utils/format-date";
 import { Pager } from "@/components/admin/pager";
-import { ActivityDetails, formatAction } from "./activity-details";
-import { History, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  ActivityDetails,
+  formatAction,
+  getActionBadgeVariant,
+} from "./activity-details";
+import { History, Info, Loader2 } from "lucide-react";
 
 /**
  * What one staff member has done, newest first. Reading the log needs
@@ -23,43 +28,63 @@ export function RecentActivity({ adminId }: { adminId: string }) {
   const entries = data?.data ?? [];
 
   if (!allowed) {
-    return <p className="text-sm text-muted-foreground">Requires staff:read.</p>;
+    return (
+      <div className="mls-note mls-note-info">
+        <Info />
+        <span>Requires staff:read permission to view activity history.</span>
+      </div>
+    );
   }
   if (isLoading) {
     return (
       <div className="flex justify-center py-10">
-        <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
+        <Loader2 className="size-6 animate-spin text-brand-blue" />
       </div>
     );
   }
   if (entries.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-        <History className="h-8 w-8 opacity-30" />
-        <p className="text-sm">No recorded activity.</p>
+      <div className="flex flex-col items-center gap-2 rounded-2xl border border-admin-line bg-card py-10 text-admin-muted">
+        <History className="size-8 opacity-30" />
+        <p className="text-sm font-medium text-admin-strong">
+          No recorded activity.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <ol className="space-y-3">
+    <div className="overflow-hidden rounded-2xl border border-admin-line bg-card">
+      <ol className="divide-y divide-admin-line-soft">
         {entries.map((entry) => (
-          <li key={entry.id} className="rounded-md border p-3">
-            <div className="flex justify-between gap-3 text-sm">
-              <span className="font-medium">{formatAction(entry.action)}</span>
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+          <li key={entry.id} className="space-y-1.5 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={getActionBadgeVariant(entry.action)}>
+                  {formatAction(entry.action)}
+                </Badge>
+                {entry.resource && (
+                  <span className="font-mono text-xs text-admin-muted">
+                    {entry.resource}
+                  </span>
+                )}
+              </div>
+              <span className="text-xs whitespace-nowrap text-admin-muted">
                 {formatDateTime(entry.timestamp)}
               </span>
             </div>
-            <span className="text-xs text-muted-foreground">{entry.resource}</span>
-            <div className="mt-1">
+            <div>
               <ActivityDetails details={entry.details} />
             </div>
           </li>
         ))}
       </ol>
-      <Pager page={page} pagination={data?.pagination} onPageChange={setPage} isLoading={isFetching} />
+      <Pager
+        page={page}
+        pagination={data?.pagination}
+        onPageChange={setPage}
+        isLoading={isFetching}
+      />
     </div>
   );
 }

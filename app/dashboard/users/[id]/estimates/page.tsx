@@ -2,14 +2,18 @@
 
 import { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useUsers } from "@/hooks/users/use-users";
 import { useUserLeads } from "@/hooks/leads/use-leads";
 import { useUserShipments } from "@/hooks/shipments/use-shipments";
 import { findShipmentForEstimate } from "@/utils/estimate-shipment-correlation";
 import { formatDate } from "@/utils/format-date";
+import { formatCurrency } from "@/utils/format-currency";
 import UserInfoHeader from "@/components/users/user-info-header";
-import ConversionBadge from "@/components/ui/conversion-badge";
 import EstimateDetailSheet from "@/components/shipments/estimate-detail-sheet";
+import { Pager } from "@/components/admin/pager";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import type { AdminLead } from "@/types/admin-user-resources";
 import {
   Table,
@@ -20,17 +24,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, FileText } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  FileText,
+  Loader2,
+  Target,
+} from "lucide-react";
 
 /** Items per page for the paginated table. */
 const PAGE_SIZE = 10;
 
 /**
  * Formats a route from pickup/dropoff location objects.
- *
- * @param pickup - Pickup location with city and countryCode.
- * @param dropoff - Dropoff location with city and countryCode.
- * @returns A formatted route string, e.g. "Abuja, NG → Łódź, PL".
  */
 function formatRoute(
   pickup: { city: string; countryCode: string },
@@ -42,10 +48,6 @@ function formatRoute(
 /**
  * "See All" page for a user's shipping estimates (leads).
  * Route: /dashboard/users/[id]/estimates
- *
- * Displays a compact user info header at the top and a paginated
- * table of all shipping estimates belonging to that user.
- * Each row shows the estimate's conversion status via ConversionBadge.
  */
 export default function UserEstimatesPage() {
   const params = useParams();
@@ -75,17 +77,12 @@ export default function UserEstimatesPage() {
     limit: 100,
   });
 
-  /** Resolved leads from the `data` wrapper. */
   const leads = responseData?.data ?? [];
   const pagination = responseData?.pagination;
 
   /**
    * Compute correlation for the selected estimate.
-   *
-   * Must stay above the early returns below — React counts hooks per render,
-   * so a `useMemo` placed after them runs on the loaded render but not the
-   * loading one, and the mismatch throws "Rendered more hooks than during the
-   * previous render" the moment the user query resolves.
+   * Must stay above early returns so hook count stays stable across renders.
    */
   const linkedShipment = useMemo(
     () =>
@@ -97,8 +94,8 @@ export default function UserEstimatesPage() {
 
   if (userLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -106,39 +103,67 @@ export default function UserEstimatesPage() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          <ArrowLeft className="size-4" />
           Back
         </Button>
-        <p className="text-center text-muted-foreground">User not found.</p>
+        <Card className="p-8 text-center text-admin-subtle">
+          User not found.
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Back + Title */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1 text-xs font-semibold text-admin-muted"
+          >
+            <Link
+              href="/dashboard/users"
+              className="text-primary hover:underline"
+            >
+              Users
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <Link
+              href={`/dashboard/users/${userCode}`}
+              className="font-mono text-primary hover:underline"
+            >
+              {user.userCode || userCode}
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <span className="text-admin-subtle">Estimates</span>
+          </nav>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-admin-ink">
+            <Target className="size-6 text-primary" />
+            User shipping estimates
+          </h1>
+        </div>
+
+        <Button variant="outline" size="sm" asChild>
+          <Link href={`/dashboard/users/${userCode}`}>
+            <ArrowLeft className="size-4" />
+            Back to user
+          </Link>
         </Button>
-        <h2 className="text-2xl font-bold tracking-tight">
-          User Shipping Estimates
-        </h2>
       </div>
 
       {/* Compact user header */}
       <UserInfoHeader user={user} />
 
       {/* Estimates table */}
-      <div className="rounded-md border">
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Route</TableHead>
-              <TableHead>Weight</TableHead>
-              <TableHead>Best Price</TableHead>
+              <TableHead numeric>Weight</TableHead>
+              <TableHead numeric>Best price</TableHead>
               <TableHead>Conversion</TableHead>
               <TableHead>Date</TableHead>
             </TableRow>
@@ -146,15 +171,15 @@ export default function UserEstimatesPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                <TableCell colSpan={5} className="h-36 text-center">
+                  <Loader2 className="mx-auto size-6 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : leads.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-32 text-center">
-                  <div className="flex flex-col items-center justify-center text-muted-foreground">
-                    <FileText className="h-8 w-8 mb-2" />
+                <TableCell colSpan={5} className="h-36 text-center">
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-admin-muted">
+                    <FileText className="size-7 opacity-40" />
                     <p className="text-sm">
                       No shipping estimates found for this user.
                     </p>
@@ -163,31 +188,37 @@ export default function UserEstimatesPage() {
               </TableRow>
             ) : (
               leads.map((lead) => {
-                /** Pick the lowest rate for display, if available. */
                 const bestRate = lead.rates?.[0];
                 const priceDisplay = bestRate
-                  ? `${bestRate.actualPrice} ${bestRate.currency}`
+                  ? formatCurrency(bestRate.currency, bestRate.actualPrice)
                   : "—";
 
                 return (
                   <TableRow
                     key={lead.id}
-                    className="cursor-pointer hover:bg-muted/50"
+                    className="cursor-pointer"
                     onClick={() => setSelectedEstimate(lead)}
                   >
-                    <TableCell>
-                      <span className="text-sm">
-                        {formatRoute(lead.pickupLocation, lead.dropoffLocation)}
-                      </span>
+                    <TableCell className="text-sm font-medium text-admin-ink">
+                      {formatRoute(lead.pickupLocation, lead.dropoffLocation)}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell numeric className="text-sm text-admin-strong">
                       {lead.weight.value} {lead.weight.units}
                     </TableCell>
-                    <TableCell className="text-sm">{priceDisplay}</TableCell>
-                    <TableCell>
-                      <ConversionBadge converted={lead.converted ?? false} />
+                    <TableCell
+                      numeric
+                      className="text-sm font-bold text-admin-ink"
+                    >
+                      {priceDisplay}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell>
+                      {lead.converted ? (
+                        <Badge variant="success">Converted to shipment</Badge>
+                      ) : (
+                        <Badge variant="neutral">Not converted</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-admin-subtle">
                       {formatDate(lead.createdAt)}
                     </TableCell>
                   </TableRow>
@@ -196,33 +227,14 @@ export default function UserEstimatesPage() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between py-2">
-        <p className="text-sm text-muted-foreground">
-          Page {page}
-          {pagination?.totalPages ? ` of ${pagination.totalPages}` : ""}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (pagination?.totalPages ?? 1) || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+        <Pager
+          page={page}
+          pagination={pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+        />
+      </Card>
 
       {/* Detail Sheet */}
       <EstimateDetailSheet

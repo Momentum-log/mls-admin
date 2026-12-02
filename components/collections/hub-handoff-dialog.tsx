@@ -29,7 +29,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Eye,
+  Loader2,
+  MapPin,
+  Truck,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface HubHandoffDialogProps {
@@ -43,10 +50,10 @@ const isError = (value: unknown): value is { error: string } =>
 
 function Unavailable({ message }: { message: string }) {
   return (
-    <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-      {message}
-    </p>
+    <div className="mls-note mls-note-danger">
+      <AlertTriangle />
+      <span>{message}</span>
+    </div>
   );
 }
 
@@ -71,15 +78,25 @@ export function HubHandoffDialog({
 
   return (
     <Dialog open={!!shipmentId} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            Hand {trackingNumber ?? "the parcel"} to the carrier
-          </DialogTitle>
-          <DialogDescription>
-            The parcel is at the hub. Book the carrier&apos;s courier to collect
-            it, or drop it at a service point.
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[540px]">
+        <DialogHeader className="gap-3">
+          <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-info-bg text-info-fg">
+            <Truck className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+              Hand over to carrier
+              {trackingNumber ? (
+                <span className="ml-1.5 font-mono text-base font-semibold text-admin-subtle">
+                  · {trackingNumber}
+                </span>
+              ) : null}
+            </DialogTitle>
+            <DialogDescription>
+              The parcel is at the hub. Book the carrier&apos;s courier to
+              collect it, or drop it at a service point.
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
         {shipmentId && options ? (
@@ -95,7 +112,7 @@ export function HubHandoffDialog({
           <>
             {isLoading ? (
               <div className="flex justify-center py-10">
-                <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
+                <Loader2 className="size-6 animate-spin text-primary" />
               </div>
             ) : (
               <Unavailable
@@ -107,7 +124,7 @@ export function HubHandoffDialog({
               />
             )}
             <DialogFooter>
-              <Button variant="outline" onClick={close}>
+              <Button variant="ghost" onClick={close}>
                 Cancel
               </Button>
             </DialogFooter>
@@ -167,16 +184,18 @@ function HandoffForm({
         : null;
 
   return (
-    <>
+    <div className="space-y-4">
       <Tabs
         value={mode}
         onValueChange={(value) => setMode(value as typeof mode)}
       >
         <TabsList className="w-full">
-          <TabsTrigger value="COURIER" className="flex-1">
+          <TabsTrigger value="COURIER" className="flex-1 gap-1.5">
+            <Truck className="size-3.5" />
             Book a courier
           </TabsTrigger>
-          <TabsTrigger value="SERVICE_POINT" className="flex-1">
+          <TabsTrigger value="SERVICE_POINT" className="flex-1 gap-1.5">
+            <MapPin className="size-3.5" />
             Service point
           </TabsTrigger>
         </TabsList>
@@ -186,24 +205,31 @@ function HandoffForm({
             <Unavailable message={options.courier.error} />
           ) : (
             <>
-              <div className="space-y-1.5">
-                <Label>Collection date</Label>
-                <Select value={date} onValueChange={setDate}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="No dates offered" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courier?.availableDates.map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {d}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="ready-time">Ready from</Label>
+                  <Label className="text-[13px] font-semibold text-admin-strong">
+                    Date
+                  </Label>
+                  <Select value={date} onValueChange={setDate}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="No dates offered" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courier?.availableDates.map((d) => (
+                        <SelectItem key={d} value={d}>
+                          {d}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="ready-time"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Ready from
+                  </Label>
                   <Input
                     id="ready-time"
                     type="time"
@@ -212,7 +238,12 @@ function HandoffForm({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="close-time">Hub closes</Label>
+                  <Label
+                    htmlFor="close-time"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Hub closes
+                  </Label>
                   <Input
                     id="close-time"
                     type="time"
@@ -228,14 +259,17 @@ function HandoffForm({
                 </p>
               )}
               {readyTime >= closeTime && (
-                <p className="text-xs text-destructive">
+                <p className="text-xs font-medium text-danger">
                   The ready time must be before the closing time.
                 </p>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="handoff-remarks">
+                <Label
+                  htmlFor="handoff-remarks"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
                   Note for the courier{" "}
-                  <span className="text-muted-foreground font-normal">
+                  <span className="font-normal text-muted-foreground">
                     (optional)
                   </span>
                 </Label>
@@ -243,6 +277,7 @@ function HandoffForm({
                   id="handoff-remarks"
                   maxLength={50}
                   value={remarks}
+                  placeholder="Gate, dock or contact"
                   onChange={(e) => setRemarks(e.target.value)}
                 />
               </div>
@@ -254,7 +289,7 @@ function HandoffForm({
           {isError(options.servicePoints) ? (
             <Unavailable message={options.servicePoints.error} />
           ) : points && points.length > 0 ? (
-            <div className="max-h-60 overflow-y-auto space-y-2">
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
               {points.map((point, index) => {
                 const selected = !!point.id && point.id === pointId;
                 return (
@@ -268,20 +303,22 @@ function HandoffForm({
                       setPointName(point.centerName);
                     }}
                     className={cn(
-                      "w-full rounded-md border p-3 text-left text-sm transition",
+                      "w-full rounded-xl border bg-card p-3 text-left text-sm transition-colors",
                       selected
-                        ? "border-brand-blue bg-brand-blue/5"
-                        : "hover:bg-muted/40",
-                      !point.id && "cursor-default",
+                        ? "border-2 border-primary bg-admin-tint"
+                        : "border-border hover:bg-muted/50",
+                      !point.id && "cursor-default opacity-75",
                     )}
                   >
-                    <span className="font-medium">{point.centerName}</span>
+                    <span className="font-bold text-admin-ink">
+                      {point.centerName}
+                    </span>
                     {point.distanceKm != null && (
-                      <span className="ml-2 text-xs text-muted-foreground">
+                      <span className="ml-2 text-xs text-muted-foreground tabular-nums">
                         {point.distanceKm.toFixed(1)} km
                       </span>
                     )}
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       {addressLine(point)}
                     </span>
                   </button>
@@ -300,18 +337,32 @@ function HandoffForm({
             </p>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="point-id">Service point code</Label>
+            <Label
+              htmlFor="point-id"
+              className="text-[13px] font-semibold text-admin-strong"
+            >
+              Service point code
+            </Label>
             <Input
               id="point-id"
               value={pointId}
               onChange={(e) => setPointId(e.target.value)}
-              placeholder="e.g. the point's SAP number"
+              placeholder="e.g. PL-LDZ-0123"
             />
           </div>
         </TabsContent>
       </Tabs>
+
+      <div className="mls-note mls-note-cust">
+        <Eye />
+        <span>
+          <strong>Customer sees:</strong> &ldquo;Handed to our delivery
+          partner&rdquo; once the carrier confirms.
+        </span>
+      </div>
+
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={isPending}>
+        <Button variant="ghost" onClick={onDone} disabled={isPending}>
           Cancel
         </Button>
         <Button
@@ -321,10 +372,16 @@ function HandoffForm({
             arrange({ id: shipmentId, payload }, { onSuccess: onDone });
           }}
         >
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {mode === "COURIER" ? "Book courier" : "Record drop-off"}
+          {isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Check className="size-4" />
+          )}
+          {mode === "COURIER"
+            ? "Book carrier courier"
+            : "Confirm drop at service point"}
         </Button>
       </DialogFooter>
-    </>
+    </div>
   );
 }

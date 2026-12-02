@@ -12,11 +12,12 @@ import { getApiErrorMessage } from "@/lib/api-error";
 const TOTP_STATUS_KEY = ["totp-status"];
 
 /** Enrollment state and remaining backup codes for the signed-in admin. */
-export const useTotpStatus = () => {
+export const useTotpStatus = (enabled = true) => {
   return useQuery({
     queryKey: TOTP_STATUS_KEY,
     queryFn: getTotpStatus,
     retry: false,
+    enabled,
   });
 };
 

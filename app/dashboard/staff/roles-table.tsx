@@ -7,33 +7,24 @@ import {
   useUpdateRole,
   useDeleteRole,
 } from "@/hooks/staff/use-staff";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Loader2,
   Plus,
-  Edit,
   Trash2,
-  MoreHorizontal,
+  Lock,
+  Check,
+  AlertTriangle,
+  Pencil,
+  Shield,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { PermissionSelector } from "@/components/ui/permission-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Role } from "@/types/staff";
 import { SUPER_ADMIN_ROLE_NAME } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -50,185 +41,416 @@ export default function RolesTable() {
   const { mutate: updateRole, isPending: isUpdating } = useUpdateRole();
   const { mutate: deleteRole } = useDeleteRole();
 
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState<Role | null>(null);
-  const [roleData, setRoleData] = useState({
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  const [draftOverride, setDraftOverride] = useState<{
+    roleId: string;
+    name: string;
+    description: string;
+    permissions: string[];
+  } | null>(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createDraft, setCreateDraft] = useState({
     name: "",
+    description: "",
     permissions: [] as string[],
   });
   const [deleteConfirm, setDeleteConfirm] = useState<Role | null>(null);
 
+  const selectedRole =
+    roles?.find((r) => r.id === selectedRoleId) ?? roles?.[0] ?? null;
+
+  const editDraft =
+    selectedRole && draftOverride?.roleId === selectedRole.id
+      ? draftOverride
+      : {
+          roleId: selectedRole?.id ?? "",
+          name: selectedRole?.name ?? "",
+          description: selectedRole?.description ?? "",
+          permissions: selectedRole?.permissions ?? [],
+        };
+
+  const updateDraft = (
+    updater: (prev: {
+      roleId: string;
+      name: string;
+      description: string;
+      permissions: string[];
+    }) => {
+      roleId: string;
+      name: string;
+      description: string;
+      permissions: string[];
+    },
+  ) => {
+    if (!selectedRole) return;
+    setDraftOverride((prev) => {
+      const base =
+        prev && prev.roleId === selectedRole.id
+          ? prev
+          : {
+              roleId: selectedRole.id,
+              name: selectedRole.name,
+              description: selectedRole.description ?? "",
+              permissions: selectedRole.permissions,
+            };
+      return updater(base);
+    });
+  };
+
+  const handleSelectRole = (role: Role) => {
+    setSelectedRoleId(role.id);
+    setDraftOverride(null);
+  };
+
   const handleOpenCreate = () => {
-    setEditingRole(null);
-    setRoleData({ name: "", permissions: [] });
-    setDialogOpen(true);
+    setCreateDraft({ name: "", description: "", permissions: [] });
+    setCreateOpen(true);
   };
 
-  const handleOpenEdit = (role: Role) => {
-    setEditingRole(role);
-    setRoleData({ name: role.name, permissions: role.permissions });
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = () => {
-    if (!roleData.name) return;
-
-    if (editingRole) {
-      updateRole(
-        {
-          id: editingRole.id,
-          payload: { name: roleData.name, permissions: roleData.permissions },
-        },
-        {
-          onSuccess: () => {
-            setDialogOpen(false);
-          },
-        },
-      );
-    } else {
-      createRole(roleData, {
+  const handleCreateSubmit = () => {
+    if (!createDraft.name.trim()) return;
+    createRole(
+      {
+        name: createDraft.name.trim(),
+        description: createDraft.description.trim() || undefined,
+        permissions: createDraft.permissions,
+      },
+      {
         onSuccess: () => {
-          setDialogOpen(false);
-          setRoleData({ name: "", permissions: [] });
+          setCreateOpen(false);
+          setCreateDraft({ name: "", description: "", permissions: [] });
         },
-      });
-    }
+      },
+    );
+  };
+
+  const handleSaveSelected = () => {
+    if (!selectedRole || !editDraft.name.trim()) return;
+    updateRole(
+      {
+        id: selectedRole.id,
+        payload: {
+          name: editDraft.name.trim(),
+          description: editDraft.description.trim() || undefined,
+          permissions: editDraft.permissions,
+        },
+      },
+      {
+        onSuccess: () => setDraftOverride(null),
+      },
+    );
   };
 
   const handleDelete = () => {
     if (!deleteConfirm) return;
     deleteRole(deleteConfirm.id, {
-      onSuccess: () => setDeleteConfirm(null),
+      onSuccess: () => {
+        setDeleteConfirm(null);
+        if (selectedRoleId === deleteConfirm.id) {
+          setSelectedRoleId(null);
+        }
+      },
     });
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-semibold">Roles & Permissions</h3>
-        <Button onClick={handleOpenCreate} className="gap-2">
-          <Plus className="h-4 w-4" /> Create Role
+  const isBuiltIn = (role: Role) => role.name === SUPER_ADMIN_ROLE_NAME;
+
+  if (isLoading) {
+    return (
+      <div className="flex h-48 items-center justify-center rounded-2xl border border-admin-line bg-card">
+        <Loader2 className="size-6 animate-spin text-brand-blue" />
+      </div>
+    );
+  }
+
+  if (!roles || roles.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-admin-line bg-card py-14 text-center">
+        <Shield className="size-9 text-admin-muted opacity-30" />
+        <div>
+          <p className="text-sm font-semibold text-admin-ink">No roles found</p>
+          <p className="mt-0.5 text-xs text-admin-muted">
+            Create your first role to control console permissions.
+          </p>
+        </div>
+        <Button onClick={handleOpenCreate}>
+          <Plus className="size-4" />
+          Create role
         </Button>
       </div>
+    );
+  }
 
-      <div className="rounded-md border bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[200px]">Role Name</TableHead>
-              <TableHead>Permissions</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={2} className="h-24 text-center">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : roles?.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={2} className="h-24 text-center">
-                  No roles found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              roles?.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium whitespace-nowrap">
+  const selectedIsBuiltIn = selectedRole ? isBuiltIn(selectedRole) : false;
+
+  return (
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      {/* Left rail: Roles list */}
+      <section
+        aria-label="Roles"
+        className="w-full shrink-0 overflow-hidden rounded-2xl border border-admin-line bg-card lg:w-[290px]"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-admin-line-soft px-[18px] py-3.5">
+          <h2 className="flex items-center gap-2 text-base font-bold text-admin-ink">
+            <Shield className="size-[18px] text-brand-blue" />
+            Roles
+          </h2>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={handleOpenCreate}
+            aria-label="New role"
+            title="New role"
+          >
+            <Plus className="size-4" />
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-1.5 p-3">
+          {roles.map((r) => {
+            const active = selectedRole?.id === r.id;
+            const builtIn = isBuiltIn(r);
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => handleSelectRole(r)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left transition-colors",
+                  active
+                    ? "bg-admin-tint text-brand-blue"
+                    : "bg-transparent text-admin-ink hover:bg-muted/70",
+                )}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <strong className="truncate text-sm font-semibold">
                     {r.name}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1 text-muted-foreground italic">
-                      {r.permissions.length === 0 ? (
-                        <span className="text-xs">No permissions assigned</span>
-                      ) : (
-                        r.permissions.map((p, idx) => (
-                          <span
-                            key={idx}
-                            className="bg-secondary text-secondary-foreground px-2 py-0.5 rounded-md text-[10px] font-mono"
-                          >
-                            {p}
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {r.name !== SUPER_ADMIN_ROLE_NAME && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleOpenEdit(r)}>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit Role
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-red-600 focus:text-red-600"
-                            onClick={() => setDeleteConfirm(r)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete Role
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  </strong>
+                  <span className="text-xs text-admin-muted">
+                    {builtIn
+                      ? "All permissions"
+                      : `${r.permissions.length} permission${r.permissions.length === 1 ? "" : "s"}`}
+                  </span>
+                </span>
+                {builtIn && (
+                  <Badge variant="neutral">
+                    <Lock className="size-3" />
+                    Built-in
+                  </Badge>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {/* Right panel: Selected role editor */}
+      {selectedRole && (
+        <section
+          aria-labelledby="role-editor-heading"
+          className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-admin-line bg-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-admin-line-soft px-[18px] py-3.5">
+            <h2
+              id="role-editor-heading"
+              className="flex items-center gap-2 text-base font-bold text-admin-ink"
+            >
+              {selectedIsBuiltIn ? (
+                <Lock className="size-[18px] text-admin-muted" />
+              ) : (
+                <Pencil className="size-[18px] text-brand-blue" />
+              )}
+              {selectedRole.name}
+            </h2>
+            <span className="text-xs font-medium text-admin-muted">
+              {selectedIsBuiltIn
+                ? "Protected system role"
+                : `${editDraft.permissions.length} permission${editDraft.permissions.length === 1 ? "" : "s"} selected`}
+            </span>
+          </div>
+
+          <div className="space-y-4 p-[18px]">
+            {selectedIsBuiltIn ? (
+              <div className="space-y-4">
+                <div className="mls-note mls-note-info">
+                  <Lock />
+                  <span>
+                    Super Administrator is a built-in role with unrestricted
+                    access to every area of the console. Its name and
+                    permissions cannot be modified or deleted.
+                  </span>
+                </div>
+
+                {selectedRole.permissions.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-[13px] font-semibold text-admin-strong">
+                      Granted permissions
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedRole.permissions.map((perm) => (
+                        <Badge
+                          key={perm}
+                          variant="neutral"
+                          className="font-mono text-[11px] font-semibold"
+                        >
+                          {perm}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-semibold text-admin-strong">
+                      Role name
+                    </Label>
+                    <Input
+                      className="mls-field h-10 rounded-[10px]"
+                      value={editDraft.name}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          name: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. Operations"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-semibold text-admin-strong">
+                      Description
+                    </Label>
+                    <Input
+                      className="mls-field h-10 rounded-[10px]"
+                      value={editDraft.description}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          description: e.target.value,
+                        }))
+                      }
+                      placeholder="What this role is responsible for"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-semibold text-admin-strong">
+                    Permissions
+                  </Label>
+                  <div className="rounded-xl border border-admin-line bg-background p-4">
+                    <PermissionSelector
+                      selectedPermissions={editDraft.permissions}
+                      onChange={(perms) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          permissions: perms,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="mls-note mls-note-warn">
+                  <AlertTriangle />
+                  <span>
+                    Changes apply the next time each staff member with this role
+                    loads a page.
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <Button
+                    variant="destructive-outline"
+                    onClick={() => setDeleteConfirm(selectedRole)}
+                  >
+                    <Trash2 className="size-4" />
+                    Delete role
+                  </Button>
+                  <Button
+                    onClick={handleSaveSelected}
+                    disabled={isUpdating || !editDraft.name.trim()}
+                  >
+                    {isUpdating ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Check className="size-4" />
+                    )}
+                    Save role
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Create Role Dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>
-              {editingRole ? "Edit Role" : "Create Custom Role"}
-            </DialogTitle>
+            <DialogTitle>Create custom role</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Role Name</Label>
-              <Input
-                value={roleData.name}
-                onChange={(e) =>
-                  setRoleData({ ...roleData, name: e.target.value })
-                }
-                placeholder="e.g. Support Agent"
-                disabled={editingRole?.name === SUPER_ADMIN_ROLE_NAME}
-              />
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-semibold text-admin-strong">
+                  Role name
+                </Label>
+                <Input
+                  className="mls-field h-10 rounded-[10px]"
+                  value={createDraft.name}
+                  onChange={(e) =>
+                    setCreateDraft({ ...createDraft, name: e.target.value })
+                  }
+                  placeholder="e.g. Support Agent"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-semibold text-admin-strong">
+                  Description
+                </Label>
+                <Input
+                  className="mls-field h-10 rounded-[10px]"
+                  value={createDraft.description}
+                  onChange={(e) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      description: e.target.value,
+                    })
+                  }
+                  placeholder="Optional short description"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Permissions</Label>
-              <ScrollArea className="h-[400px] rounded-md border p-4">
+            <div className="space-y-1.5">
+              <Label className="text-[13px] font-semibold text-admin-strong">
+                Permissions
+              </Label>
+              <ScrollArea className="h-[380px] rounded-xl border border-admin-line bg-background p-4">
                 <PermissionSelector
-                  selectedPermissions={roleData.permissions}
+                  selectedPermissions={createDraft.permissions}
                   onChange={(perms) =>
-                    setRoleData({ ...roleData, permissions: perms })
+                    setCreateDraft({ ...createDraft, permissions: perms })
                   }
                 />
               </ScrollArea>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button
-              onClick={handleSubmit}
-              disabled={isCreating || isUpdating || !roleData.name}
+              onClick={handleCreateSubmit}
+              disabled={isCreating || !createDraft.name.trim()}
             >
-              {(isCreating || isUpdating) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {editingRole ? "Save Changes" : "Create Role"}
+              {isCreating && <Loader2 className="size-4 animate-spin" />}
+              Create role
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -237,7 +459,7 @@ export default function RolesTable() {
       <ConfirmDialog
         open={!!deleteConfirm}
         onOpenChange={(open) => !open && setDeleteConfirm(null)}
-        title="Delete Role"
+        title="Delete role"
         description={`Are you sure you want to delete the "${deleteConfirm?.name}" role? This cannot be undone and will fail if any staff members are currently assigned to it.`}
         confirmLabel="Delete"
         destructive

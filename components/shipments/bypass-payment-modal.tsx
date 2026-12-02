@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Banknote, Check, Info } from "lucide-react";
 import { useBypassPayment } from "@/hooks/shipments/use-shipments";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +22,8 @@ import {
 
 interface BypassPaymentModalProps {
   shipmentId: string | null;
+  trackingNumber?: string;
+  amountLabel?: string;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -32,6 +35,8 @@ interface BypassPaymentModalProps {
  */
 export function BypassPaymentModal({
   shipmentId,
+  trackingNumber,
+  amountLabel,
   isOpen,
   onClose,
 }: BypassPaymentModalProps) {
@@ -55,22 +60,51 @@ export function BypassPaymentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Record a payment</DialogTitle>
-          <DialogDescription>
-            Marks the invoice paid and creates the label, exactly as a card
-            payment would. The customer gets the payment confirmation.
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[540px]">
+        <DialogHeader className="gap-3">
+          <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-success-bg text-success-fg">
+            <Banknote className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+              Record a payment
+              {trackingNumber ? (
+                <span className="ml-1.5 font-mono text-base font-semibold text-admin-subtle">
+                  · {trackingNumber}
+                </span>
+              ) : null}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Marks the invoice paid and starts fulfilment.
+            </DialogDescription>
+          </div>
         </DialogHeader>
+
+        <div className="mls-note mls-note-info">
+          <Info />
+          <span>
+            {amountLabel
+              ? `Invoice (${amountLabel}) is unpaid. Recording a payment marks it paid and starts fulfilment.`
+              : "Marks the invoice paid and starts fulfilment, exactly as a card payment would. The customer gets the payment confirmation."}
+          </span>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
-          <ManualPaymentFields value={value} onChange={setValue} idPrefix="bypass" />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+          <ManualPaymentFields
+            value={value}
+            onChange={setValue}
+            idPrefix="bypass"
+          />
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending || !isManualPaymentValid(value)}>
-              {isPending ? "Processing..." : "Record payment"}
+            <Button
+              type="submit"
+              disabled={isPending || !isManualPaymentValid(value)}
+            >
+              <Check className="size-4" />
+              {isPending ? "Processing…" : "Record payment"}
             </Button>
           </DialogFooter>
         </form>

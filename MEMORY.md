@@ -4,7 +4,7 @@ purpose: "What is true about mls-admin right now. Rewritten when reality changes
 authority: canonical
 hosts_rules: []
 mirrors_rules: [RULE-DOC-004, RULE-ARCH-001, RULE-ARCH-004, RULE-VERIF-004]
-last_reviewed: "2026-10-14"
+last_reviewed: "2026-12-01"
 ---
 
 # Project Memory — MLS Admin
@@ -19,7 +19,7 @@ last_reviewed: "2026-10-14"
 - **Version:** `1.19.0` ("VAT matrix, VAT review, exchange rates", 2026-11-16: VAT Rules and VAT Review pages, exchange-rate, hidden-services and billing settings, order tax breakdown; needs `mls-server` PRs #45 and #46), on top of 1.12.0 ("Staff payments and commissions", 2026-11-04: payment method on bypass and mark-paid, Retry label, Commissions page), 1.11.0 ("DPD", 2026-10-17), 1.10.0 ("Post-demo fixes", 2026-10-17), 1.9.0 (rich text emails in the MLS design, 2026-10-15), 1.8.x (staff queues, finance screens, settings) and 1.7.1 (Super Admin OTP bound to `challengeId`). `package.json`, the profile-drawer footer and `changelog.md` agree.
 - **Requires:** the `mls-server` release from its PR #16 (`b0ffd11` or later) for every 1.8.0 page; its PR #17 (generic message layout) for the 1.9.0 email composer; its PR #19 for the 1.10.0 `?shipment=` deep link; its PR #20 for the 1.11.0 rate card and `isConfigured`; its PR #24 for the 1.12.0 settlement pipeline, Retry label and Commissions page; ≥ 7.0.0 for sign-in (OTP verify needs `challengeId`).
 - **Branch:** `dev` (tracking `mls/dev`, `origin/dev`); `main` is the release branch. Working tree: clean of application changes; contains the uncommitted AI operating system added 2026-09-18.
-- **Active work:** none (`docs/ai/HANDOFF.md` = `IDLE`).
+- **Active work:** MLS Admin Momentum design system redesign complete (tokens, shell, all 32 screens, plus Bulk Email UI shell ready for backend wiring) — ready for owner review and commit; version bump pending owner confirmation. Active plans tracked in `docs/ai/plans/active/PLAN-remaining-work.md` and `docs/ai/plans/active/PLAN-email-bulk-send.md` (see `docs/ai/HANDOFF.md`).
 - **AI system:** adopted 2026-09-18 (`docs/ai/SYSTEM.md`). Open confirmations are listed there.
 
 ## 2. Fixed decisions
@@ -69,7 +69,8 @@ last_reviewed: "2026-10-14"
 | Staff payments: bypass and invoice mark-paid send method (bank transfer, cash, on account, waived) + reference + notes and run the full paid pipeline; Retry label for paid shipments without a label | Complete (1.12.0) |
 | VAT Rules (versioned 7x4 matrix, invoice wording, transit lanes, history and revert), VAT Review queue with sidebar badge, Settings cards for exchange rates, hidden services, alert recipients and billing | Complete (1.19.0); the old Tax Rules page is removed |
 | Collections (DHL first mile) with hub handoff: courier booking or service point | Complete (1.8.0) |
-| Invoices (list, detail, CSV), Partner Enquiries, Emails (templates + one-off), Activity Log, Business Upgrades | Complete (1.8.0); one-off composer is rich text with live MLS-design preview (1.9.0) |
+| Invoices (list, detail, CSV), Partner Enquiries, Emails (templates + one-off + Bulk Email campaigns with server preview, attachments, live segments, and campaign history), Activity Log, Business Upgrades | Complete (2026-12-02); requires `mls-server` migration `20261202120000_add_email_campaigns` |
+| Momentum Admin Design System (semantic tokens in `app/globals.css`, `<StatusBadge>`, `.mls-field`, `.mls-note-*`, 264px white sidebar, 64px topbar, all 32 screens restyled) | Complete (2026-12-01); zero raw Tailwind palette/hex classes or gradients in UI |
 | Admin profile drawer: details, password change (staff), activity logs, docs viewer, version footer | Complete |
 | **Not built** — developer-mode toggle (server route removed); `GET /users/{identifier}` adoption; bulk user/lead delete wiring | Not planned |
 | **Removed** — password rotation (1.7.0) | Do not reintroduce |
@@ -115,7 +116,7 @@ last_reviewed: "2026-10-14"
 
 ## 8. Deviations (code vs its own conventions — tolerated, migrate when touched)
 
-- Forms without Zod except login (C-01). ≈170 raw Tailwind palette classes (C-02). PascalCase files in `components/admin-profile/` (C-03). `###` changelog headings ≤ 1.6.2 — history, never rewritten (C-04). Policy: [ENGINEERING.md §9](docs/ai/ENGINEERING.md#9-legacy-patterns-and-migration-policy).
+- Forms without Zod except login (C-01). PascalCase files in `components/admin-profile/` (C-03). `###` changelog headings ≤ 1.6.2 — history, never rewritten (C-04). Policy: [ENGINEERING.md §9](docs/ai/ENGINEERING.md#9-legacy-patterns-and-migration-policy). *(C-02 raw Tailwind palette debt resolved 2026-12-01 in the Momentum redesign.)*
 - `proxy.ts` accepts a `token` cookie nothing sets (N-010). A `@deprecated` alias in `types/user.ts` (N-011).
 
 ## 9. Open questions
