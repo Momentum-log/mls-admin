@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   AlertTriangle,
   Check,
+  Globe2,
   Link2,
   Loader2,
   Lock,
@@ -40,9 +41,11 @@ import {
 } from "@/lib/api/carriers/constants";
 import CommissionEditor from "./commission-editor";
 import RateCardEditor from "./rate-card-editor";
+import { RoutingRulesEditor } from "./routing-rules-editor";
 import ThresholdEditor from "./threshold-editor";
 import {
   Carrier,
+  CarrierRoutingRules,
   CreateCarrierPayload,
   UpdateCarrierPayload,
   UpdateCommissionsPayload,
@@ -141,6 +144,7 @@ export default function CarrierDetailSheet({
 
   const [settings, setSettings] =
     useState<Partial<CarrierCommissionSettings>>(defaultSettings);
+  const [routingRules, setRoutingRules] = useState<CarrierRoutingRules>({});
 
   // Load carrier data when opening in edit mode
   useEffect(() => {
@@ -166,9 +170,16 @@ export default function CarrierDetailSheet({
           value: 0,
         },
       });
-      if (serverSettings) {
-        setSettings(serverSettings as Partial<CarrierCommissionSettings>);
-      }
+      setRoutingRules(
+        carrier.routingRules ??
+          carrier.defaultRoutingRules ?? {
+            allowedOrigins: "ALL",
+            excludedOrigins: [],
+            allowedDestinations: "ALL",
+            excludedDestinations: [],
+            excludedCountries: [],
+          },
+      );
     } else {
       setFormData({
         name: "",
@@ -182,8 +193,23 @@ export default function CarrierDetailSheet({
       setIsCustomSlug(false);
       setCommissions(defaultCommissions);
       setSettings(defaultSettings);
+      setRoutingRules({
+        allowedOrigins: "ALL",
+        excludedOrigins: [],
+        allowedDestinations: "ALL",
+        excludedDestinations: [],
+        excludedCountries: [],
+      });
     }
-  }, [carrier, open, serverSettings]);
+  }, [carrier, open]);
+
+  // Hydrate commission thresholds separately so background refetches never
+  // overwrite unsaved edits in profile, commissions, or routing rules.
+  useEffect(() => {
+    if (carrier && serverSettings) {
+      setSettings(serverSettings as Partial<CarrierCommissionSettings>);
+    }
+  }, [carrier, serverSettings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -209,6 +235,7 @@ export default function CarrierDetailSheet({
           body: {
             profile: payload,
             commissions,
+            routingRules,
             ...(canEditThresholds && { thresholds: settings }),
           },
         });
@@ -228,6 +255,7 @@ export default function CarrierDetailSheet({
             id: newCarrier.id,
             body: {
               commissions,
+              routingRules,
               ...(canEditThresholds && { thresholds: settings }),
             },
           });
@@ -294,11 +322,15 @@ export default function CarrierDetailSheet({
             <SheetBody>
               <Tabs defaultValue="details" className="flex-1">
                 <TabsList
-                  className={`grid w-full ${hasRateCard ? "grid-cols-3" : "grid-cols-2"}`}
+                  className={`grid w-full ${hasRateCard ? "grid-cols-4" : "grid-cols-3"}`}
                 >
                   <TabsTrigger value="details">
                     <Link2 className="size-3.5" />
                     Integration
+                  </TabsTrigger>
+                  <TabsTrigger value="routing">
+                    <Globe2 className="size-3.5" />
+                    Exceptions
                   </TabsTrigger>
                   <TabsTrigger value="commissions">
                     <Percent className="size-3.5" />
@@ -516,6 +548,15 @@ export default function CarrierDetailSheet({
                       />
                     </div>
                   )}
+                </TabsContent>
+
+                <TabsContent value="routing" className="pb-6">
+                  <RoutingRulesEditor
+                    carrierName={formData.name || carrier?.name || "Carrier"}
+                    value={routingRules}
+                    defaults={carrier?.defaultRoutingRules}
+                    onChange={setRoutingRules}
+                  />
                 </TabsContent>
 
                 <TabsContent value="commissions" className="pb-6">

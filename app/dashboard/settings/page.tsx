@@ -42,6 +42,7 @@ import {
   HideRulesSection,
   VatAlertsSection,
 } from "@/components/vat/settings-sections";
+import { CompanySettingsSection } from "@/components/settings/company-settings-section";
 import { cn } from "@/lib/utils";
 import {
   Banknote,
@@ -570,14 +571,25 @@ export default function SettingsPage() {
           )}
 
           {activeGroup === "customers" && (
-            <Section
-              icon={Landmark}
-              title="Billing requirements"
-              description="Billing address and tax ID checks before a shipment can be booked."
-              readPermission="staff:read"
-            >
-              <BillingSection />
-            </Section>
+            <>
+              <Section
+                icon={Landmark}
+                title="Company & invoice seller details"
+                description="Full Momentum Logistics legal name, office address, and NIP printed on every customer invoice."
+                readPermission="staff:read"
+              >
+                <CompanySettingsSection />
+              </Section>
+
+              <Section
+                icon={Landmark}
+                title="Billing requirements"
+                description="Billing address and tax ID checks before a shipment can be booked."
+                readPermission="staff:read"
+              >
+                <BillingSection />
+              </Section>
+            </>
           )}
 
           {activeGroup === "vat" && (
