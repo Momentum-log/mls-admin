@@ -43,12 +43,14 @@ import {
   VatAlertsSection,
 } from "@/components/vat/settings-sections";
 import { CompanySettingsSection } from "@/components/settings/company-settings-section";
+import { PaymentGatewaysSection } from "@/components/settings/payment-gateways-section";
 import { cn } from "@/lib/utils";
 import {
   Banknote,
   BellRing,
   Check,
   Clock,
+  CreditCard,
   EyeOff,
   Landmark,
   Loader2,
@@ -501,6 +503,15 @@ export default function SettingsPage() {
 
           {activeGroup === "money" && (
             <>
+              <Section
+                icon={CreditCard}
+                title="Payment gateways"
+                description="Control which online payment providers are offered at checkout and whether automatic failover is active."
+                readPermission="staff:read"
+              >
+                <PaymentGatewaysSection />
+              </Section>
+
               <Section
                 icon={ShieldAlert}
                 title="Commission safety net"

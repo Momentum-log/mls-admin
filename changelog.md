@@ -5,6 +5,15 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-02 - Payment gateway settings and force-delete dialog reset
+
+**Requires:** `mls-server` payment gateway settings endpoints (`GET/PUT /api/admin/settings/payment-gateways`) and `DELETE /api/admin/shipments/:id?force=true` query parsing fix.
+
+- **Added**: **Payment gateways** settings card (`components/settings/payment-gateways-section.tsx`) under Settings → Money to toggle Stripe, PayU Poland, and automatic failover, showing live env configuration badges (`Configured` / `Keys missing`).
+- **Added**: `PaymentGatewaySettings` types, `getPaymentGatewaySettings` / `updatePaymentGatewaySettings` API helpers, and `usePaymentGatewaySettings` / `useUpdatePaymentGatewaySettings` hooks.
+- **Fixed**: `ConfirmDialog` (`components/ui/confirm-dialog.tsx`) now resets its `Force Mode` toggle back to `false` when closed or confirmed so a previous force-delete selection does not persist to subsequent dialogs.
+- Verification: `bunx tsc --noEmit` and `bun run lint` pass (0 errors).
+
 ## [1.21.1] - 2026-12-01 - Manual label uploader, S3 download, replace and resend
 
 **Requires:** `mls-server` manual label S3/R2 storage and download/resend endpoints (migration `20261201030000_add_shipment_label_storage_key`).

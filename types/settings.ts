@@ -154,3 +154,16 @@ export interface MomentumSettings {
   whatsappNumber: string | null;
   dimensionalWeight: { enabled: boolean; divisor: number };
 }
+
+/** Payment gateway toggles (`GET/PUT /admin/settings/payment-gateways`). */
+export interface PaymentGatewaySettings {
+  stripeEnabled: boolean;
+  payuEnabled: boolean;
+  fallbackEnabled: boolean;
+  stripeConfigured: boolean;
+  payuConfigured: boolean;
+}
+
+export type UpdatePaymentGatewaySettingsInput = Partial<
+  Pick<PaymentGatewaySettings, "stripeEnabled" | "payuEnabled" | "fallbackEnabled">
+>;
