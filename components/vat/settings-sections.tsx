@@ -25,7 +25,7 @@ import type { FxStatus, HiddenServices, HideRateRules } from "@/types/vat";
 import { AlertTriangle, Loader2, Plus, RefreshCw, X } from "lucide-react";
 
 function Loading() {
-  return <Loader2 className="h-5 w-5 animate-spin text-brand-blue" />;
+  return <Loader2 className="size-5 animate-spin text-primary" />;
 }
 
 /** The rate quotes use right now, its source and date, and the controls for it. */
@@ -41,13 +41,24 @@ function FxPanel({ status }: { status: FxStatus }) {
   const { mutate: save, isPending } = useUpdateFxSettings();
   const { mutate: refresh, isPending: isRefreshing } = useRefreshFxRates();
   const [auto, setAuto] = useState(settings.autoEnabled);
-  const [manual, setManual] = useState(settings.manualRate ? String(settings.manualRate.rate) : "");
+  const [manual, setManual] = useState(
+    settings.manualRate ? String(settings.manualRate.rate) : "",
+  );
   const [buffer, setBuffer] = useState(String(settings.bufferPercent));
 
   const bufferValue = Number(buffer);
   const manualValue = Number(manual);
-  const bufferValid = buffer !== "" && Number.isFinite(bufferValue) && bufferValue >= 0 && bufferValue <= 20;
-  const manualValid = auto || (manual !== "" && Number.isFinite(manualValue) && manualValue > 0 && manualValue <= 100);
+  const bufferValid =
+    buffer !== "" &&
+    Number.isFinite(bufferValue) &&
+    bufferValue >= 0 &&
+    bufferValue <= 20;
+  const manualValid =
+    auto ||
+    (manual !== "" &&
+      Number.isFinite(manualValue) &&
+      manualValue > 0 &&
+      manualValue <= 100);
   const latestNbp = history.find((row) => row.pair === "EURPLN");
 
   return (
@@ -66,51 +77,65 @@ function FxPanel({ status }: { status: FxStatus }) {
         });
       }}
     >
-      <dl className="grid grid-cols-2 gap-3 text-sm">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-background p-3.5 text-sm">
         <div>
-          <dt className="text-muted-foreground">EUR/PLN in use</dt>
-          <dd className="font-medium">
-            {effective.eurPln?.toFixed(4) ?? "No rate"}{" "}
-            <Badge variant={effective.source === "MANUAL" ? "secondary" : "outline"}>
+          <dt className="text-xs text-muted-foreground">EUR/PLN in use</dt>
+          <dd className="mt-0.5 flex items-center gap-1.5 font-bold tabular-nums text-admin-ink">
+            <span>{effective.eurPln?.toFixed(4) ?? "No rate"}</span>
+            <Badge variant={effective.source === "MANUAL" ? "warning" : "info"}>
               {effective.source === "MANUAL" ? "Manual" : "NBP"}
             </Badge>
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Rate date</dt>
-          <dd className="font-medium">{effective.effectiveDate ? formatDate(effective.effectiveDate) : "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Latest NBP EUR/PLN</dt>
-          <dd className="font-medium">
-            {latestNbp ? `${latestNbp.mid.toFixed(4)} (${formatDate(latestNbp.effectiveDate)})` : "—"}
+          <dt className="text-xs text-muted-foreground">Rate date</dt>
+          <dd className="mt-0.5 font-semibold text-admin-ink">
+            {effective.effectiveDate ? formatDate(effective.effectiveDate) : "—"}
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Latest NBP USD/PLN</dt>
-          <dd className="font-medium">{effective.usdPln?.toFixed(4) ?? "—"}</dd>
+          <dt className="text-xs text-muted-foreground">Latest NBP EUR/PLN</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums text-admin-ink">
+            {latestNbp
+              ? `${latestNbp.mid.toFixed(4)} (${formatDate(latestNbp.effectiveDate)})`
+              : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Latest NBP USD/PLN</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums text-admin-ink">
+            {effective.usdPln?.toFixed(4) ?? "—"}
+          </dd>
         </div>
       </dl>
 
       {effective.stale && (
-        <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          The newest NBP rate is more than {effective.staleAfterDays} days old. Quotes use the last good
-          rate until NBP answers again.
-        </p>
+        <div className="mls-note mls-note-warn" role="status">
+          <AlertTriangle aria-hidden="true" />
+          <span>
+            The newest NBP rate is more than {effective.staleAfterDays} days old.
+            Quotes use the last good rate until NBP answers again.
+          </span>
+        </div>
       )}
 
-      <div className="flex items-center justify-between rounded-md border p-3">
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
         <div>
-          <Label htmlFor="fx-auto">Use NBP rates automatically</Label>
-          <p className="text-xs text-muted-foreground">Turn off to quote with the manual rate below.</p>
+          <Label htmlFor="fx-auto" className="font-semibold text-admin-ink">
+            Use NBP rates automatically
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Turn off to quote with the manual rate below.
+          </p>
         </div>
         <Switch id="fx-auto" checked={auto} onCheckedChange={setAuto} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="fx-manual">Manual EUR/PLN rate</Label>
+          <Label htmlFor="fx-manual" className="text-[13px] font-semibold text-admin-strong">
+            Manual EUR/PLN rate
+          </Label>
           <Input
             id="fx-manual"
             type="number"
@@ -122,11 +147,15 @@ function FxPanel({ status }: { status: FxStatus }) {
             onChange={(e) => setManual(e.target.value)}
           />
           {settings.manualRate && (
-            <p className="text-xs text-muted-foreground">Set {formatDateTime(settings.manualRate.setAt)}</p>
+            <p className="text-xs text-muted-foreground">
+              Set {formatDateTime(settings.manualRate.setAt)}
+            </p>
           )}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="fx-buffer">EUR buffer (%)</Label>
+          <Label htmlFor="fx-buffer" className="text-[13px] font-semibold text-admin-strong">
+            EUR buffer (%)
+          </Label>
           <Input
             id="fx-buffer"
             type="number"
@@ -136,23 +165,30 @@ function FxPanel({ status }: { status: FxStatus }) {
             value={buffer}
             onChange={(e) => setBuffer(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">Added to EUR prices only. PLN is never buffered.</p>
+          <p className="text-xs text-muted-foreground">
+            Added to EUR prices only. PLN is never buffered.
+          </p>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <Can do="staff:write" fallback="disable">
           <Button type="submit" disabled={!bufferValid || !manualValid || isPending}>
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending && <Loader2 className="size-4 animate-spin" />}
             Save rate settings
           </Button>
         </Can>
         <Can do="staff:write" fallback="disable">
-          <Button type="button" variant="outline" disabled={isRefreshing} onClick={() => refresh()}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isRefreshing}
+            onClick={() => refresh()}
+          >
             {isRefreshing ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="size-4" />
             )}
             Refresh from NBP
           </Button>
@@ -161,8 +197,10 @@ function FxPanel({ status }: { status: FxStatus }) {
 
       {history.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-brand-blue">Recent NBP rates</summary>
-          <ul className="mt-2 space-y-0.5 font-mono text-xs">
+          <summary className="cursor-pointer font-semibold text-primary">
+            Recent NBP rates
+          </summary>
+          <ul className="mt-2 space-y-0.5 font-mono text-xs text-admin-strong">
             {history.map((row) => (
               <li key={`${row.pair}-${row.effectiveDate}-${row.source}`}>
                 {formatDate(row.effectiveDate)} · {row.pair} · {row.mid.toFixed(4)}
@@ -197,7 +235,10 @@ function HiddenServicesEditor({ initial }: { initial: HiddenServices }) {
     setHidden((h) =>
       Object.fromEntries(
         Object.entries(h)
-          .map(([key, codes]) => [key, key === slug ? codes.filter((c) => c !== code) : codes] as const)
+          .map(
+            ([key, codes]) =>
+              [key, key === slug ? codes.filter((c) => c !== code) : codes] as const,
+          )
           .filter(([, codes]) => codes.length > 0),
       ),
     );
@@ -205,23 +246,25 @@ function HiddenServicesEditor({ initial }: { initial: HiddenServices }) {
   return (
     <div className="space-y-4">
       <ul className="flex flex-wrap gap-2">
-        {entries.length === 0 && <li className="text-sm text-muted-foreground">No services hidden.</li>}
+        {entries.length === 0 && (
+          <li className="text-sm text-muted-foreground">No services hidden.</li>
+        )}
         {entries.map(({ slug, code }) => (
           <li
             key={`${slug}-${code}`}
-            className="inline-flex items-center gap-1 rounded-full border bg-muted/40 py-1 pl-3 pr-1 font-mono text-xs"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted py-1 pr-1 pl-3 font-mono text-xs text-admin-ink"
           >
             {slug} · {code}
             <Can do="staff:write" fallback="disable">
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="h-6 w-6"
+                size="icon-xs"
+                className="size-6 rounded-full"
                 aria-label={`Show ${code} for ${slug} again`}
                 onClick={() => remove(slug, code)}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </Button>
             </Can>
           </li>
@@ -235,17 +278,30 @@ function HiddenServicesEditor({ initial }: { initial: HiddenServices }) {
           if (!canAdd) return;
           const slug = carrier.trim().toLowerCase();
           const code = service.trim().toUpperCase();
-          setHidden((h) => ({ ...h, [slug]: Array.from(new Set([...(h[slug] ?? []), code])) }));
+          setHidden((h) => ({
+            ...h,
+            [slug]: Array.from(new Set([...(h[slug] ?? []), code])),
+          }));
           setCarrier("");
           setService("");
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="hide-carrier">Carrier</Label>
-          <Input id="hide-carrier" className="w-28" placeholder="fedex" value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+          <Label htmlFor="hide-carrier" className="text-xs font-semibold text-admin-strong">
+            Carrier
+          </Label>
+          <Input
+            id="hide-carrier"
+            className="w-28"
+            placeholder="fedex"
+            value={carrier}
+            onChange={(e) => setCarrier(e.target.value)}
+          />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="hide-service">Service code</Label>
+          <Label htmlFor="hide-service" className="text-xs font-semibold text-admin-strong">
+            Service code
+          </Label>
           <Input
             id="hide-service"
             className="w-56 font-mono"
@@ -256,19 +312,19 @@ function HiddenServicesEditor({ initial }: { initial: HiddenServices }) {
         </div>
         <Can do="staff:write" fallback="disable">
           <Button type="submit" variant="outline" disabled={!canAdd}>
-            <Plus className="mr-1 h-4 w-4" />
+            <Plus className="size-4" />
             Hide
           </Button>
         </Can>
       </form>
       <p className="text-xs text-muted-foreground">
-        Use the carrier&apos;s service code, not its display name. Quotes stop showing hidden services
-        straight away; bookings already made are unaffected.
+        Use the carrier&apos;s service code, not its display name. Quotes stop showing
+        hidden services straight away; bookings already made are unaffected.
       </p>
 
       <Can do="staff:write" fallback="disable">
         <Button disabled={!dirty || isPending} onClick={() => save(hidden)}>
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isPending && <Loader2 className="size-4 animate-spin" />}
           Save hidden services
         </Button>
       </Can>
@@ -299,18 +355,24 @@ function VatAlertsForm({ initial }: { initial: string[] }) {
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="vat-alert-emails">Recipients (comma separated)</Label>
+        <Label htmlFor="vat-alert-emails" className="text-[13px] font-semibold text-admin-strong">
+          Recipients (comma separated)
+        </Label>
         <Input
           id="vat-alert-emails"
           value={text}
           placeholder="accountant@example.com"
           onChange={(e) => setText(e.target.value)}
         />
-        {!valid && <p className="text-xs text-destructive">Check the email addresses.</p>}
+        {!valid && (
+          <p className="text-xs font-medium text-danger-fg">
+            Check the email addresses.
+          </p>
+        )}
       </div>
       <Can do="staff:write" fallback="disable">
         <Button type="submit" disabled={!valid || isPending}>
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isPending && <Loader2 className="size-4 animate-spin" />}
           Save recipients
         </Button>
       </Can>
@@ -328,12 +390,14 @@ export function BillingSection() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-md border p-3">
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
         <div>
-          <Label htmlFor="billing-enforced">Require billing details before booking</Label>
+          <Label htmlFor="billing-enforced" className="font-semibold text-admin-ink">
+            Require billing details before booking
+          </Label>
           <p className="text-xs text-muted-foreground">
-            Turn on once the customer app collects billing details. While off, orders go through as
-            private customers.
+            Turn on once the customer app collects billing details. While off,
+            orders go through as private customers.
           </p>
         </div>
         <Can do="staff:write" fallback="disable">
@@ -346,36 +410,47 @@ export function BillingSection() {
         </Can>
       </div>
 
-      <div className="flex items-center justify-between rounded-md border border-dashed p-3 opacity-80">
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-border bg-background p-3.5 opacity-75">
         <div>
-          <Label htmlFor="billing-proof">Proof of address</Label>
+          <Label htmlFor="billing-proof" className="font-semibold text-admin-ink">
+            Proof of address
+          </Label>
           <p className="text-xs text-muted-foreground">
-            Not available yet. The client chose no uploads and no manual approval for now, so this
-            cannot be switched on.
+            Not available yet. The client chose no uploads and no manual approval
+            for now, so this cannot be switched on.
           </p>
         </div>
-        <Switch id="billing-proof" checked={data.settings.addressProofRequired} disabled />
+        <Switch
+          id="billing-proof"
+          checked={data.settings.addressProofRequired}
+          disabled
+        />
       </div>
 
-      <div className="space-y-1 text-sm">
-        <p className="font-medium">Tax ID registries</p>
+      <div className="space-y-2 text-sm">
+        <p className="font-semibold text-admin-ink">Tax ID registries</p>
         {(["BIALA_LISTA", "VIES"] as const).map((name) => {
           const outage = data.registries[name].outage;
           return (
-            <p key={name} className="flex items-center gap-2 text-muted-foreground">
-              {name === "BIALA_LISTA" ? "Biała lista (PL)" : "VIES (EU)"}
+            <div
+              key={name}
+              className="flex items-center justify-between gap-2 rounded-lg border border-admin-line-soft bg-card px-3 py-2 text-admin-strong"
+            >
+              <span>{name === "BIALA_LISTA" ? "Biała lista (PL)" : "VIES (EU)"}</span>
               {outage ? (
-                <Badge variant="destructive">Down since {formatDateTime(outage.since)}</Badge>
+                <Badge variant="danger">
+                  Down since {formatDateTime(outage.since)}
+                </Badge>
               ) : (
-                <Badge variant="outline">Reachable</Badge>
+                <Badge variant="success">Reachable</Badge>
               )}
-            </p>
+            </div>
           );
         })}
         {outages.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Orders from business customers are held until the registry answers or staff resolve them in
-            VAT Review.
+            Orders from business customers are held until the registry answers or
+            staff resolve them in VAT Review.
           </p>
         )}
       </div>
@@ -397,9 +472,12 @@ function HideRulesEditor({ initial }: { initial: HideRateRules }) {
   const [keyword, setKeyword] = useState("");
 
   const parsedDays = days.trim() === "" ? null : Number(days);
-  const daysValid = parsedDays === null || (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 90);
+  const daysValid =
+    parsedDays === null ||
+    (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 90);
   const dirty =
-    parsedDays !== initial.maxTransitDays || JSON.stringify(keywords) !== JSON.stringify(initial.keywords);
+    parsedDays !== initial.maxTransitDays ||
+    JSON.stringify(keywords) !== JSON.stringify(initial.keywords);
 
   const addKeyword = (): void => {
     const next = keyword.trim();
@@ -410,8 +488,10 @@ function HideRulesEditor({ initial }: { initial: HideRateRules }) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <Label htmlFor="hide-days">Hide options slower than (days)</Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="hide-days" className="text-[13px] font-semibold text-admin-strong">
+          Hide options slower than (days)
+        </Label>
         <Input
           id="hide-days"
           type="number"
@@ -423,30 +503,35 @@ function HideRulesEditor({ initial }: { initial: HideRateRules }) {
           onChange={(e) => setDays(e.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Options whose longest estimate is above this are not shown. Leave empty to turn off.
+          Options whose longest estimate is above this are not shown. Leave empty
+          to turn off.
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="hide-keyword">Hide options whose name contains</Label>
+        <Label htmlFor="hide-keyword" className="text-[13px] font-semibold text-admin-strong">
+          Hide options whose name contains
+        </Label>
         <ul className="flex flex-wrap gap-2">
-          {keywords.length === 0 && <li className="text-sm text-muted-foreground">No keywords.</li>}
+          {keywords.length === 0 && (
+            <li className="text-sm text-muted-foreground">No keywords.</li>
+          )}
           {keywords.map((k) => (
             <li
               key={k}
-              className="inline-flex items-center gap-1 rounded-full border bg-muted/40 py-1 pl-3 pr-1 text-xs"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted py-1 pr-1 pl-3 text-xs font-medium text-admin-ink"
             >
               {k}
               <Can do="staff:write" fallback="disable">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="h-6 w-6"
+                  size="icon-xs"
+                  className="size-6 rounded-full"
                   aria-label={`Remove keyword ${k}`}
                   onClick={() => setKeywords((all) => all.filter((x) => x !== k))}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </Button>
               </Can>
             </li>
@@ -468,7 +553,7 @@ function HideRulesEditor({ initial }: { initial: HideRateRules }) {
           />
           <Can do="staff:write" fallback="disable">
             <Button type="submit" variant="outline" disabled={!keyword.trim()}>
-              <Plus className="mr-1 h-4 w-4" />
+              <Plus className="size-4" />
               Add
             </Button>
           </Can>
@@ -480,11 +565,15 @@ function HideRulesEditor({ initial }: { initial: HideRateRules }) {
           disabled={!dirty || !daysValid || isPending}
           onClick={() => save({ maxTransitDays: parsedDays, keywords })}
         >
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isPending && <Loader2 className="size-4 animate-spin" />}
           Save
         </Button>
       </Can>
-      {!daysValid && <p className="text-xs text-destructive">Enter a whole number from 1 to 90.</p>}
+      {!daysValid && (
+        <p className="text-xs font-medium text-danger-fg">
+          Enter a whole number from 1 to 90.
+        </p>
+      )}
     </div>
   );
 }

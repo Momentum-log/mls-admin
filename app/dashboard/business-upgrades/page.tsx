@@ -12,23 +12,21 @@ import {
 } from "@/hooks/admin/use-account-upgrades";
 import { getAccountUpgradeProofFile } from "@/lib/api/admin/account-upgrades";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { AccountUpgradeRequest, AccountUpgradeStatus } from "@/types/account-upgrade";
+import type {
+  AccountUpgradeRequest,
+  AccountUpgradeStatus,
+} from "@/types/account-upgrade";
 import { formatDateTime } from "@/utils/format-date";
 import { Can } from "@/components/auth/can";
 import { Pager } from "@/components/admin/pager";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import CopyButton from "@/components/ui/copy-button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Table,
   TableBody,
@@ -37,13 +35,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Building2, Check, FileSearch, Loader2, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Building2,
+  Check,
+  FileSearch,
+  Loader2,
+  User,
+  X,
+} from "lucide-react";
 
-const STATUS_FILTERS: { value: AccountUpgradeStatus; label: string }[] = [
-  { value: "PENDING", label: "Waiting for review" },
+const STATUS_TABS: { value: AccountUpgradeStatus; label: string }[] = [
+  { value: "PENDING", label: "Pending" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
-  { value: "CANCELLED", label: "Cancelled by customer" },
+  { value: "CANCELLED", label: "Cancelled" },
 ];
 
 function isDowngrade(request: AccountUpgradeRequest | null): boolean {
@@ -51,23 +59,33 @@ function isDowngrade(request: AccountUpgradeRequest | null): boolean {
 }
 
 /**
- * Customers asking to become business accounts. Check the NIP against the
- * public registry (or the attached document), then approve or reject.
+ * Customers asking to become business accounts or return to individual.
+ * Check the NIP against the public registry (or the attached document),
+ * then approve or reject.
  */
 export default function BusinessUpgradesPage() {
   const [status, setStatus] = useState<AccountUpgradeStatus>("PENDING");
   const [page, setPage] = useState(1);
   const limit = 20;
-  const { data, isLoading, isFetching } = useAccountUpgradeRequests({ status, page, limit });
+  const { data, isLoading, isFetching } = useAccountUpgradeRequests({
+    status,
+    page,
+    limit,
+  });
   const requests = data?.data ?? [];
 
-  const [approveTarget, setApproveTarget] = useState<AccountUpgradeRequest | null>(null);
-  const [rejectTarget, setRejectTarget] = useState<AccountUpgradeRequest | null>(null);
+  const [approveTarget, setApproveTarget] =
+    useState<AccountUpgradeRequest | null>(null);
+  const [rejectTarget, setRejectTarget] =
+    useState<AccountUpgradeRequest | null>(null);
   const [openingProof, setOpeningProof] = useState<string | null>(null);
-  const { mutate: approve, isPending: isApproving } = useApproveAccountUpgrade();
+  const { mutate: approve, isPending: isApproving } =
+    useApproveAccountUpgrade();
   const { mutate: reject, isPending: isRejecting } = useRejectAccountUpgrade();
-  const { data: allowDowngrade, isLoading: isLoadingSetting } = useAccountChangeSettings();
-  const { mutate: saveSetting, isPending: isSavingSetting } = useUpdateAccountChangeSettings();
+  const { data: allowDowngrade, isLoading: isLoadingSetting } =
+    useAccountChangeSettings();
+  const { mutate: saveSetting, isPending: isSavingSetting } =
+    useUpdateAccountChangeSettings();
 
   const openProof = async (id: string) => {
     setOpeningProof(id);
@@ -84,175 +102,240 @@ export default function BusinessUpgradesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Account Changes</h2>
-          <p className="text-muted-foreground">
-            Customers asking to become a business account, or to go back to an individual one.
+          <span className="text-[13px] font-medium text-muted-foreground">
+            Operations
+          </span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-[-0.02em] text-admin-ink">
+            <ArrowLeftRight className="size-6 text-primary" />
+            Account changes
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Business upgrades and returns to individual. The account type
+            decides which customs form the customer files.
           </p>
         </div>
-        <Select
-          value={status}
-          onValueChange={(value) => {
-            setStatus(value as AccountUpgradeStatus);
-            setPage(1);
-          }}
+
+        <div
+          className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1"
+          role="tablist"
+          aria-label="Filter by status"
         >
-          <SelectTrigger className="w-56">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_FILTERS.map((f) => (
-              <SelectItem key={f.value} value={f.value}>
-                {f.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4 shadow-sm">
-        <div>
-          <p className="text-sm font-medium">Allow business accounts to return to individual</p>
-          <p className="text-xs text-muted-foreground">
-            Off by default. When off, business customers do not see the option. Individual
-            customers can always ask for a business account.
-          </p>
+          {STATUS_TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={status === t.value}
+              onClick={() => {
+                setStatus(t.value);
+                setPage(1);
+              }}
+              className={cn(
+                "inline-flex h-[34px] items-center rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                status === t.value
+                  ? "bg-card text-primary shadow-xs"
+                  : "text-admin-strong hover:text-admin-ink",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <Can do="staff:write" fallback="disable">
-          <Switch
-            checked={allowDowngrade ?? false}
-            disabled={isLoadingSetting || isSavingSetting}
-            onCheckedChange={(checked) => saveSetting(checked)}
-            aria-label="Allow business accounts to return to individual"
-          />
-        </Can>
       </div>
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      {/* Policy toggle card */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+          <div className="space-y-0.5">
+            <p className="text-[15px] font-bold text-admin-ink">
+              Allow business accounts to return to individual
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Off by default. When off, business customers cannot request it.
+              Individual customers can always ask for a business account.
+            </p>
+          </div>
+          <Can do="staff:write" fallback="disable">
+            <Switch
+              checked={allowDowngrade ?? false}
+              disabled={isLoadingSetting || isSavingSetting}
+              onCheckedChange={(checked) => saveSetting(checked)}
+              aria-label="Allow business accounts to return to individual"
+            />
+          </Can>
+        </CardContent>
+      </Card>
+
+      {/* Requests table */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50">
+            <TableRow>
               <TableHead>Customer</TableHead>
               <TableHead>Change</TableHead>
               <TableHead>Company / reason</TableHead>
-              <TableHead>NIP</TableHead>
+              <TableHead>NIP / Tax number</TableHead>
               <TableHead>Requested</TableHead>
-              <TableHead className="text-right w-[260px]">Action</TableHead>
+              <TableHead className="w-[260px] text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
-                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-blue" />
+                <TableCell colSpan={6} className="h-56 text-center">
+                  <Loader2 className="mx-auto size-7 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={6} className="h-56 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <Building2 className="h-10 w-10 opacity-20" />
+                    <Building2 className="size-10 opacity-25" />
                     <p className="font-medium">No requests here.</p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
-              requests.map((request) => (
-                <TableRow key={request.id}>
-                  <TableCell>
-                    {request.user ? (
-                      <Link
-                        href={`/dashboard/users/${request.user.userCode}`}
-                        className="font-medium text-sm hover:underline"
-                      >
-                        {request.user.name}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                    <span className="block text-xs text-muted-foreground">
-                      {request.user?.email}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={isDowngrade(request) ? "outline" : "default"} className="text-xs">
-                      {isDowngrade(request) ? "To individual" : "To business"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-xs text-sm font-medium">
-                    {isDowngrade(request) ? (
-                      <span className="font-normal text-muted-foreground">{request.reason ?? "No reason given"}</span>
-                    ) : (
-                      request.companyName
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {isDowngrade(request) || !request.nip ? (
-                      "—"
-                    ) : (
-                      <span className="inline-flex items-center gap-1 font-mono text-sm">
-                        {request.nip}
-                        <CopyButton text={request.nip} tooltipText="Copy NIP" />
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm whitespace-nowrap">
-                    {formatDateTime(request.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2 flex-wrap">
-                      {request.proofFile && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={openingProof === request.id}
-                          onClick={() => openProof(request.id)}
+              requests.map((request) => {
+                const downgrade = isDowngrade(request);
+                return (
+                  <TableRow key={request.id}>
+                    <TableCell>
+                      {request.user ? (
+                        <Link
+                          href={`/dashboard/users/${request.user.userCode}`}
+                          className="text-sm font-semibold text-primary hover:text-brand-blue-hover hover:underline"
                         >
-                          <FileSearch className="mr-1 h-4 w-4" />
-                          Document
-                        </Button>
-                      )}
-                      {request.status === "PENDING" ? (
-                        <>
-                          <Can do="user:write" fallback="disable">
-                            <Button size="sm" variant="outline" onClick={() => setRejectTarget(request)}>
-                              <X className="mr-1 h-4 w-4" />
-                              Reject
-                            </Button>
-                          </Can>
-                          <Can do="user:write" fallback="disable">
-                            <Button size="sm" onClick={() => setApproveTarget(request)}>
-                              <Check className="mr-1 h-4 w-4" />
-                              Approve
-                            </Button>
-                          </Can>
-                        </>
+                          {request.user.name}
+                        </Link>
                       ) : (
-                        <Badge
-                          variant={request.status === "APPROVED" ? "default" : "outline"}
-                          className="text-xs"
-                          title={request.adminFeedback ?? undefined}
-                        >
-                          {request.status}
-                        </Badge>
+                        "—"
                       )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
+                      <span className="block text-xs text-muted-foreground">
+                        {request.user?.email}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={downgrade ? "neutral" : "info"}
+                        className="gap-1"
+                      >
+                        {downgrade ? (
+                          <User className="size-3" />
+                        ) : (
+                          <Building2 className="size-3" />
+                        )}
+                        {downgrade ? "Back to individual" : "To business"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="max-w-xs whitespace-normal text-sm font-medium text-admin-ink">
+                      {downgrade ? (
+                        <span className="font-normal text-admin-strong">
+                          {request.reason ?? "No reason given"}
+                        </span>
+                      ) : (
+                        request.companyName
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {downgrade || !request.nip ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-admin-ink">
+                          {request.nip}
+                          <CopyButton
+                            text={request.nip}
+                            tooltipText="Copy NIP"
+                          />
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-[13px] text-muted-foreground">
+                      {formatDateTime(request.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {request.proofFile && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={openingProof === request.id}
+                            onClick={() => openProof(request.id)}
+                          >
+                            <FileSearch className="size-3.5" />
+                            Document
+                          </Button>
+                        )}
+                        {request.status === "PENDING" ? (
+                          <>
+                            <Can do="user:write" fallback="disable">
+                              <Button
+                                size="sm"
+                                onClick={() => setApproveTarget(request)}
+                              >
+                                <Check className="size-3.5" />
+                                Approve
+                              </Button>
+                            </Can>
+                            <Can do="user:write" fallback="disable">
+                              <Button
+                                size="sm"
+                                variant="destructive-outline"
+                                onClick={() => setRejectTarget(request)}
+                              >
+                                <X className="size-3.5" />
+                                Reject
+                              </Button>
+                            </Can>
+                          </>
+                        ) : (
+                          <StatusBadge
+                            status={request.status}
+                            kind="flow"
+                            small
+                            title={request.adminFeedback ?? undefined}
+                          />
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
-      </div>
 
-      <Pager page={page} pagination={data?.pagination} onPageChange={setPage} isLoading={isFetching} />
+        <Pager
+          page={page}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          isLoading={isFetching}
+        />
+      </Card>
+
+      {/* Warning note */}
+      <div className="mls-note mls-note-warn">
+        <AlertTriangle />
+        <span>
+          <strong>Approving a return to individual</strong> clears the company
+          name and NIP from future invoices and switches the customer to the
+          individual customs form. Past invoices do not change. Rejecting emails
+          your reason.
+        </span>
+      </div>
 
       <ConfirmDialog
         open={!!approveTarget}
         onOpenChange={(open) => !open && setApproveTarget(null)}
-        title={isDowngrade(approveTarget) ? "Return this account to individual?" : "Approve this business account?"}
+        title={
+          isDowngrade(approveTarget)
+            ? "Return this account to individual?"
+            : "Approve this business account?"
+        }
         description={
           isDowngrade(approveTarget)
             ? `${approveTarget?.user?.name ?? "The customer"} becomes an individual account. Company name and NIP are cleared and the billing profile becomes personal. Past orders keep their tax. The customer is emailed.`
@@ -262,7 +345,9 @@ export default function BusinessUpgradesPage() {
         isLoading={isApproving}
         onConfirm={() => {
           if (!approveTarget) return;
-          approve(approveTarget.id, { onSettled: () => setApproveTarget(null) });
+          approve(approveTarget.id, {
+            onSettled: () => setApproveTarget(null),
+          });
         }}
       />
 
@@ -276,7 +361,8 @@ export default function BusinessUpgradesPage() {
         required
         maxLength={2000}
         destructive
-        confirmLabel="Reject request"
+        visibility="customer-email"
+        confirmLabel="Reject and email"
         isLoading={isRejecting}
         onConfirm={(feedback) => {
           if (!rejectTarget) return;

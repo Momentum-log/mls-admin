@@ -8,6 +8,7 @@ import {
   Eye,
   FileText,
   Loader2,
+  MapPin,
   RefreshCw,
   XCircle,
 } from "lucide-react";
@@ -26,16 +27,11 @@ import {
   AddressRequestTimelineEvent,
 } from "@/types/address-request";
 import { formatDateTime, formatRelativeTime } from "@/utils/format-date";
+import { Pager } from "@/components/admin/pager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Table,
   TableBody,
@@ -46,6 +42,7 @@ import {
 } from "@/components/ui/table";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -60,17 +57,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_LIMIT = 20;
 
 type StatusFilter = "ALL" | AddressRequestStatus;
 type DecisionMode = "approve" | "reject";
 
-const statusStyles: Record<AddressRequestStatus, string> = {
-  PENDING: "bg-amber-50 text-amber-700 border-amber-200",
-  APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  REJECTED: "bg-rose-50 text-rose-700 border-rose-200",
-};
+const STATUS_TABS: { value: StatusFilter; label: string }[] = [
+  { value: "ALL", label: "All" },
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+];
 
 function formatAddress(address?: AddressPayload | null): string {
   if (!address) return "Not available";
@@ -147,17 +146,17 @@ function TimelineItem({ event }: { event: AddressRequestTimelineEvent }) {
     "";
 
   return (
-    <li className="relative pl-6 pb-4 last:pb-0">
-      <span className="absolute left-0 top-2 h-2.5 w-2.5 rounded-full bg-brand-blue" />
-      <div className="rounded-lg border bg-muted/20 p-3">
+    <li className="relative pb-4 pl-6 last:pb-0">
+      <span className="absolute top-2 left-0 size-2.5 rounded-full bg-primary" />
+      <div className="rounded-xl border border-border bg-muted/30 p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold">{action}</p>
+          <p className="text-sm font-bold text-admin-ink">{action}</p>
           <p className="text-xs text-muted-foreground">
             {when ? formatDateTime(when) : "Unknown time"}
           </p>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">By {actorName}</p>
-        {note && <p className="mt-2 text-sm text-foreground">{note}</p>}
+        <p className="mt-0.5 text-xs text-muted-foreground">By {actorName}</p>
+        {note && <p className="mt-2 text-sm text-admin-strong">{note}</p>}
       </div>
     </li>
   );
@@ -174,7 +173,7 @@ export default function AddressRequestsPage() {
   const [decisionNotes, setDecisionNotes] = useState("");
   const [proofLoadingId, setProofLoadingId] = useState<string | null>(null);
 
-  const { data, isLoading, refetch } = useAddressRequests({
+  const { data, isLoading, isFetching, refetch } = useAddressRequests({
     page,
     limit,
     status: status === "ALL" ? undefined : status,
@@ -184,7 +183,10 @@ export default function AddressRequestsPage() {
     data: selectedRequest,
     isLoading: isDetailsLoading,
     refetch: refetchDetails,
-  } = useAddressRequestDetails(selectedRequestId ?? undefined, !!selectedRequestId);
+  } = useAddressRequestDetails(
+    selectedRequestId ?? undefined,
+    !!selectedRequestId,
+  );
 
   const { mutate: approveRequest, isPending: isApproving } =
     useApproveAddressRequest();
@@ -207,7 +209,6 @@ export default function AddressRequestsPage() {
 
   const requestTimeline = buildTimeline(selectedRequest);
   const isDecisionPending = isApproving || isRejecting;
-
   const isSelectedPending = selectedRequest?.status === "PENDING";
 
   const closeDecisionDialog = () => {
@@ -229,7 +230,10 @@ export default function AddressRequestsPage() {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Proof file is unavailable or has already been removed."),
+        getApiErrorMessage(
+          error,
+          "Proof file is unavailable or has already been removed.",
+        ),
       );
     } finally {
       setProofLoadingId(null);
@@ -285,78 +289,93 @@ export default function AddressRequestsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Address Requests</h2>
-          <p className="text-sm text-muted-foreground">
+          <span className="text-[13px] font-medium text-muted-foreground">
+            Operations
+          </span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-[-0.02em] text-admin-ink">
+            <MapPin className="size-6 text-primary" />
+            Address requests
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Review, approve, and reject user address verification submissions.
+            Rejections email your reason.
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={() => {
-            refetch();
-            if (selectedRequestId) {
-              refetchDetails();
-            }
-          }}
-        >
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1"
+            role="tablist"
+            aria-label="Filter by status"
+          >
+            {STATUS_TABS.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={status === t.value}
+                onClick={() => {
+                  setStatus(t.value);
+                  setPage(1);
+                }}
+                className={cn(
+                  "inline-flex h-[34px] items-center rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                  status === t.value
+                    ? "bg-card text-primary shadow-xs"
+                    : "text-admin-strong hover:text-admin-ink",
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            variant="outline"
+            disabled={isFetching}
+            onClick={() => {
+              refetch();
+              if (selectedRequestId) {
+                refetchDetails();
+              }
+            }}
+          >
+            <RefreshCw
+              className={cn("size-4", isFetching && "animate-spin")}
+            />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          readOnly
-          value={`Total Requests: ${pagination.total}`}
-          className="w-[210px] bg-muted/20"
-          aria-label="Total requests"
-        />
-        <Select
-          value={status}
-          onValueChange={(value: StatusFilter) => {
-            setStatus(value);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Filter status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="PENDING">Pending</SelectItem>
-            <SelectItem value="APPROVED">Approved</SelectItem>
-            <SelectItem value="REJECTED">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
+      {/* Table Card */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/40">
+            <TableRow>
               <TableHead>Request</TableHead>
               <TableHead>User</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Submitted</TableHead>
-              <TableHead>Last Update</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>Last update</TableHead>
+              <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-40 text-center">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin text-brand-blue" />
+                <TableCell colSpan={6} className="h-44 text-center">
+                  <Loader2 className="mx-auto size-6 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-40 text-center">
+                <TableCell colSpan={6} className="h-44 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <FileText className="h-8 w-8 opacity-30" />
+                    <FileText className="size-8 opacity-30" />
                     <p>No address requests found.</p>
                   </div>
                 </TableCell>
@@ -365,34 +384,35 @@ export default function AddressRequestsPage() {
               requests.map((request) => (
                 <TableRow
                   key={request.id}
-                  className="cursor-pointer hover:bg-muted/20"
+                  data-state={
+                    selectedRequestId === request.id ? "selected" : undefined
+                  }
+                  className="cursor-pointer"
                   onClick={() => setSelectedRequestId(request.id)}
                 >
                   <TableCell>
-                    <p className="font-medium text-brand-blue">{request.id}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="font-mono text-[13px] font-bold text-primary">
+                      {request.id}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {formatAddress(request.newAddress)}
                     </p>
                   </TableCell>
                   <TableCell>
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
-                        {request.user?.name || "Unknown User"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {request.user?.email || "No email"}
-                      </p>
-                    </div>
+                    <p className="text-sm font-semibold text-admin-ink">
+                      {request.user?.name || "Unknown User"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {request.user?.email || "No email"}
+                    </p>
                   </TableCell>
                   <TableCell>
-                    <Badge className={statusStyles[request.status]}>
-                      {request.status}
-                    </Badge>
+                    <StatusBadge status={request.status} kind="flow" small />
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-[13px] text-muted-foreground">
                     {formatRelativeTime(request.createdAt)}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-[13px] text-muted-foreground">
                     {request.reviewedAt
                       ? formatDateTime(request.reviewedAt)
                       : "Not reviewed"}
@@ -401,13 +421,12 @@ export default function AddressRequestsPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-1"
                       onClick={(event) => {
                         event.stopPropagation();
                         setSelectedRequestId(request.id);
                       }}
                     >
-                      View
+                      Review
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -415,209 +434,212 @@ export default function AddressRequestsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      <div className="mt-2 flex items-center justify-between px-2">
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-muted-foreground">
-            Showing page {pagination.page} of {pagination.totalPages} ({" "}
-            {pagination.total} total)
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Rows per page:</span>
-            <Select
-              value={limit.toString()}
-              onValueChange={(value) => {
-                setLimit(parseInt(value, 10));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-[72px]">
-                <SelectValue placeholder={limit.toString()} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="30">30</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((current) => current + 1)}
-            disabled={page >= pagination.totalPages || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+        <Pager
+          page={page}
+          pagination={pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+          pageSize={limit}
+          onPageSizeChange={(next) => {
+            setLimit(next);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 20, 30, 50]}
+        />
+      </Card>
 
+      {/* Details Sheet */}
       <Sheet
         open={!!selectedRequestId}
         onOpenChange={(open) => !open && setSelectedRequestId(null)}
       >
-        <SheetContent className="sm:max-w-2xl w-full overflow-y-auto">
-          <SheetHeader className="border-b">
-            <SheetTitle>Address Request Details</SheetTitle>
-            <SheetDescription>
-              Review address data, proof file, and decision timeline.
-            </SheetDescription>
+        <SheetContent side="right">
+          <SheetHeader>
+            <div className="space-y-1.5 pr-8">
+              <span className="mls-eyebrow">Address request</span>
+              <SheetTitle className="font-mono text-lg font-bold text-admin-ink">
+                {selectedRequest?.id ?? "Loading…"}
+              </SheetTitle>
+              <SheetDescription>
+                Review address data, proof file, and decision timeline.
+              </SheetDescription>
+            </div>
           </SheetHeader>
 
           {isDetailsLoading || !selectedRequest ? (
-            <div className="flex h-[60vh] items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
+            <div className="flex h-[50vh] items-center justify-center">
+              <Loader2 className="size-6 animate-spin text-primary" />
             </div>
           ) : (
-            <div className="space-y-6 p-5">
-              <section className="rounded-lg border p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">Request Snapshot</h3>
-                  <Badge className={statusStyles[selectedRequest.status]}>
-                    {selectedRequest.status}
-                  </Badge>
-                </div>
-                <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <p className="text-muted-foreground">Request ID</p>
-                    <p className="font-medium break-all">{selectedRequest.id}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Submitted</p>
-                    <p className="font-medium">
-                      {formatDateTime(selectedRequest.createdAt)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">User</p>
-                    <p className="font-medium">
+            <SheetBody>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Request snapshot</CardTitle>
+                  <StatusBadge
+                    status={selectedRequest.status}
+                    kind="flow"
+                    small
+                  />
+                </CardHeader>
+                <CardContent>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                    <dt className="text-muted-foreground">User</dt>
+                    <dd className="font-semibold text-admin-ink">
                       {selectedRequest.user?.name || "Unknown User"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {selectedRequest.user?.email || "No email"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Reviewed At</p>
-                    <p className="font-medium">
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {selectedRequest.user?.email || "No email"}
+                      </span>
+                    </dd>
+                    <dt className="text-muted-foreground">Current</dt>
+                    <dd className="font-medium text-admin-strong">
+                      {formatAddress(selectedRequest.activeAddress)}
+                    </dd>
+                    <dt className="text-muted-foreground">Requested</dt>
+                    <dd className="font-semibold text-admin-ink">
+                      {formatAddress(selectedRequest.newAddress)}
+                    </dd>
+                    <dt className="text-muted-foreground">Submitted</dt>
+                    <dd className="font-medium text-admin-strong">
+                      {formatDateTime(selectedRequest.createdAt)}
+                    </dd>
+                    <dt className="text-muted-foreground">Reviewed</dt>
+                    <dd className="font-medium text-admin-strong">
                       {selectedRequest.reviewedAt
                         ? formatDateTime(selectedRequest.reviewedAt)
                         : "Not reviewed"}
-                    </p>
-                  </div>
-                </div>
-              </section>
+                    </dd>
+                  </dl>
+                </CardContent>
+              </Card>
 
-              <section className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold">Addresses</h3>
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Submitted Address
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <FileText className="size-4 text-primary" />
+                    Proof file
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Open the submitted proof file in a new tab for full review.
                   </p>
-                  <p className="mt-1 text-sm">{formatAddress(selectedRequest.newAddress)}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Current Active Address
-                  </p>
-                  <p className="mt-1 text-sm">
-                    {formatAddress(selectedRequest.activeAddress)}
-                  </p>
-                </div>
-              </section>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleOpenProof(selectedRequest.id)}
+                    disabled={proofLoadingId === selectedRequest.id}
+                  >
+                    {proofLoadingId === selectedRequest.id ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
+                    View proof in new tab
+                  </Button>
+                </CardContent>
+              </Card>
 
-              <section className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold">Proof File</h3>
-                <p className="text-sm text-muted-foreground">
-                  Open the submitted proof file in a new tab for full review.
-                </p>
-                <Button
-                  variant="outline"
-                  className="gap-2"
-                  onClick={() => handleOpenProof(selectedRequest.id)}
-                  disabled={proofLoadingId === selectedRequest.id}
-                >
-                  {proofLoadingId === selectedRequest.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Timeline</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul>
+                    {requestTimeline.map((event, index) => (
+                      <TimelineItem
+                        key={`${event.type || event.action}-${index}`}
+                        event={event}
+                      />
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Decision</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {isSelectedPending ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button onClick={() => setDecisionMode("approve")}>
+                        <CheckCircle2 className="size-4" />
+                        Approve
+                      </Button>
+                      <Button
+                        variant="destructive-outline"
+                        onClick={() => setDecisionMode("reject")}
+                      >
+                        <XCircle className="size-4" />
+                        Reject
+                      </Button>
+                    </div>
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Clock3 className="size-4" />
+                      This request is already processed.
+                    </div>
                   )}
-                  View Proof in New Tab
-                </Button>
-              </section>
-
-              <section className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold">Timeline</h3>
-                <ul>
-                  {requestTimeline.map((event, index) => (
-                    <TimelineItem key={`${event.type || event.action}-${index}`} event={event} />
-                  ))}
-                </ul>
-              </section>
-
-              <section className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold">Decision</h3>
-                {isSelectedPending ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      className="gap-2"
-                      onClick={() => setDecisionMode("approve")}
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      Approve
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="gap-2"
-                      onClick={() => setDecisionMode("reject")}
-                    >
-                      <XCircle className="h-4 w-4" />
-                      Reject
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock3 className="h-4 w-4" />
-                    This request is already processed. Refresh to sync the latest state.
-                  </div>
-                )}
-              </section>
-            </div>
+                </CardContent>
+              </Card>
+            </SheetBody>
           )}
         </SheetContent>
       </Sheet>
 
-      <Dialog open={!!decisionMode} onOpenChange={(open) => !open && closeDecisionDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {decisionMode === "approve"
-                ? "Approve Address Request"
-                : "Reject Address Request"}
-            </DialogTitle>
-            <DialogDescription>
-              {decisionMode === "approve"
-                ? "You can add optional internal notes before approving this request."
-                : "Add rejection notes to explain why this request is being declined."}
-            </DialogDescription>
+      {/* Decision Dialog */}
+      <Dialog
+        open={!!decisionMode}
+        onOpenChange={(open) => !open && closeDecisionDialog()}
+      >
+        <DialogContent className="sm:max-w-[540px]">
+          <DialogHeader className="gap-3">
+            <div
+              className={cn(
+                "inline-flex size-11 items-center justify-center rounded-[14px]",
+                decisionMode === "reject"
+                  ? "bg-danger-tint text-danger-fg"
+                  : "bg-success-bg text-success-fg",
+              )}
+            >
+              {decisionMode === "reject" ? (
+                <XCircle className="size-5" />
+              ) : (
+                <CheckCircle2 className="size-5" />
+              )}
+            </div>
+            <div className="space-y-1">
+              <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+                {decisionMode === "approve"
+                  ? "Approve address request"
+                  : "Reject address request"}
+              </DialogTitle>
+              <DialogDescription>
+                {decisionMode === "approve"
+                  ? "Add optional internal notes before approving this request."
+                  : "Explain why this request is declined. Your reason is emailed to the customer."}
+              </DialogDescription>
+            </div>
           </DialogHeader>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium">
-              Notes {decisionMode === "reject" ? "(required)" : "(optional)"}
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] font-semibold text-admin-strong">
+                Notes{" "}
+                <span
+                  className={
+                    decisionMode === "reject"
+                      ? "text-danger"
+                      : "font-normal text-muted-foreground"
+                  }
+                >
+                  {decisionMode === "reject" ? "(required)" : "(optional)"}
+                </span>
+              </p>
+              {decisionMode === "reject" && (
+                <Badge variant="warning">Emailed to customer</Badge>
+              )}
+            </div>
             <Textarea
               value={decisionNotes}
               onChange={(event) => setDecisionNotes(event.target.value)}
@@ -626,12 +648,22 @@ export default function AddressRequestsPage() {
                   ? "Reason for rejection"
                   : "Optional approval note"
               }
-              rows={5}
+              rows={4}
             />
           </div>
 
+          {decisionMode === "reject" && (
+            <div className="mls-note mls-note-cust">
+              <Eye />
+              <span>
+                <strong>Customer sees:</strong> your rejection reason in their
+                email notification.
+              </span>
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={closeDecisionDialog}>
+            <Button variant="ghost" onClick={closeDecisionDialog}>
               Cancel
             </Button>
             <Button
@@ -642,8 +674,8 @@ export default function AddressRequestsPage() {
                 (decisionMode === "reject" && !decisionNotes.trim())
               }
             >
-              {isDecisionPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {decisionMode === "approve" ? "Approve" : "Reject"}
+              {isDecisionPending && <Loader2 className="size-4 animate-spin" />}
+              {decisionMode === "approve" ? "Approve" : "Reject and email"}
             </Button>
           </DialogFooter>
         </DialogContent>

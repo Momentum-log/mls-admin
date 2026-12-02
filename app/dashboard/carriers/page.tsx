@@ -11,14 +11,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
+  AlertTriangle,
+  ArrowLeftRight,
   Loader2,
-  Plus,
-  Truck,
   MoreHorizontal,
+  Percent,
+  Plus,
   Settings2,
+  Truck,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -29,13 +34,12 @@ import {
 import CarrierDetailSheet from "@/components/carriers/carrier-detail-sheet";
 import { Carrier } from "@/types/carriers";
 import { formatDateTime } from "@/utils/format-date";
-
 import GlobalCommissionSheet from "@/components/carriers/global-commission-sheet";
-import { ClipboardList, ShieldAlert } from "lucide-react";
 import {
   FulfilmentModeDialog,
   effectiveMode,
 } from "@/components/carriers/fulfilment-mode-dialog";
+import { ALWAYS_MANUAL_SLUGS } from "@/lib/api/carriers/constants";
 import { Can } from "@/components/auth/can";
 
 export default function CarriersPage() {
@@ -61,18 +65,27 @@ export default function CarriersPage() {
 
   if (isError) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-bold tracking-tight">Carriers</h2>
+      <div className="space-y-5">
+        <div>
+          <span className="mls-eyebrow">Configuration</span>
+          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] leading-8 font-extrabold tracking-tight text-admin-ink">
+            <Truck className="size-6 text-brand-blue" />
+            Carriers
+          </h1>
         </div>
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-6 text-center text-destructive">
-          <p className="font-medium">Failed to load carriers.</p>
-          <p className="text-sm opacity-80 mt-1">
-            {getApiErrorMessage(error, "Unknown error occurred.")}
-          </p>
+        <div className="mls-note mls-note-danger flex-col items-start gap-3 p-5">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <div>
+              <p className="font-bold">Failed to load carriers.</p>
+              <p className="mt-0.5 font-normal">
+                {getApiErrorMessage(error, "Unknown error occurred.")}
+              </p>
+            </div>
+          </div>
           <Button
-            variant="outline"
-            className="mt-4 border-destructive/20 hover:bg-destructive/20"
+            variant="destructive-outline"
+            size="sm"
             onClick={() => window.location.reload()}
           >
             Retry
@@ -83,85 +96,88 @@ export default function CarriersPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Carriers</h2>
-          <p className="text-muted-foreground">
-            Manage shipping providers and commission rules.
+          <span className="mls-eyebrow">Configuration</span>
+          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] leading-8 font-extrabold tracking-tight text-admin-ink">
+            <Truck className="size-6 text-brand-blue" />
+            Carriers
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Integrations, fulfilment mode and commission per carrier. Customers
+            only ever see “Momentum” service names.
           </p>
         </div>
-        <div className="flex items-center gap-3 flex-wrap justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
           <Can do="carrier:write">
             <Button
               variant="outline"
               onClick={() => setIsFulfilmentOpen(true)}
               disabled={!carriers?.length}
             >
-              <ClipboardList className="mr-2 h-4 w-4 text-brand-blue" />
-              Fulfilment
+              <ArrowLeftRight className="size-4" />
+              Fulfilment mode…
             </Button>
           </Can>
           <Button
             variant="outline"
             onClick={() => setIsGlobalSheetOpen(true)}
-            className="hidden sm:flex"
           >
-            <ShieldAlert className="mr-2 h-4 w-4 text-brand-blue" />
-            Global Safety Net
+            <Percent className="size-4" />
+            Global commission
           </Button>
-          <Button
-            onClick={handleCreate}
-            className="bg-brand-blue hover:bg-brand-blue/90"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Carrier
+          <Button onClick={handleCreate}>
+            <Plus className="size-4" />
+            Add carrier
           </Button>
         </div>
       </div>
 
       {!isLoading && !hasActiveCarriers && (carriers?.length ?? 0) > 0 && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-50 p-4 text-amber-800 flex items-center gap-3">
-          <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-          <p className="text-sm font-medium">
-            <span className="font-bold">System Warning:</span> No active
-            shipping carriers are configured with a valid slug. Users will not
-            be able to get shipping estimates.
-          </p>
+        <div className="mls-note mls-note-warn">
+          <AlertTriangle />
+          <span>
+            <strong>System warning:</strong> No active shipping carriers are
+            configured with a valid slug. Users will not be able to get shipping
+            estimates.
+          </span>
         </div>
       )}
 
       {!isLoading && hasConfigErrors && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/5 p-4 text-destructive flex items-center gap-3">
-          <div className="h-2 w-2 rounded-full bg-destructive animate-pulse shrink-0" />
-          <p className="text-sm font-medium">
-            <span className="font-bold">Configuration Error:</span>{" "}
-            {carriersWithoutSlug?.length} carrier(s) are missing a programmatic
-            slug. Please configure them to enable integrations.
-          </p>
+        <div className="mls-note mls-note-danger">
+          <AlertTriangle />
+          <span>
+            <strong>Configuration error:</strong> {carriersWithoutSlug?.length}{" "}
+            carrier(s) are missing a programmatic slug. Please configure them to
+            enable integrations.
+          </span>
         </div>
       )}
 
-      <div className="rounded-md border bg-white">
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Carrier Name</TableHead>
-              <TableHead>Programmatic Slug</TableHead>
+              <TableHead>Carrier</TableHead>
+              <TableHead>Slug</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Fulfilment</TableHead>
               <TableHead>Base URL</TableHead>
-              <TableHead>API Key (Masked)</TableHead>
+              <TableHead>API key</TableHead>
               <TableHead>Created</TableHead>
-              <TableHead className="w-[80px]"></TableHead>
+              <TableHead className="w-[60px]">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center">
-                  <div className="flex justify-center items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                  <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin text-brand-blue" />
                     Loading carriers...
                   </div>
                 </TableCell>
@@ -170,7 +186,7 @@ export default function CarriersPage() {
               <TableRow>
                 <TableCell colSpan={8} className="h-32 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <Truck className="h-8 w-8 opacity-20" />
+                    <Truck className="size-8 opacity-25" />
                     <p>No carriers configured yet.</p>
                     <Button variant="link" onClick={handleCreate}>
                       Add your first carrier
@@ -179,92 +195,105 @@ export default function CarriersPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              carriers?.map((carrier) => (
-                <TableRow
-                  key={carrier.id}
-                  className="group cursor-pointer hover:bg-muted/50"
-                  onClick={() => handleEdit(carrier)}
-                >
-                  <TableCell className="font-bold text-base">
-                    {carrier.name}
-                  </TableCell>
-                  <TableCell>
-                    {carrier.slug ? (
-                      <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">
-                        {carrier.slug}
-                      </code>
-                    ) : (
-                      <span className="text-destructive text-xs font-medium italic">
-                        Missing Slug
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={carrier.isActive ? "default" : "secondary"}
-                      className={
-                        carrier.isActive
-                          ? "bg-green-100 text-green-700 hover:bg-green-200"
-                          : "bg-gray-100 text-gray-500"
-                      }
-                    >
-                      {carrier.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                    {carrier.isConfigured === false && (
-                      <Badge
-                        variant="secondary"
-                        className="ml-1 bg-amber-100 text-amber-800 hover:bg-amber-100"
-                        title="The server cannot quote this carrier (missing credentials, or an older server build), so it is never offered."
-                      >
-                        Not configured
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={
-                        effectiveMode(carrier) === "MANUAL"
-                          ? "border-amber-300 bg-amber-50 text-amber-800"
-                          : ""
-                      }
-                    >
-                      {effectiveMode(carrier) === "MANUAL" ? "Manual" : "Automatic"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {carrier.baseUrl || "—"}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {carrier.apiKey
-                      ? "••••••••" + carrier.apiKey.slice(-4)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {formatDateTime(carrier.createdAt)}
-                  </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(carrier)}>
-                          <Settings2 className="mr-2 h-4 w-4" />
-                          Configure
-                        </DropdownMenuItem>
-                        {/* We use the Configure sheet for deletion too */}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
+              carriers?.map((carrier) => {
+                const alwaysManual = ALWAYS_MANUAL_SLUGS.includes(carrier.slug);
+                const mode = effectiveMode(carrier);
+                const isSelected =
+                  isSheetOpen && selectedCarrier?.id === carrier.id;
+
+                return (
+                  <TableRow
+                    key={carrier.id}
+                    data-state={isSelected ? "selected" : undefined}
+                    className="cursor-pointer"
+                    onClick={() => handleEdit(carrier)}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEdit(carrier);
+                          }}
+                          className="text-left text-sm font-bold text-brand-blue hover:text-brand-blue-hover hover:underline"
+                        >
+                          {carrier.name}
+                        </button>
+                        {carrier.isConfigured === false && (
+                          <Badge
+                            variant="warning"
+                            title="The server cannot quote this carrier (missing credentials, or an older server build), so it is never offered."
+                          >
+                            <AlertTriangle className="size-3" />
+                            Not configured
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {carrier.slug ? (
+                        <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-admin-strong">
+                          {carrier.slug}
+                        </code>
+                      ) : (
+                        <Badge variant="danger">Missing slug</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        kind="flow"
+                        status={carrier.isActive ? "ACTIVE" : "INACTIVE"}
+                        label={carrier.isActive ? "Active" : "Inactive"}
+                        tone={carrier.isActive ? "success" : "neutral"}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {alwaysManual ? (
+                        <Badge variant="violet">Manual (always)</Badge>
+                      ) : mode === "MANUAL" ? (
+                        <Badge variant="neutral">Manual</Badge>
+                      ) : (
+                        <Badge variant="info">Automatic</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {carrier.baseUrl || "—"}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-admin-strong">
+                      {carrier.apiKey
+                        ? "••••••••" + carrier.apiKey.slice(-4)
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {formatDateTime(carrier.createdAt)}
+                    </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${carrier.name}`}
+                          >
+                            <MoreHorizontal className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEdit(carrier)}>
+                            <Settings2 className="mr-2 size-4" />
+                            Configure
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       <CarrierDetailSheet
         open={isSheetOpen}

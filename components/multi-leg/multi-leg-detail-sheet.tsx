@@ -2,6 +2,7 @@
 
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -9,8 +10,16 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import CopyButton from "@/components/ui/copy-button";
-import { Loader2, ExternalLink, Warehouse, Printer } from "lucide-react";
+import {
+  Loader2,
+  ExternalLink,
+  Warehouse,
+  Printer,
+  User as UserIcon,
+} from "lucide-react";
 import { useMultiLegShipment } from "@/hooks/admin/use-multi-leg";
 import type { ShipmentLeg } from "@/types/multi-leg";
 import { getShipmentStatusMeta } from "@/lib/shipment-status";
@@ -29,92 +38,95 @@ function LegCard({ leg }: { leg: ShipmentLeg }) {
   const isFeeder = leg.sequence === 1;
 
   return (
-    <div className="rounded-lg border p-4 space-y-3">
-      <div className="flex items-center justify-between">
+    <Card>
+      <CardHeader>
         <div className="flex items-center gap-2">
-          <Badge variant={isFeeder ? "secondary" : "default"}>
+          <Badge variant={isFeeder ? "info" : "violet"}>
             Leg {leg.sequence}
           </Badge>
-          <span className="text-sm font-medium">
+          <span className="text-sm font-bold text-admin-ink">
             {isFeeder ? "Customer → Hub" : "Hub → Destination"}
           </span>
         </div>
-        {leg.isManualEntry && (
-          <Badge variant="outline" className="text-xs">
-            Manual entry
-          </Badge>
-        )}
-      </div>
+        {leg.isManualEntry && <Badge variant="neutral">Manual entry</Badge>}
+      </CardHeader>
 
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <p className="text-xs text-muted-foreground">Carrier</p>
-          <p className="font-medium">{leg.carrierCode}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Service</p>
-          <p className="font-medium">{leg.serviceName}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Quoted price</p>
-          <p className="font-medium">
-            {formatCurrency(leg.currency, leg.quotedPrice)}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Created</p>
-          <p className="font-medium">{formatDateTime(leg.createdAt)}</p>
-        </div>
-      </div>
-
-      {leg.trackingNumber ? (
-        <div className="flex items-center justify-between text-sm border-t pt-3">
-          <span className="text-muted-foreground">Carrier tracking</span>
-          <div className="flex items-center gap-1">
-            <span className="font-mono text-xs">{leg.trackingNumber}</span>
-            <CopyButton text={leg.trackingNumber} tooltipText="Copy" />
+      <CardContent className="space-y-3">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <dt className="text-xs text-muted-foreground">Carrier</dt>
+            <dd className="font-semibold text-admin-ink">{leg.carrierCode}</dd>
           </div>
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground italic border-t pt-3">
-          Not yet created.
-        </p>
-      )}
+          <div>
+            <dt className="text-xs text-muted-foreground">Service</dt>
+            <dd className="font-semibold text-admin-ink">{leg.serviceName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Quoted price</dt>
+            <dd className="font-semibold tabular-nums text-admin-ink">
+              {formatCurrency(leg.currency, leg.quotedPrice)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Created</dt>
+            <dd className="font-medium text-admin-strong">
+              {formatDateTime(leg.createdAt)}
+            </dd>
+          </div>
+        </dl>
 
-      {leg.status && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Carrier status</span>
-          {/* Free-text from the carrier — deliberately not the MLS enum. */}
-          <span className="text-xs">{leg.status}</span>
-        </div>
-      )}
-
-      {leg.labelUrl && (
-        <div className="space-y-2 border-t pt-3">
-          {!isFeeder && (
-            <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 p-2">
-              <Printer className="h-3.5 w-3.5 text-amber-700 mt-0.5 shrink-0" />
-              <p className="text-[11px] text-amber-800">
-                Printed at the sorting centre. Never send this to the customer
-                — they already hold leg 1&apos;s label, and a parcel carrying
-                two barcodes fails physically.
-              </p>
+        {leg.trackingNumber ? (
+          <div className="flex items-center justify-between border-t border-admin-line-soft pt-3 text-sm">
+            <span className="text-muted-foreground">Carrier tracking</span>
+            <div className="flex items-center gap-1">
+              <span className="font-mono text-xs font-semibold text-admin-ink">
+                {leg.trackingNumber}
+              </span>
+              <CopyButton text={leg.trackingNumber} tooltipText="Copy" />
             </div>
-          )}
-          <Button variant="outline" size="sm" className="w-full" asChild>
-            <a
-              {...getLabelLinkProps(
-                leg.labelUrl,
-                `${leg.trackingNumber ?? leg.id}-LEG-${leg.sequence}`,
-              )}
-            >
-              <ExternalLink className="mr-2 h-4 w-4" />
-              View Leg {leg.sequence} Label
-            </a>
-          </Button>
-        </div>
-      )}
-    </div>
+          </div>
+        ) : (
+          <p className="border-t border-admin-line-soft pt-3 text-xs italic text-muted-foreground">
+            Not yet created.
+          </p>
+        )}
+
+        {leg.status && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Carrier status</span>
+            <span className="text-xs font-medium text-admin-strong">
+              {leg.status}
+            </span>
+          </div>
+        )}
+
+        {leg.labelUrl && (
+          <div className="space-y-2.5 border-t border-admin-line-soft pt-3">
+            {!isFeeder && (
+              <div className="mls-note mls-note-warn">
+                <Printer />
+                <span>
+                  Printed at the sorting centre. Never send this to the customer
+                  — they already hold leg 1&apos;s label, and a parcel carrying
+                  two barcodes fails physically.
+                </span>
+              </div>
+            )}
+            <Button variant="outline" size="sm" className="w-full" asChild>
+              <a
+                {...getLabelLinkProps(
+                  leg.labelUrl,
+                  `${leg.trackingNumber ?? leg.id}-LEG-${leg.sequence}`,
+                )}
+              >
+                <ExternalLink className="size-3.5" />
+                View Leg {leg.sequence} label
+              </a>
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -132,90 +144,90 @@ export default function MultiLegDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+      <SheetContent side="right">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <Warehouse className="h-5 w-5" />
-            Hub-Routed Shipment
-          </SheetTitle>
-          <SheetDescription>
-            <span className="font-mono">
+          <div className="space-y-1.5 pr-8">
+            <span className="mls-eyebrow">Hub-routed shipment</span>
+            <SheetTitle className="flex items-center gap-2 font-mono text-xl font-bold text-admin-ink">
+              <Warehouse className="size-5 text-primary" />
               {shipment?.customTrackingNumber ?? "…"}
-            </span>
-          </SheetDescription>
+            </SheetTitle>
+            <SheetDescription className="sr-only">
+              Multi-leg details for {shipment?.customTrackingNumber ?? ""}
+            </SheetDescription>
+            {shipment && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <StatusBadge status={shipment.shipmentStatus} small />
+                {shipment.paymentStatus && (
+                  <StatusBadge
+                    status={shipment.paymentStatus}
+                    kind="payment"
+                    variant="soft"
+                    small
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </SheetHeader>
 
         {isLoading || !shipment ? (
-          <div className="flex h-[60vh] items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
+          <div className="flex h-[50vh] items-center justify-center">
+            <Loader2 className="size-6 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="space-y-6 px-4 pb-6">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge
-                variant={getShipmentStatusMeta(shipment.shipmentStatus).variant}
-              >
-                {getShipmentStatusMeta(shipment.shipmentStatus).label}
-              </Badge>
-              {shipment.paymentStatus && (
-                <Badge variant="outline">{shipment.paymentStatus}</Badge>
-              )}
-            </div>
-
+          <SheetBody>
             <p className="text-sm text-muted-foreground">
               {getShipmentStatusMeta(shipment.shipmentStatus).description}
             </p>
 
-            <section className="space-y-2">
-              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                Customer
-              </h4>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Name</span>
-                  <span>{shipment.customer?.name}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Email</span>
-                  <div className="flex items-center gap-1">
-                    <span>{shipment.customer?.email}</span>
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <UserIcon className="size-4 text-primary" />
+                  Customer
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">Name</dt>
+                  <dd className="font-semibold text-admin-ink">
+                    {shipment.customer?.name}
+                  </dd>
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="flex items-center gap-1 font-medium text-admin-strong">
+                    <span className="truncate">{shipment.customer?.email}</span>
                     {shipment.customer?.email && (
                       <CopyButton
                         text={shipment.customer.email}
                         tooltipText="Copy"
                       />
                     )}
-                  </div>
-                </div>
-              </div>
-            </section>
+                  </dd>
+                  {shipment.actualPrice !== undefined && (
+                    <>
+                      <dt className="text-muted-foreground">
+                        Customer paid (both legs)
+                      </dt>
+                      <dd className="font-bold tabular-nums text-admin-ink">
+                        {formatCurrency(
+                          shipment.currency ?? "PLN",
+                          shipment.actualPrice,
+                        )}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </CardContent>
+            </Card>
 
-            <section className="space-y-3">
-              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                Legs
-              </h4>
+            <div className="space-y-3">
               {shipment.legs
                 ?.slice()
                 .sort((a, b) => a.sequence - b.sequence)
                 .map((leg) => <LegCard key={leg.id} leg={leg} />)}
-            </section>
-
-            {shipment.actualPrice !== undefined && (
-              <section className="space-y-1.5 text-sm border-t pt-4">
-                <div className="flex justify-between font-medium">
-                  <span className="text-muted-foreground">
-                    Customer paid (both legs)
-                  </span>
-                  <span>
-                    {formatCurrency(
-                      shipment.currency ?? "PLN",
-                      shipment.actualPrice,
-                    )}
-                  </span>
-                </div>
-              </section>
-            )}
-          </div>
+            </div>
+          </SheetBody>
         )}
       </SheetContent>
     </Sheet>

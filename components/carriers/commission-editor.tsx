@@ -62,42 +62,42 @@ export default function CommissionEditor({
       key: "export",
       title: "Export (PL → World)",
       icon: ArrowRightLeft,
-      color: "text-brand-yellow",
+      color: "text-warning-fg",
       allowedCurrencies: ["EUR"],
     },
     {
       key: "import",
       title: "Import (World → PL)",
       icon: Truck,
-      color: "text-green-600",
+      color: "text-success-fg",
       allowedCurrencies: ["EUR"],
     },
     {
       key: "international",
       title: "International",
       icon: Globe,
-      color: "text-purple-600",
+      color: "text-violet-fg",
       allowedCurrencies: ["EUR"],
     },
   ] as const;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3">
         {stages.map((stage) => {
           const config = commissions[stage.key];
           const isFixed = config.type === "FIXED";
 
           return (
-            <Card key={stage.key} className="border-l-4 border-l-brand-blue/20">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <stage.icon className={`h-4 w-4 ${stage.color}`} />
+            <Card key={stage.key}>
+              <CardHeader className="py-3">
+                <CardTitle className="text-sm font-bold">
+                  <stage.icon className={`size-4 ${stage.color}`} />
                   {stage.title}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <CardContent className="pt-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label className="text-xs text-muted-foreground">
                       Type
@@ -108,12 +108,12 @@ export default function CommissionEditor({
                         handleUpdate(stage.key, "type", val)
                       }
                     >
-                      <SelectTrigger className="h-8">
+                      <SelectTrigger className="h-9">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="PERCENT">Percentage (%)</SelectItem>
-                        <SelectItem value="FIXED">Flat Fee</SelectItem>
+                        <SelectItem value="FIXED">Flat fee</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -126,14 +126,14 @@ export default function CommissionEditor({
                         type="number"
                         min="0"
                         step="any"
-                        className="h-8 pr-8"
+                        className="h-9 pr-8"
                         value={config.value}
                         onChange={(e) =>
                           handleUpdate(stage.key, "value", e.target.value)
                         }
                       />
                       {config.type === "PERCENT" && (
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-bold">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
                           %
                         </span>
                       )}
@@ -151,7 +151,7 @@ export default function CommissionEditor({
                           handleUpdate(stage.key, "currency", val)
                         }
                       >
-                        <SelectTrigger className="h-8">
+                        <SelectTrigger className="h-9">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

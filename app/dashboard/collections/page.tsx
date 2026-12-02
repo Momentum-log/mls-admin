@@ -9,7 +9,6 @@ import {
   useWaiveCollectionFee,
 } from "@/hooks/admin/use-collections";
 import type { CollectionShipment } from "@/types/collection";
-import { getShipmentStatusMeta } from "@/lib/shipment-status";
 import { formatCurrency } from "@/utils/format-currency";
 import { formatRelativeTime } from "@/utils/format-date";
 import { Can } from "@/components/auth/can";
@@ -17,8 +16,10 @@ import { HubHandoffDialog } from "@/components/collections/hub-handoff-dialog";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import CopyButton from "@/components/ui/copy-button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Select,
   SelectContent,
@@ -34,7 +35,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, PackageCheck, PackageOpen, RefreshCw, Send, Truck } from "lucide-react";
+import {
+  Info,
+  Loader2,
+  PackageCheck,
+  PackageOpen,
+  RefreshCw,
+  Send,
+  Truck,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const QUEUE_FILTERS = [
   { value: "OPEN", label: "Still with MLS" },
@@ -48,7 +58,9 @@ const QUEUE_FILTERS = [
 function addressOf(shipment: CollectionShipment): string {
   const a = shipment.customerCollectionAddress;
   if (!a) return "—";
-  return [a.streetLines?.join(" "), a.postalCode, a.city].filter(Boolean).join(", ");
+  return [a.streetLines?.join(" "), a.postalCode, a.city]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /**
@@ -66,32 +78,48 @@ export default function CollectionsPage() {
   );
   const shipments = data ?? [];
 
-  const [collectTarget, setCollectTarget] = useState<CollectionShipment | null>(null);
-  const [handoffTarget, setHandoffTarget] = useState<CollectionShipment | null>(null);
-  const [handedOverTarget, setHandedOverTarget] = useState<CollectionShipment | null>(null);
-  const [waiveTarget, setWaiveTarget] = useState<CollectionShipment | null>(null);
-  const [customerWaiverTarget, setCustomerWaiverTarget] = useState<CollectionShipment | null>(
+  const [collectTarget, setCollectTarget] = useState<CollectionShipment | null>(
     null,
   );
+  const [handoffTarget, setHandoffTarget] = useState<CollectionShipment | null>(
+    null,
+  );
+  const [handedOverTarget, setHandedOverTarget] =
+    useState<CollectionShipment | null>(null);
+  const [waiveTarget, setWaiveTarget] = useState<CollectionShipment | null>(
+    null,
+  );
+  const [customerWaiverTarget, setCustomerWaiverTarget] =
+    useState<CollectionShipment | null>(null);
 
   const { mutate: markCollected, isPending: isCollecting } = useMarkCollected();
-  const { mutate: markHandedOver, isPending: isHandingOver } = useMarkHandedOver();
+  const { mutate: markHandedOver, isPending: isHandingOver } =
+    useMarkHandedOver();
   const { mutate: waiveFee, isPending: isWaiving } = useWaiveCollectionFee();
   const { mutate: setCustomerWaiver, isPending: isSettingWaiver } =
     useSetCustomerCollectionFeeWaiver();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Collections</h2>
-          <p className="text-muted-foreground">
-            DHL export parcels MLS collects and hands to DHL at the hub.
+          <span className="text-[13px] font-medium text-muted-foreground">
+            Operations
+          </span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-[-0.02em] text-admin-ink">
+            <Truck className="size-6 text-primary" />
+            Collections
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Momentum&apos;s DHL eCommerce first-mile: collect from the customer,
+            check in at the hub, hand over to DHL.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex flex-wrap items-center gap-2.5">
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-60">
+            <SelectTrigger className="w-[240px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -102,107 +130,122 @@ export default function CollectionsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCw className={isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw
+              className={cn("size-4", isFetching && "animate-spin")}
+            />
             Refresh
           </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      {/* Collections table */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50">
+            <TableRow>
               <TableHead>Tracking #</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Collect from</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Collection fee</TableHead>
-              <TableHead className="text-right w-[200px]">Next step</TableHead>
+              <TableHead className="w-[200px] text-right">Next step</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
-                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-blue" />
+                <TableCell colSpan={6} className="h-56 text-center">
+                  <Loader2 className="mx-auto size-7 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : shipments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={6} className="h-56 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <PackageOpen className="h-10 w-10 opacity-20" />
+                    <PackageOpen className="size-10 opacity-25" />
                     <p className="font-medium">Nothing to collect.</p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
               shipments.map((shipment) => {
-                const meta = getShipmentStatusMeta(shipment.shipmentStatus);
                 const fee = shipment.collectionFee;
                 const status = shipment.shipmentStatus;
+                const feeVariant =
+                  fee?.status === "PENDING_PAYMENT"
+                    ? "warning"
+                    : fee?.status === "PAID"
+                      ? "success"
+                      : "neutral";
+
                 return (
                   <TableRow key={shipment.id} className="group">
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <span className="font-mono text-sm font-bold">
+                        <span className="font-mono text-[13px] font-bold text-admin-ink">
                           {shipment.customTrackingNumber}
                         </span>
                         <CopyButton
                           text={shipment.customTrackingNumber}
-                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="size-6 opacity-60 transition-opacity group-hover:opacity-100"
                         />
                       </div>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         updated {formatRelativeTime(shipment.updatedAt)}
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className="font-medium text-sm">{shipment.user?.name ?? "—"}</span>
+                      <span className="text-sm font-semibold text-admin-ink">
+                        {shipment.user?.name ?? "—"}
+                      </span>
                       <span className="block text-xs text-muted-foreground">
                         {shipment.user?.phone ?? shipment.user?.email}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-[220px] text-sm whitespace-normal">
+                    <TableCell className="max-w-[240px] whitespace-normal text-sm text-admin-strong">
                       {addressOf(shipment)}
                     </TableCell>
                     <TableCell className="whitespace-normal">
-                      <Badge variant={meta.variant} className="text-xs">
-                        {meta.label}
-                      </Badge>
-                      {status === "PICKUP_SCHEDULED" && shipment.pickupConfirmationCode && (
-                        <span className="block text-xs text-muted-foreground mt-1">
-                          Pickup {shipment.pickupConfirmationCode}
-                        </span>
-                      )}
-                      {status === "AWAITING_DROPOFF" && shipment.dropoffCenterId && (
-                        <span className="block text-xs text-muted-foreground mt-1">
-                          {shipment.dropoffCenterId}
-                        </span>
-                      )}
+                      <StatusBadge status={shipment.shipmentStatus} small />
+                      {status === "PICKUP_SCHEDULED" &&
+                        shipment.pickupConfirmationCode && (
+                          <span className="mt-1 block font-mono text-xs text-muted-foreground">
+                            Pickup {shipment.pickupConfirmationCode}
+                          </span>
+                        )}
+                      {status === "AWAITING_DROPOFF" &&
+                        shipment.dropoffCenterId && (
+                          <span className="mt-1 block font-mono text-xs text-muted-foreground">
+                            {shipment.dropoffCenterId}
+                          </span>
+                        )}
                     </TableCell>
-                    <TableCell className="text-sm whitespace-normal">
+                    <TableCell className="whitespace-normal text-sm">
                       {fee ? (
-                        <>
-                          <span className="font-medium">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold tabular-nums text-admin-ink">
                             {formatCurrency(fee.currency, fee.amount)}
                           </span>
-                          <Badge
-                            variant={fee.status === "PENDING_PAYMENT" ? "secondary" : "outline"}
-                            className="ml-2 text-[10px]"
-                          >
-                            {fee.status === "PENDING_PAYMENT" ? "UNPAID" : fee.status}
+                          <Badge variant={feeVariant}>
+                            {fee.status === "PENDING_PAYMENT"
+                              ? "Unpaid"
+                              : fee.status}
                           </Badge>
-                        </>
+                        </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
-                      <div className="flex flex-wrap gap-x-3 mt-1">
+                      <div className="mt-1 flex flex-wrap gap-x-3">
                         {fee?.status === "PENDING_PAYMENT" && (
                           <Can do="shipment:write" fallback="hide">
                             <button
-                              className="text-xs text-brand-blue hover:underline"
+                              type="button"
+                              className="text-xs font-semibold text-primary hover:text-brand-blue-hover hover:underline"
                               onClick={() => setWaiveTarget(shipment)}
                             >
                               Waive
@@ -212,7 +255,8 @@ export default function CollectionsPage() {
                         {shipment.user && (
                           <Can do="shipment:write" fallback="hide">
                             <button
-                              className="text-xs text-brand-blue hover:underline"
+                              type="button"
+                              className="text-xs font-semibold text-primary hover:text-brand-blue-hover hover:underline"
                               onClick={() => setCustomerWaiverTarget(shipment)}
                             >
                               {shipment.user.collectionFeeWaived
@@ -226,24 +270,36 @@ export default function CollectionsPage() {
                     <TableCell className="text-right">
                       {status === "AWAITING_MLS_COLLECTION" && (
                         <Can do="shipment:write" fallback="disable">
-                          <Button size="sm" onClick={() => setCollectTarget(shipment)}>
-                            <PackageCheck className="mr-1 h-4 w-4" />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setCollectTarget(shipment)}
+                          >
+                            <PackageCheck className="size-3.5" />
                             At the hub
                           </Button>
                         </Can>
                       )}
                       {status === "AT_HUB" && (
                         <Can do="shipment:write" fallback="disable">
-                          <Button size="sm" onClick={() => setHandoffTarget(shipment)}>
-                            <Truck className="mr-1 h-4 w-4" />
+                          <Button
+                            size="sm"
+                            onClick={() => setHandoffTarget(shipment)}
+                          >
+                            <Truck className="size-3.5" />
                             Hand to carrier
                           </Button>
                         </Can>
                       )}
-                      {(status === "PICKUP_SCHEDULED" || status === "AWAITING_DROPOFF") && (
+                      {(status === "PICKUP_SCHEDULED" ||
+                        status === "AWAITING_DROPOFF") && (
                         <Can do="shipment:write" fallback="disable">
-                          <Button size="sm" onClick={() => setHandedOverTarget(shipment)}>
-                            <Send className="mr-1 h-4 w-4" />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setHandedOverTarget(shipment)}
+                          >
+                            <Send className="size-3.5" />
                             Handed over
                           </Button>
                         </Can>
@@ -262,6 +318,17 @@ export default function CollectionsPage() {
             )}
           </TableBody>
         </Table>
+      </Card>
+
+      {/* Flow guide note */}
+      <div className="mls-note mls-note-info">
+        <Info />
+        <span>
+          The flow is: collected → <strong>Is the parcel at the hub?</strong> →{" "}
+          <strong>Hand to carrier</strong> →{" "}
+          <strong>Has the carrier got the parcel?</strong> Each confirmation
+          updates the customer&apos;s tracking.
+        </span>
       </div>
 
       <ConfirmDialog
@@ -273,7 +340,9 @@ export default function CollectionsPage() {
         isLoading={isCollecting}
         onConfirm={() => {
           if (!collectTarget) return;
-          markCollected(collectTarget.id, { onSettled: () => setCollectTarget(null) });
+          markCollected(collectTarget.id, {
+            onSettled: () => setCollectTarget(null),
+          });
         }}
       />
 
@@ -286,7 +355,9 @@ export default function CollectionsPage() {
         isLoading={isHandingOver}
         onConfirm={() => {
           if (!handedOverTarget) return;
-          markHandedOver(handedOverTarget.id, { onSettled: () => setHandedOverTarget(null) });
+          markHandedOver(handedOverTarget.id, {
+            onSettled: () => setHandedOverTarget(null),
+          });
         }}
       />
 
@@ -298,6 +369,7 @@ export default function CollectionsPage() {
         label="Reason"
         maxLength={200}
         confirmLabel="Waive fee"
+        visibility="internal"
         isLoading={isWaiving}
         onConfirm={(reason) => {
           if (!waiveTarget) return;

@@ -1,15 +1,10 @@
 "use client";
 
+import { Banknote, Building2, FileText, Percent } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { BypassPaymentPayload, ManualPaymentMethod } from "@/types/shipment";
 
 export const MANUAL_PAYMENT_METHODS: {
@@ -17,11 +12,37 @@ export const MANUAL_PAYMENT_METHODS: {
   label: string;
   description: string;
 }[] = [
-  { value: "BANK_TRANSFER", label: "Bank transfer", description: "Money arrived in the company account" },
-  { value: "CASH", label: "Cash", description: "Paid at the office" },
-  { value: "ON_ACCOUNT", label: "On account", description: "Business customer, invoiced later" },
-  { value: "WAIVED", label: "Waived", description: "No charge (goodwill, replacement); notes required" },
+  {
+    value: "BANK_TRANSFER",
+    label: "Bank transfer",
+    description: "Money arrived in the company account",
+  },
+  {
+    value: "CASH",
+    label: "Cash",
+    description: "Paid at the office",
+  },
+  {
+    value: "ON_ACCOUNT",
+    label: "On account",
+    description: "Business customer, invoiced later",
+  },
+  {
+    value: "WAIVED",
+    label: "Waived",
+    description: "No charge (goodwill, replacement); notes required",
+  },
 ];
+
+const METHOD_ICONS: Record<
+  ManualPaymentMethod,
+  React.ComponentType<{ className?: string }>
+> = {
+  BANK_TRANSFER: Building2,
+  CASH: Banknote,
+  ON_ACCOUNT: FileText,
+  WAIVED: Percent,
+};
 
 export interface ManualPaymentValue {
   method: ManualPaymentMethod;
@@ -63,50 +84,85 @@ interface ManualPaymentFieldsProps {
  * Method, reference and notes for a payment staff record by hand. Used by
  * the shipment bypass and by "Create & bypass" on the new-shipment page.
  */
-export function ManualPaymentFields({ value, onChange, idPrefix }: ManualPaymentFieldsProps) {
+export function ManualPaymentFields({
+  value,
+  onChange,
+  idPrefix,
+}: ManualPaymentFieldsProps) {
   const notesRequired = value.method === "WAIVED";
+  const selectedMeta = MANUAL_PAYMENT_METHODS.find(
+    (m) => m.value === value.method,
+  );
+
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-method`}>How was it paid?</Label>
-        <Select
-          value={value.method}
-          onValueChange={(method) => onChange({ ...value, method: method as ManualPaymentMethod })}
-        >
-          <SelectTrigger id={`${idPrefix}-method`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MANUAL_PAYMENT_METHODS.map((m) => (
-              <SelectItem key={m.value} value={m.value} description={m.description}>
-                {m.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-reference`}>
-          Reference <span className="text-destructive">*</span>
+      <fieldset className="space-y-2 border-0 p-0">
+        <legend className="text-[13px] font-semibold text-admin-strong">
+          Method
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {MANUAL_PAYMENT_METHODS.map((m) => {
+            const Icon = METHOD_ICONS[m.value];
+            const active = value.method === m.value;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ ...value, method: m.value })}
+                className={cn(
+                  "flex h-11 items-center gap-2 rounded-xl border bg-card px-3 text-left text-sm font-semibold transition-colors",
+                  active
+                    ? "border-2 border-primary bg-admin-tint text-primary"
+                    : "border-border text-admin-strong hover:bg-muted/60",
+                )}
+              >
+                <Icon className="size-4 shrink-0" />
+                <span className="truncate">{m.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {selectedMeta && (
+          <p className="text-xs text-muted-foreground">
+            {selectedMeta.description}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-reference`} className="text-[13px] font-semibold text-admin-strong">
+          Reference <span className="text-danger">*</span>
         </Label>
         <Input
           id={`${idPrefix}-reference`}
           required
           value={value.reference}
           onChange={(e) => onChange({ ...value, reference: e.target.value })}
-          placeholder={value.method === "WAIVED" ? "GOODWILL-2026-11" : "BANK-REF-123"}
+          placeholder={
+            value.method === "WAIVED"
+              ? "GOODWILL-2026-11"
+              : "Transfer or receipt reference"
+          }
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-notes`}>
-          Notes {notesRequired && <span className="text-destructive">*</span>}
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-notes`} className="text-[13px] font-semibold text-admin-strong">
+          Notes{" "}
+          <span className={notesRequired ? "text-danger" : "font-normal text-muted-foreground"}>
+            {notesRequired ? "(required when waived)" : "(optional)"}
+          </span>
         </Label>
         <Textarea
           id={`${idPrefix}-notes`}
           required={notesRequired}
+          rows={3}
           value={value.notes}
           onChange={(e) => onChange({ ...value, notes: e.target.value })}
-          placeholder={notesRequired ? "Why this shipment is free" : "Optional"}
+          placeholder={
+            notesRequired ? "Why is this payment waived?" : "Internal notes"
+          }
         />
       </div>
     </div>

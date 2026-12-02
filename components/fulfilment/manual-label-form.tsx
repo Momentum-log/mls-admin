@@ -4,14 +4,25 @@ import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FileText, FileUp, Loader2, Upload, X } from "lucide-react";
+import {
+  Eye,
+  FileText,
+  FileUp,
+  Link2,
+  Loader2,
+  Send,
+  Upload,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Can } from "@/components/auth/can";
 import { useUploadManualLabel } from "@/hooks/admin/use-fulfilment";
 import { ALWAYS_MANUAL_SLUGS } from "@/lib/api/carriers/constants";
+import { cn } from "@/lib/utils";
 import { formatFileSize, readFileAsBase64 } from "./format";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -236,296 +247,420 @@ export function ManualLabelForm({
 
   return (
     <Can do="shipment:write" fallback="disable">
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="rounded-lg border-2 border-brand-blue/30 p-4 space-y-4"
-        noValidate
-      >
-        <h3 className="text-sm font-bold flex items-center gap-2">
-          <FileUp className="h-4 w-4" />{" "}
-          {isReplacement ? "Replace label and tracking" : "Label and tracking"}
-        </h3>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Card className="border-primary/40">
+          <CardHeader>
+            <CardTitle>
+              <FileUp className="size-4 text-primary" />
+              {isReplacement
+                ? "Replace label and tracking"
+                : "Label and tracking"}
+            </CardTitle>
+          </CardHeader>
 
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">The label</legend>
-          <div className="flex gap-4 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                checked={labelSource === "FILE"}
-                onChange={() => setValue("labelSource", "FILE")}
-              />
-              Upload the PDF
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                checked={labelSource === "LINK"}
-                onChange={() => setValue("labelSource", "LINK")}
-              />
-              Paste a link
-            </label>
-            {ownNetwork && (
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={labelSource === "NONE"}
-                  onChange={() => setValue("labelSource", "NONE")}
-                />
-                No label
-              </label>
-            )}
-          </div>
-          {ownNetwork && (
-            <p className="text-xs text-muted-foreground">
-              {carrierName} has no carrier system. A label is optional; you
-              update the status yourself with Override status on the shipment.
-            </p>
-          )}
-        </fieldset>
-
-        {labelSource === "NONE" ? null : labelSource === "FILE" ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="label-file">Label PDF (one file, max 5 MB)</Label>
-            <input
-              ref={fileInputRef}
-              id="label-file"
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => validateAndPickFile(e.target.files?.[0] ?? null)}
-            />
-            {file ? (
-              <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2.5 text-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="h-4 w-4 shrink-0 text-brand-blue" />
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{file.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatFileSize(file.size)} · PDF
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Remove selected file"
-                  onClick={() => {
-                    setFile(null);
-                    setFileError(null);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            ) : (
+          <CardContent className="space-y-4">
+            {/* Label Source Tabs */}
+            <div className="space-y-2">
               <div
-                role="button"
-                tabIndex={0}
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  validateAndPickFile(e.dataTransfer.files?.[0] ?? null);
-                }}
-                className={`flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors ${
-                  isDragging
-                    ? "border-brand-blue bg-brand-blue/5"
-                    : "border-border hover:border-brand-blue/60"
-                }`}
+                className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1"
+                role="tablist"
+                aria-label="Label source"
               >
-                <Upload className="h-5 w-5 text-muted-foreground" />
-                <p className="text-sm font-medium">
-                  Drop the label PDF here or click to browse
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Stored securely in bucket storage and emailed to the customer
-                  as an attachment.
-                </p>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={labelSource === "FILE"}
+                  onClick={() => setValue("labelSource", "FILE")}
+                  className={cn(
+                    "inline-flex h-[34px] items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                    labelSource === "FILE"
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-admin-strong hover:text-admin-ink",
+                  )}
+                >
+                  <Upload className="size-3.5" />
+                  Upload PDF
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={labelSource === "LINK"}
+                  onClick={() => setValue("labelSource", "LINK")}
+                  className={cn(
+                    "inline-flex h-[34px] items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                    labelSource === "LINK"
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-admin-strong hover:text-admin-ink",
+                  )}
+                >
+                  <Link2 className="size-3.5" />
+                  Paste a link
+                </button>
+                {ownNetwork && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={labelSource === "NONE"}
+                    onClick={() => setValue("labelSource", "NONE")}
+                    className={cn(
+                      "inline-flex h-[34px] items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                      labelSource === "NONE"
+                        ? "bg-card text-primary shadow-xs"
+                        : "text-admin-strong hover:text-admin-ink",
+                    )}
+                  >
+                    No label
+                  </button>
+                )}
               </div>
-            )}
-            {fileError && (
-              <p role="alert" className="text-xs text-destructive">
-                {fileError}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <Label htmlFor="label-link">Label link</Label>
-            <Input
-              id="label-link"
-              type="url"
-              placeholder="https://"
-              {...register("labelLink")}
-            />
-            {errors.labelLink && (
-              <p role="alert" className="text-xs text-destructive">
-                {errors.labelLink.message}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              The customer gets a download button. Use a link that opens without
-              signing in to the carrier.
-            </p>
-          </div>
-        )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="label-tracking">
-            {ownNetwork ? "Tracking number" : "Carrier tracking number"}
-          </Label>
-          <Input
-            id="label-tracking"
-            placeholder={
-              ownNetwork ? customTrackingNumber : "As printed on the label"
-            }
-            {...register("carrierTrackingNumber")}
-          />
-          {errors.carrierTrackingNumber && (
-            <p role="alert" className="text-xs text-destructive">
-              {errors.carrierTrackingNumber.message}
-            </p>
-          )}
-          {ownNetwork && (
-            <p className="text-xs text-muted-foreground">
-              The shipment&apos;s own MLS number. Change it only if you use
-              another reference.
-            </p>
-          )}
-        </div>
-
-        {!ownNetwork && (
-          <div className="space-y-1.5">
-            <Label htmlFor="label-tracking-url">
-              Carrier tracking link (optional)
-            </Label>
-            <Input
-              id="label-tracking-url"
-              type="url"
-              placeholder="https://"
-              {...register("carrierTrackingUrl")}
-            />
-            {errors.carrierTrackingUrl && (
-              <p role="alert" className="text-xs text-destructive">
-                {errors.carrierTrackingUrl.message}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Shown to the customer next to the tracking number. MLS tracking
-              works without it.
-            </p>
-          </div>
-        )}
-
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">
-            How the parcel leaves the customer
-          </legend>
-          <div className="flex gap-4 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                checked={handover === "DROPOFF"}
-                onChange={() => setValue("handover", "DROPOFF")}
-              />
-              Customer drops it off
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                checked={handover === "PICKUP"}
-                onChange={() => setValue("handover", "PICKUP")}
-              />
-              I booked a courier pickup
-            </label>
-          </div>
-        </fieldset>
-
-        {handover === "PICKUP" && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="label-pickup-date">Pickup day</Label>
-              <Input
-                id="label-pickup-date"
-                type="date"
-                {...register("pickupDate")}
-              />
-              {errors.pickupDate && (
-                <p role="alert" className="text-xs text-destructive">
-                  {errors.pickupDate.message}
+              {ownNetwork && (
+                <p className="text-xs text-muted-foreground">
+                  {carrierName} has no carrier system. A label is optional; you
+                  update the status yourself with Override status on the
+                  shipment.
                 </p>
               )}
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="label-confirmation">
-                Pickup confirmation (optional)
-              </Label>
-              <Input
-                id="label-confirmation"
-                {...register("pickupConfirmationCode")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="label-ready">Ready from</Label>
-              <Input
-                id="label-ready"
-                type="time"
-                {...register("pickupReadyTime")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="label-close">Until</Label>
-              <Input
-                id="label-close"
-                type="time"
-                {...register("pickupCloseTime")}
-              />
-            </div>
-          </div>
-        )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="label-service">
-            Service booked (only if different)
-          </Label>
-          <Input
-            id="label-service"
-            placeholder={serviceName}
-            {...register("serviceName")}
-          />
-        </div>
+            {labelSource === "NONE" ? null : labelSource === "FILE" ? (
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="label-file"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
+                  Label PDF (one file, max 5 MB)
+                </Label>
+                <input
+                  ref={fileInputRef}
+                  id="label-file"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) =>
+                    validateAndPickFile(e.target.files?.[0] ?? null)
+                  }
+                />
+                {file ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-admin-tint px-3.5 py-2.5 text-sm">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <FileText className="size-5 shrink-0 text-primary" />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-admin-ink">
+                          {file.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatFileSize(file.size)} · PDF
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove selected file"
+                      onClick={() => {
+                        setFile(null);
+                        setFileError(null);
+                        if (fileInputRef.current)
+                          fileInputRef.current.value = "";
+                      }}
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      validateAndPickFile(e.dataTransfer.files?.[0] ?? null);
+                    }}
+                    className={cn(
+                      "mls-field flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[14px] px-4 py-6 text-center transition-colors",
+                      isDragging ? "bg-admin-tint" : "hover:bg-admin-tint/40",
+                    )}
+                  >
+                    <Upload className="size-5 text-primary" />
+                    <p className="text-sm font-bold text-admin-ink">
+                      Drop the label PDF or browse
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      PDF up to 5 MB · emailed to the customer as an attachment
+                    </p>
+                  </div>
+                )}
+                {fileError && (
+                  <p role="alert" className="text-xs font-medium text-danger">
+                    {fileError}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="label-link"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
+                  Label link
+                </Label>
+                <Input
+                  id="label-link"
+                  type="url"
+                  placeholder="https://"
+                  aria-invalid={!!errors.labelLink}
+                  {...register("labelLink")}
+                />
+                {errors.labelLink && (
+                  <p role="alert" className="text-xs font-medium text-danger">
+                    {errors.labelLink.message}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  The customer gets a download button. Use a link that opens
+                  without signing in to the carrier.
+                </p>
+              </div>
+            )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="label-notes">Internal notes (optional)</Label>
-          <Textarea id="label-notes" rows={2} {...register("notes")} />
-        </div>
+            {/* Tracking fields */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="label-tracking"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
+                  {ownNetwork ? "Tracking number" : "Carrier tracking number"}
+                </Label>
+                <Input
+                  id="label-tracking"
+                  placeholder={
+                    ownNetwork
+                      ? customTrackingNumber
+                      : "As shown by the carrier"
+                  }
+                  aria-invalid={!!errors.carrierTrackingNumber}
+                  {...register("carrierTrackingNumber")}
+                />
+                {errors.carrierTrackingNumber && (
+                  <p role="alert" className="text-xs font-medium text-danger">
+                    {errors.carrierTrackingNumber.message}
+                  </p>
+                )}
+                {ownNetwork && (
+                  <p className="text-xs text-muted-foreground">
+                    The shipment&apos;s own MLS number. Change only if using
+                    another reference.
+                  </p>
+                )}
+              </div>
 
-        <Button type="submit" className="w-full" disabled={isPending}>
-          {isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Upload className="mr-2 h-4 w-4" />
-          )}
-          {isReplacement
-            ? "Replace label and email the customer"
-            : labelSource === "NONE"
-              ? "Mark as booked and email the customer"
-              : "Save label and email the customer"}
-        </Button>
+              {!ownNetwork && (
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="label-tracking-url"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Tracking link{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional)
+                    </span>
+                  </Label>
+                  <Input
+                    id="label-tracking-url"
+                    type="url"
+                    placeholder="https://"
+                    aria-invalid={!!errors.carrierTrackingUrl}
+                    {...register("carrierTrackingUrl")}
+                  />
+                  {errors.carrierTrackingUrl && (
+                    <p role="alert" className="text-xs font-medium text-danger">
+                      {errors.carrierTrackingUrl.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Handover selection */}
+            <fieldset className="space-y-2.5 border-0 p-0">
+              <legend className="text-[13px] font-semibold text-admin-strong">
+                How the parcel leaves the customer
+              </legend>
+              <div className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+                <button
+                  type="button"
+                  aria-pressed={handover === "DROPOFF"}
+                  onClick={() => setValue("handover", "DROPOFF")}
+                  className={cn(
+                    "inline-flex h-[34px] items-center rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                    handover === "DROPOFF"
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-admin-strong hover:text-admin-ink",
+                  )}
+                >
+                  Customer drops it off
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={handover === "PICKUP"}
+                  onClick={() => setValue("handover", "PICKUP")}
+                  className={cn(
+                    "inline-flex h-[34px] items-center rounded-[9px] px-3 text-[13px] font-semibold transition-colors",
+                    handover === "PICKUP"
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-admin-strong hover:text-admin-ink",
+                  )}
+                >
+                  I booked a courier pickup
+                </button>
+              </div>
+            </fieldset>
+
+            {handover === "PICKUP" && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="label-pickup-date"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Pickup day
+                  </Label>
+                  <Input
+                    id="label-pickup-date"
+                    type="date"
+                    aria-invalid={!!errors.pickupDate}
+                    {...register("pickupDate")}
+                  />
+                  {errors.pickupDate && (
+                    <p role="alert" className="text-xs font-medium text-danger">
+                      {errors.pickupDate.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="label-confirmation"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Confirmation #{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional)
+                    </span>
+                  </Label>
+                  <Input
+                    id="label-confirmation"
+                    placeholder="From the carrier"
+                    {...register("pickupConfirmationCode")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="label-ready"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Ready from
+                  </Label>
+                  <Input
+                    id="label-ready"
+                    type="time"
+                    {...register("pickupReadyTime")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="label-close"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Until
+                  </Label>
+                  <Input
+                    id="label-close"
+                    type="time"
+                    {...register("pickupCloseTime")}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="label-service"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
+                  Service booked{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (if different)
+                  </span>
+                </Label>
+                <Input
+                  id="label-service"
+                  placeholder={serviceName}
+                  {...register("serviceName")}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="label-notes"
+                  className="text-[13px] font-semibold text-admin-strong"
+                >
+                  Internal notes{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </Label>
+                <Textarea
+                  id="label-notes"
+                  rows={1}
+                  placeholder="Not shown to the customer"
+                  {...register("notes")}
+                />
+              </div>
+            </div>
+
+            <div className="mls-note mls-note-cust">
+              <Eye />
+              <span>
+                <strong>Saving emails the customer</strong> their{" "}
+                {labelSource === "NONE" ? "booking confirmation" : "label"}
+                {handover === "PICKUP" ? " and pickup details" : ""}, and turns
+                tracking on for{" "}
+                <span className="font-mono font-bold">
+                  {customTrackingNumber}
+                </span>
+                .
+              </span>
+            </div>
+
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Send className="size-4" />
+              )}
+              {isReplacement
+                ? "Replace label and email customer"
+                : labelSource === "NONE"
+                  ? "Mark as booked and email customer"
+                  : "Save and email customer"}
+            </Button>
+          </CardContent>
+        </Card>
       </form>
     </Can>
   );

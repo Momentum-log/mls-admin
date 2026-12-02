@@ -15,6 +15,7 @@ import { Pager } from "@/components/admin/pager";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,13 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -41,11 +36,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AlertTriangle, Check, Clock, Loader2, ReceiptText, RefreshCw, X } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertTriangle,
+  Banknote,
+  Check,
+  Clock,
+  Eye,
+  Loader2,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  X,
+} from "lucide-react";
 
-const STATUS_FILTERS: { value: RefundStatus | "ALL"; label: string }[] = [
-  { value: "PENDING", label: "Waiting for approval" },
-  { value: "APPROVED", label: "Approved, not yet paid out" },
+const STATUS_TABS: { value: RefundStatus | "ALL"; label: string }[] = [
+  { value: "PENDING", label: "Waiting" },
+  { value: "APPROVED", label: "Approved" },
   { value: "COMPLETED", label: "Completed" },
   { value: "REJECTED", label: "Rejected" },
   { value: "ALL", label: "All" },
@@ -54,10 +61,12 @@ const STATUS_FILTERS: { value: RefundStatus | "ALL"; label: string }[] = [
 const GATEWAY_LABEL = { STRIPE: "Stripe", PAYU: "PayU" } as const;
 
 /** What a request is waiting on, in words staff can act on. */
-function describeState(request: RefundRequest): { text: string; tone: "muted" | "warn" | "danger" } | null {
+function describeState(
+  request: RefundRequest,
+): { text: string; tone: "muted" | "warn" | "danger" } | null {
   if (request.status === "PENDING" && request.gatewayStatus === "FAILED") {
     return {
-      text: `The gateway refused the last attempt: ${request.gatewayError ?? "no reason given"}`,
+      text: `Gateway refused last attempt: ${request.gatewayError ?? "no reason given"}`,
       tone: "danger",
     };
   }
@@ -68,7 +77,10 @@ function describeState(request: RefundRequest): { text: string; tone: "muted" | 
     };
   }
   if (request.status === "APPROVED") {
-    return { text: "Manual refund: send the money, then mark it paid out.", tone: "warn" };
+    return {
+      text: "Manual refund: send the money, then mark it paid out.",
+      tone: "warn",
+    };
   }
   if (request.status === "REJECTED" && request.rejectionReason) {
     return { text: request.rejectionReason, tone: "muted" };
@@ -108,69 +120,99 @@ export default function RefundsPage() {
 
   const amountOf = (request: RefundRequest) =>
     request.invoice
-      ? formatCurrency(request.invoice.currency ?? "PLN", request.invoice.totalAmount)
+      ? formatCurrency(
+          request.invoice.currency ?? "PLN",
+          request.invoice.totalAmount,
+        )
       : "—";
 
+  const renderStatusPill = (request: RefundRequest) => {
+    if (request.status === "PENDING" && request.gatewayStatus === "FAILED") {
+      return <StatusBadge kind="flow" status="FAILED" label="Failed" />;
+    }
+    if (request.status === "APPROVED" && !request.paymentGateway) {
+      return <Badge variant="violet">Manual payout</Badge>;
+    }
+    if (request.status === "COMPLETED") {
+      return <StatusBadge kind="flow" status="REFUNDED" label="Refunded" />;
+    }
+    if (request.status === "REJECTED") {
+      return <StatusBadge kind="flow" status="REJECTED" label="Declined" />;
+    }
+    return <StatusBadge kind="flow" status={request.status} />;
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Refunds</h2>
-          <p className="text-muted-foreground">
-            Approve a refund to send the money back through Stripe or PayU.
+          <span className="text-[13px] font-medium text-muted-foreground">
+            Finance
+          </span>
+          <h1 className="mt-0.5 flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-tight text-admin-ink">
+            <RotateCcw className="size-6 text-primary" />
+            Refunds
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Refund through the original gateway, retry a failed one, or pay out by hand and record the transfer.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Select
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Tabs
             value={status}
             onValueChange={(value) => {
               setStatus(value as RefundStatus | "ALL");
               setPage(1);
             }}
           >
-            <SelectTrigger className="w-60">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_FILTERS.map((f) => (
-                <SelectItem key={f.value} value={f.value}>
-                  {f.label}
-                </SelectItem>
+            <TabsList>
+              {STATUS_TABS.map((t) => (
+                <TabsTrigger key={t.value} value={t.value}>
+                  {t.label}
+                </TabsTrigger>
               ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCw className={isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />
+            </TabsList>
+          </Tabs>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw className={isFetching ? "size-3.5 animate-spin" : "size-3.5"} />
             Refresh
           </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50">
+            <TableRow>
               <TableHead>Invoice</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead numeric>Amount</TableHead>
+              <TableHead>Gateway</TableHead>
               <TableHead>Reason</TableHead>
               <TableHead>Requested</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right w-[220px]">Action</TableHead>
+              <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
-                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-blue" />
+                <TableCell colSpan={7} className="h-56 text-center">
+                  <Loader2 className="mx-auto size-7 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
             ) : requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={7} className="h-56 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <ReceiptText className="h-10 w-10 opacity-20" />
-                    <p className="font-medium">No refund requests here.</p>
+                    <ReceiptText className="size-9 opacity-25" />
+                    <p className="text-sm font-semibold text-admin-ink">
+                      No refund requests here.
+                    </p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -179,66 +221,57 @@ export default function RefundsPage() {
                 const state = describeState(request);
                 return (
                   <TableRow key={request.id}>
-                    <TableCell className="font-mono text-sm font-bold">
+                    <TableCell className="font-mono text-[13px] font-bold text-admin-ink">
                       {request.invoice?.invoiceNumber ?? "—"}
                     </TableCell>
-                    <TableCell className="text-sm font-medium whitespace-nowrap">
+                    <TableCell numeric className="font-bold text-admin-ink">
                       {amountOf(request)}
                     </TableCell>
-                    <TableCell className="max-w-[240px] text-sm whitespace-normal">
-                      {request.reason || (
-                        <span className="text-muted-foreground italic">No reason given</span>
-                      )}
+                    <TableCell className="text-admin-strong">
+                      {request.paymentGateway
+                        ? GATEWAY_LABEL[request.paymentGateway]
+                        : "Manual / bank"}
                     </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatDateTime(request.requestedAt)}
-                      {request.requestedByAdmin && (
-                        <span className="block text-xs text-muted-foreground">
-                          by {request.requestedByAdmin.name}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-[280px] whitespace-normal">
-                      <Badge
-                        variant={
-                          request.status === "COMPLETED"
-                            ? "default"
-                            : request.status === "REJECTED"
-                              ? "destructive"
-                              : "secondary"
-                        }
-                        className="text-xs"
-                      >
-                        {request.status}
-                      </Badge>
+                    <TableCell className="max-w-[260px] whitespace-normal text-sm">
+                      <span>
+                        {request.reason || (
+                          <span className="italic text-muted-foreground">
+                            No reason given
+                          </span>
+                        )}
+                      </span>
                       {state && (
                         <span
                           className={
                             state.tone === "danger"
-                              ? "mt-1 flex items-start gap-1 text-xs text-destructive"
+                              ? "mt-1 flex items-start gap-1 text-xs text-danger-fg"
                               : state.tone === "warn"
-                                ? "mt-1 flex items-start gap-1 text-xs text-amber-700"
+                                ? "mt-1 flex items-start gap-1 text-xs text-warning-fg"
                                 : "mt-1 flex items-start gap-1 text-xs text-muted-foreground"
                           }
                         >
                           {state.tone === "danger" ? (
-                            <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                          ) : state.tone === "muted" && request.status === "APPROVED" ? (
-                            <Clock className="h-3 w-3 mt-0.5 shrink-0" />
+                            <AlertTriangle className="mt-0.5 size-3 shrink-0" />
+                          ) : state.tone === "muted" &&
+                            request.status === "APPROVED" ? (
+                            <Clock className="mt-0.5 size-3 shrink-0" />
                           ) : null}
                           {state.text}
                         </span>
                       )}
                     </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      <span>{formatDateTime(request.requestedAt)}</span>
+                      {request.requestedByAdmin && (
+                        <span className="block text-xs">
+                          by {request.requestedByAdmin.name}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>{renderStatusPill(request)}</TableCell>
                     <TableCell className="text-right">
                       {request.status === "PENDING" && (
-                        <div className="flex justify-end gap-2">
-                          <Can do="shipment:write" fallback="disable">
-                            <Button size="sm" variant="outline" onClick={() => setRejectTarget(request)}>
-                              <X className="mr-1 h-4 w-4" />
-                              Reject
-                            </Button>
-                          </Can>
+                        <div className="flex flex-wrap justify-end gap-1.5">
                           <Can do="shipment:write" fallback="disable">
                             <Button
                               size="sm"
@@ -247,8 +280,20 @@ export default function RefundsPage() {
                                 setApproveTarget(request);
                               }}
                             >
-                              <Check className="mr-1 h-4 w-4" />
-                              {request.gatewayStatus === "FAILED" ? "Retry" : "Approve"}
+                              <Check className="size-3.5" />
+                              {request.gatewayStatus === "FAILED"
+                                ? "Retry"
+                                : "Approve"}
+                            </Button>
+                          </Can>
+                          <Can do="shipment:write" fallback="disable">
+                            <Button
+                              size="sm"
+                              variant="destructive-outline"
+                              onClick={() => setRejectTarget(request)}
+                            >
+                              <X className="size-3.5" />
+                              Reject
                             </Button>
                           </Can>
                         </div>
@@ -262,11 +307,13 @@ export default function RefundsPage() {
                               setCompleteTarget(request);
                             }}
                           >
+                            <Check className="size-3.5" />
                             Mark paid out
                           </Button>
                         </Can>
                       )}
-                      {(request.status === "COMPLETED" || request.status === "REJECTED") && (
+                      {(request.status === "COMPLETED" ||
+                        request.status === "REJECTED") && (
                         <span className="text-xs text-muted-foreground">
                           {request.completedAt
                             ? formatDateTime(request.completedAt)
@@ -282,9 +329,14 @@ export default function RefundsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      <Pager page={page} pagination={data?.pagination} onPageChange={setPage} isLoading={isFetching} />
+        <Pager
+          page={page}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          isLoading={isFetching}
+        />
+      </Card>
 
       <ReasonDialog
         open={!!approveTarget}
@@ -296,27 +348,35 @@ export default function RefundsPage() {
             : "The full invoice amount goes back to the customer through the gateway they paid with. If the gateway refuses, the request comes back here with its reason."
         }
         label="Note"
+        visibility="internal"
         confirmLabel={manual ? "Approve, I'll refund by hand" : "Send refund"}
         isLoading={isApproving}
         onConfirm={(notes) => {
           if (!approveTarget) return;
           approve(
-            { id: approveTarget.id, payload: { notes: notes || undefined, manual } },
+            {
+              id: approveTarget.id,
+              payload: { notes: notes || undefined, manual },
+            },
             { onSettled: () => setApproveTarget(null) },
           );
         }}
       >
-        <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-background p-3">
           <div className="space-y-0.5">
-            <Label htmlFor="manual-refund" className="font-medium">
+            <Label htmlFor="manual-refund" className="font-semibold text-admin-ink">
               Refund by hand instead
             </Label>
             <p className="text-xs text-muted-foreground">
-              For a bank transfer, or when the payment can&apos;t be refunded through the
-              gateway.
+              For a bank transfer, or when the payment can&apos;t be refunded
+              through the gateway.
             </p>
           </div>
-          <Switch id="manual-refund" checked={manual} onCheckedChange={setManual} />
+          <Switch
+            id="manual-refund"
+            checked={manual}
+            onCheckedChange={setManual}
+          />
         </div>
       </ReasonDialog>
 
@@ -328,6 +388,8 @@ export default function RefundsPage() {
         label="Reason"
         required
         destructive
+        visibility="customer-email"
+        visibilityNote="Emailed on decline. Explain clearly why the refund was declined."
         confirmLabel="Reject refund"
         isLoading={isRejecting}
         onConfirm={(reason) => {
@@ -339,12 +401,22 @@ export default function RefundsPage() {
         }}
       />
 
-      <Dialog open={!!completeTarget} onOpenChange={(open) => !open && setCompleteTarget(null)}>
+      <Dialog
+        open={!!completeTarget}
+        onOpenChange={(open) => !open && setCompleteTarget(null)}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Mark this refund paid out?</DialogTitle>
+            <div className="mb-1 inline-flex size-11 items-center justify-center rounded-[14px] bg-success-bg text-success-fg">
+              <Banknote className="size-5" />
+            </div>
+            <DialogTitle>
+              Mark paid out by hand
+              {completeTarget ? ` · ${amountOf(completeTarget)}` : ""}
+            </DialogTitle>
             <DialogDescription>
-              Only once the money has left. The invoice and shipment are marked refunded.
+              Only once the money has left. This closes the refund; nothing is
+              sent through the gateway.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -353,28 +425,54 @@ export default function RefundsPage() {
               e.preventDefault();
               if (!completeTarget) return;
               complete(
-                { id: completeTarget.id, externalRefundId: externalRef.trim() || undefined },
+                {
+                  id: completeTarget.id,
+                  externalRefundId: externalRef.trim() || undefined,
+                },
                 { onSuccess: () => setCompleteTarget(null) },
               );
             }}
           >
             <div className="space-y-2">
-              <Label htmlFor="external-ref">
-                Transfer reference <span className="text-muted-foreground font-normal">(optional)</span>
+              <Label
+                htmlFor="external-ref"
+                className="text-[13px] font-semibold text-admin-strong"
+              >
+                Transfer reference{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
               </Label>
               <Input
                 id="external-ref"
                 value={externalRef}
                 onChange={(e) => setExternalRef(e.target.value)}
-                placeholder="e.g. bank transfer reference"
+                placeholder="Bank transfer reference"
               />
             </div>
+
+            <div className="mls-note mls-note-cust">
+              <Eye aria-hidden="true" />
+              <span>
+                The invoice and shipment are marked refunded and the customer is
+                notified.
+              </span>
+            </div>
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCompleteTarget(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCompleteTarget(null)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={isCompleting}>
-                {isCompleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isCompleting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Check className="size-4" />
+                )}
                 Mark paid out
               </Button>
             </DialogFooter>

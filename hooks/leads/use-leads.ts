@@ -4,11 +4,15 @@ import { LeadFilter, UserLeadFilter } from "@/types/leads";
 import { toast } from "react-hot-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 
-export const useLeads = (filters: LeadFilter) => {
+export const useLeads = (
+  filters: LeadFilter,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["leads", filters],
     queryFn: () => getLeads(filters),
     placeholderData: (previousData) => previousData,
+    enabled: options?.enabled ?? true,
   });
 };
 

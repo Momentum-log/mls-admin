@@ -52,6 +52,8 @@ interface NavRoute {
    * the intent instead.
    */
   superAdminOnly?: boolean;
+  /** Visual emphasis for queue count badges. */
+  badgeTone?: "warn" | "soft";
 }
 
 interface NavGroup {
@@ -86,6 +88,7 @@ const navGroups: NavGroup[] = [
         icon: ClipboardList,
         href: "/dashboard/fulfilment",
         permission: "shipment:read",
+        badgeTone: "warn",
       },
       {
         label: "Collections",
@@ -145,6 +148,7 @@ const navGroups: NavGroup[] = [
         icon: ShieldCheck,
         href: "/dashboard/vat-reviews",
         permission: "staff:read",
+        badgeTone: "warn",
       },
       {
         label: "Commissions",
@@ -186,6 +190,7 @@ const navGroups: NavGroup[] = [
         icon: MessageSquare,
         href: "/dashboard/messages",
         permission: "inquiries:read",
+        badgeTone: "warn",
       },
     ],
   },
@@ -244,18 +249,25 @@ const navGroups: NavGroup[] = [
 ];
 
 /**
- * Admin sidebar navigation — light theme with brand-blue active states.
- * Enforces RBAC visibility and locking.
+ * Admin sidebar navigation — 264px light rail with solid brand-blue active
+ * states, warning yellow queue badges, and RBAC locked items.
  */
 export function AdminSidebar() {
   const pathname = usePathname();
   const { hasPermission, isSuperAdmin } = usePermissions();
   // Count badge for the manual fulfilment queue.
-  const { data: fulfilmentQueue } = useFulfilmentQueue(hasPermission("shipment:read"));
+  const { data: fulfilmentQueue } = useFulfilmentQueue(
+    hasPermission("shipment:read"),
+  );
   // Count badge for orders whose VAT needs a person to look at it.
-  const { data: vatReviews } = useVatReviews("OPEN", hasPermission("staff:read"));
+  const { data: vatReviews } = useVatReviews(
+    "OPEN",
+    hasPermission("staff:read"),
+  );
   // Count badge for unread contact-form messages.
-  const { data: newMessages } = useNewContactCount(hasPermission("inquiries:read"));
+  const { data: newMessages } = useNewContactCount(
+    hasPermission("inquiries:read"),
+  );
   const badges: Record<string, number> = {
     "/dashboard/messages": newMessages ?? 0,
     "/dashboard/fulfilment": fulfilmentQueue?.count ?? 0,
@@ -263,79 +275,96 @@ export function AdminSidebar() {
   };
 
   return (
-    <div className="space-y-4 py-4 flex flex-col h-full bg-white border-r border-border overflow-y-auto">
-      <div className="px-3 py-2 flex-1">
-        <Link href="/dashboard" className="flex items-center pl-3 mb-10">
-          <Image
-            src="/images/logo-landscape.svg"
-            alt="Momentum Logistics"
-            width={180}
-            height={40}
-            priority
-          />
-        </Link>
+    <aside className="flex flex-col h-full w-full bg-white border-r border-border overflow-y-auto px-3 py-4 gap-3.5">
+      <Link
+        href="/dashboard"
+        aria-label="Momentum admin home"
+        className="flex items-center gap-2.5 px-2 py-1 shrink-0"
+      >
+        <Image
+          src="/images/logo-landscape.svg"
+          alt="Momentum Logistics Service"
+          width={144}
+          height={30}
+          className="h-[30px] w-auto"
+          priority
+        />
+        <span className="bg-foreground text-white text-[10px] leading-3 font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md">
+          Admin
+        </span>
+      </Link>
 
+      <nav aria-label="Admin" className="flex flex-col gap-3.5 flex-1">
         {navGroups.map((group) => (
-          <div key={group.heading} className="mb-6 last:mb-0">
-            <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+          <div key={group.heading} className="flex flex-col gap-0.5">
+            <span className="px-2.5 pb-1 text-[11px] leading-[14px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               {group.heading}
-            </p>
-            <div className="space-y-1">
-              {group.routes.map((route) => {
-                const isAllowed = route.superAdminOnly
-                  ? isSuperAdmin
-                  : hasPermission(route.permission ?? "");
+            </span>
+            {group.routes.map((route) => {
+              const isAllowed = route.superAdminOnly
+                ? isSuperAdmin
+                : hasPermission(route.permission ?? "");
+              const isActive =
+                isAllowed &&
+                (route.href === "/dashboard"
+                  ? pathname === "/dashboard"
+                  : pathname.startsWith(route.href));
+              const count = badges[route.href] ?? 0;
+              const lockedTooltip = route.superAdminOnly
+                ? "Requires Super Administrator. Ask a Super Administrator for access."
+                : `Requires ${route.permission}. Ask a Super Administrator for access.`;
 
-                return (
-                  <Link
-                    key={route.href}
-                    href={isAllowed ? route.href : "#"}
-                    aria-disabled={!isAllowed}
-                    title={
-                      isAllowed
-                        ? undefined
-                        : route.superAdminOnly
-                          ? "Super Admin only"
-                          : `Requires ${route.permission}`
-                    }
-                    onClick={(e) => {
-                      if (!isAllowed) e.preventDefault();
-                    }}
-                    className={cn(
-                      "text-sm group flex p-3 w-full justify-start font-medium rounded-lg transition",
-                      !isAllowed
-                        ? "opacity-50 grayscale cursor-not-allowed text-muted-foreground hover:bg-transparent"
-                        : (
-                              route.href === "/dashboard"
-                                ? pathname === "/dashboard"
-                                : pathname.startsWith(route.href)
-                            )
-                          ? "bg-brand-blue/10 text-brand-blue"
-                          : "text-muted-foreground hover:text-brand-blue hover:bg-brand-blue/5 cursor-pointer",
-                    )}
-                  >
-                    <div className="flex items-center flex-1">
-                      <route.icon className="h-5 w-5 mr-3" />
-                      {route.label}
-                      {isAllowed && (badges[route.href] ?? 0) > 0 && (
-                        <span
-                          className="ml-auto rounded-full bg-brand-blue px-2 py-0.5 text-[11px] font-bold text-white"
-                          aria-label={`${badges[route.href]} waiting`}
-                        >
-                          {badges[route.href]}
-                        </span>
+              return (
+                <Link
+                  key={route.href}
+                  href={isAllowed ? route.href : "#"}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-disabled={!isAllowed}
+                  title={isAllowed ? route.label : lockedTooltip}
+                  onClick={(e) => {
+                    if (!isAllowed) e.preventDefault();
+                  }}
+                  className={cn(
+                    "flex items-center gap-2.5 h-9 px-2.5 rounded-[10px] text-sm font-semibold transition-colors",
+                    !isAllowed
+                      ? "text-muted-foreground opacity-65 cursor-not-allowed"
+                      : isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-foreground/80 hover:bg-muted/70 hover:text-foreground cursor-pointer",
+                  )}
+                >
+                  <route.icon
+                    className="h-[18px] w-[18px] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="flex-1 truncate">{route.label}</span>
+                  {isAllowed && count > 0 && (
+                    <span
+                      className={cn(
+                        "min-w-[22px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] leading-[14px] font-bold tabular-nums",
+                        isActive
+                          ? "bg-white text-primary"
+                          : route.badgeTone === "warn"
+                            ? "bg-brand-yellow text-foreground"
+                            : "bg-muted text-foreground/80",
                       )}
-                      {!isAllowed && (
-                        <Lock className="ml-auto h-4 w-4 text-muted-foreground/60" />
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                      aria-label={`${count} waiting`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                  {!isAllowed && (
+                    <Lock
+                      className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      aria-label="Locked"
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </div>
         ))}
-      </div>
-    </div>
+      </nav>
+    </aside>
   );
 }

@@ -4,16 +4,19 @@ purpose: "The baton: what is in flight right now and what the next agent must do
 authority: canonical
 hosts_rules: []
 mirrors_rules: [RULE-DOC-005, RULE-GIT-001]
-last_reviewed: "2026-10-14"
+last_reviewed: "2026-12-01"
 ---
 
 # Handoff — MLS Admin
 
-**Status:** `IDLE` — no application work is in flight.
+**Status:** `IDLE` — MLS Admin Momentum design system redesign is complete and verified; ready for owner review and commit.
 
-**Last session:** 2026-10-14 — release 1.8.0 (staff queues, finance screens, settings, carrier save fixes), pushed to `origin/claude/project-thread-u9oh01` as a draft PR into `main`. See `changelog.md` 1.8.0.
+**Last session:** 2026-12-01 — Full MLS Admin Console Redesign across all 6 phases (Phase 0 tokens/primitives & app shell, Phase 1 auth & dashboard, Phase 2 operations, Phase 3 finance, Phase 4 growth, Phase 5 configuration & system including the Bulk Email UI shell). Resolved `N-013 (C-02)` raw Tailwind palette debt. `bunx tsc --noEmit` and `bun run lint` pass with 0 errors/warnings in `app/`, `components/`, and `lib/`. `package.json` and `changelog.md` intentionally left unbumped pending owner SemVer confirmation.
 
-**Next action for any agent:** none pending. 1.7.1 is merged into `main` and into the 1.8.0 branch; the owner merges the 1.8.0 PR. `bun run lint` passes with no problems.
+**Next action for any agent:**
+1. Owner reviews and commits the redesign changes (and confirms SemVer bump for `package.json`, `AdminProfileDrawer.tsx` footer, and `changelog.md`).
+2. Next planned feature work is **Bulk Email / Resend** ([plans/active/PLAN-email-bulk-send.md](plans/active/PLAN-email-bulk-send.md)), starting in `../mls-server`, then wiring the already-built Bulk Email UI shell in `app/dashboard/emails/` and `components/emails/`.
+3. After email work, resume remaining launch blockers in [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
 
 ---
 

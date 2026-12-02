@@ -4,7 +4,9 @@ import { useState } from "react";
 import { usePublishVatMatrix } from "@/hooks/admin/use-vat";
 import { Can } from "@/components/auth/can";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Clock, FileText, GitBranch, Pencil, Plus, Upload, X } from "lucide-react";
 import {
   CLIENT_TYPES,
   CLIENT_TYPE_LABEL,
@@ -35,6 +38,23 @@ import { diffMatrix } from "./matrix-diff";
 
 const NO_TRANSIT = "none";
 
+function vatCodeBadgeVariant(
+  code: VatCode,
+): "info" | "success" | "violet" | "neutral" | "warning" {
+  switch (code) {
+    case "23":
+      return "info";
+    case "0":
+      return "success";
+    case "RC":
+      return "violet";
+    case "NP_REVIEW":
+      return "warning";
+    default:
+      return "neutral";
+  }
+}
+
 function CodeSelect({
   value,
   onChange,
@@ -48,7 +68,7 @@ function CodeSelect({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="h-8 w-full text-xs">
+      <SelectTrigger aria-label={label} size="sm" className="w-full text-xs">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -67,11 +87,13 @@ function MatrixCell({
   route,
   client,
   cell,
+  changed,
   onChange,
 }: {
   route: RouteType;
   client: ClientType;
   cell: VatCell;
+  changed: boolean;
   onChange: (cell: VatCell) => void;
 }) {
   const name = `${ROUTE_LABEL[route]}, ${CLIENT_TYPE_LABEL[client]}`;
@@ -80,15 +102,31 @@ function MatrixCell({
   const showTransit = Boolean(cell.transitCode) || (route === "R5" && client === "PL_B2B");
 
   return (
-    <div className="space-y-1.5 min-w-[150px]">
+    <div
+      className={cn(
+        "min-w-[160px] space-y-2 rounded-xl p-2 transition-colors",
+        changed && "border border-dashed border-brand-yellow bg-warning-bg/35",
+      )}
+    >
+      <div className="flex items-center justify-between gap-1.5">
+        <Badge variant={vatCodeBadgeVariant(cell.code)}>{cell.code}</Badge>
+        {cell.accountantPending && (
+          <span
+            title="Accountant pending"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-warning-fg"
+          >
+            <Clock className="size-3" />
+          </span>
+        )}
+      </div>
       <CodeSelect
         label={`VAT code, ${name}`}
         value={cell.code}
         onChange={(code) => onChange({ ...cell, code: code as VatCode })}
       />
       {showTransit && (
-        <div className="space-y-0.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="space-y-1">
+          <span className="block text-[10px] font-semibold tracking-wide uppercase text-muted-foreground">
             If via Poland
           </span>
           <CodeSelect
@@ -104,7 +142,7 @@ function MatrixCell({
           />
         </div>
       )}
-      <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
         <Checkbox
           checked={Boolean(cell.accountantPending)}
           onChange={(e) => {
@@ -129,73 +167,88 @@ function TransitLanes({
   const valid = /^[A-Z]{2}$/.test(from) && /^[A-Z]{2}$/.test(to);
 
   return (
-    <div className="space-y-3">
-      <div>
-        <h3 className="font-semibold">Lanes that transit Poland</h3>
-        <p className="text-sm text-muted-foreground">
+    <Card className="flex-1 min-w-[300px]">
+      <CardHeader>
+        <CardTitle>
+          <GitBranch className="size-4 text-primary" />
+          Transit lanes
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-xs leading-5 text-muted-foreground">
           Hub routes through the Polish sorting centre count automatically. List any other country
-          pair here (either direction) to use the &ldquo;If via Poland&rdquo; code.
+          pair (either direction) to use the &ldquo;If via Poland&rdquo; code.
         </p>
-      </div>
-      <ul className="flex flex-wrap gap-2">
-        {lanes.length === 0 && <li className="text-sm text-muted-foreground">No extra lanes.</li>}
-        {lanes.map((lane, i) => (
-          <li
-            key={`${lane.from}-${lane.to}-${i}`}
-            className="inline-flex items-center gap-1 rounded-full border bg-muted/40 py-1 pl-3 pr-1 font-mono text-sm"
-          >
-            {lane.from} ↔ {lane.to}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              aria-label={`Remove lane ${lane.from} to ${lane.to}`}
-              onClick={() => onChange(lanes.filter((_, j) => j !== i))}
-            >
-              <X className="h-3.5 w-3.5" />
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!valid) return;
-          onChange([...lanes, { from, to }]);
-          setFrom("");
-          setTo("");
-        }}
-      >
-        <div className="space-y-1">
-          <Label htmlFor="lane-from">From</Label>
-          <Input
-            id="lane-from"
-            className="w-20 font-mono"
-            maxLength={2}
-            placeholder="DE"
-            value={from}
-            onChange={(e) => setFrom(e.target.value.toUpperCase())}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="lane-to">To</Label>
-          <Input
-            id="lane-to"
-            className="w-20 font-mono"
-            maxLength={2}
-            placeholder="NG"
-            value={to}
-            onChange={(e) => setTo(e.target.value.toUpperCase())}
-          />
-        </div>
-        <Button type="submit" variant="outline" disabled={!valid}>
-          <Plus className="mr-1 h-4 w-4" />
-          Add lane
-        </Button>
-      </form>
-    </div>
+
+        {lanes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No extra lanes.</p>
+        ) : (
+          <ul className="divide-y divide-admin-line-soft rounded-xl border border-border">
+            {lanes.map((lane, i) => (
+              <li
+                key={`${lane.from}-${lane.to}-${i}`}
+                className="flex items-center justify-between px-3 py-2 text-sm"
+              >
+                <span className="font-mono font-semibold text-admin-ink">
+                  {lane.from} ↔ {lane.to}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Remove lane ${lane.from} to ${lane.to}`}
+                  onClick={() => onChange(lanes.filter((_, j) => j !== i))}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid) return;
+            onChange([...lanes, { from, to }]);
+            setFrom("");
+            setTo("");
+          }}
+        >
+          <div className="space-y-1">
+            <Label htmlFor="lane-from" className="text-xs font-semibold text-admin-strong">
+              From
+            </Label>
+            <Input
+              id="lane-from"
+              className="w-20 font-mono uppercase"
+              maxLength={2}
+              placeholder="DE"
+              value={from}
+              onChange={(e) => setFrom(e.target.value.toUpperCase())}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="lane-to" className="text-xs font-semibold text-admin-strong">
+              To
+            </Label>
+            <Input
+              id="lane-to"
+              className="w-20 font-mono uppercase"
+              maxLength={2}
+              placeholder="NG"
+              value={to}
+              onChange={(e) => setTo(e.target.value.toUpperCase())}
+            />
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={!valid}>
+            <Plus className="size-3.5" />
+            Add lane
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -225,119 +278,186 @@ export function MatrixEditor({ active }: { active: VatMatrixContent }) {
     }));
 
   return (
-    <div className="space-y-8">
-      <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-muted/50 text-left">
-              <th scope="col" className="p-3 font-semibold">
-                Route
-              </th>
-              {CLIENT_TYPES.map((client) => (
-                <th key={client} scope="col" className="p-3 font-semibold">
-                  {CLIENT_TYPE_LABEL[client]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ROUTE_TYPES.map((route) => (
-              <tr key={route} className="border-t align-top">
-                <th scope="row" className="p-3 text-left font-normal">
-                  <span className="font-mono font-semibold">{route}</span>
-                  <span className="block text-xs text-muted-foreground">{ROUTE_LABEL[route]}</span>
+    <div className="space-y-5">
+      {dirty && (
+        <div
+          role="region"
+          aria-label="Unpublished changes"
+          className="mls-note mls-note-cust flex-wrap items-center justify-between gap-3 rounded-[14px] px-4 py-3"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Pencil className="size-4 shrink-0" />
+            <span className="text-sm font-bold">
+              {changes.length} unpublished change{changes.length === 1 ? "" : "s"}
+            </span>
+            <span className="text-xs opacity-90">
+              {changes.slice(0, 2).join(" · ")}
+              {changes.length > 2 ? ` (+${changes.length - 2} more)` : ""}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDraft(active)}>
+              Discard
+            </Button>
+            <Can do="staff:write" fallback="disable">
+              <Button size="sm" onClick={() => setConfirming(true)}>
+                <Upload className="size-3.5" />
+                Publish new version
+              </Button>
+            </Can>
+          </div>
+        </div>
+      )}
+
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border bg-background text-left">
+                <th
+                  scope="col"
+                  className="w-[210px] px-3 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-admin-subtle"
+                >
+                  Route
                 </th>
                 {CLIENT_TYPES.map((client) => (
-                  <td key={client} className="p-3">
-                    <MatrixCell
-                      route={route}
-                      client={client}
-                      cell={draft.cells[route][client]}
-                      onChange={(cell) => setCell(route, client, cell)}
-                    />
-                  </td>
+                  <th
+                    key={client}
+                    scope="col"
+                    className="px-3 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-admin-subtle"
+                  >
+                    {CLIENT_TYPE_LABEL[client]}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <section className="space-y-3">
-        <div>
-          <h3 className="font-semibold">Invoice wording</h3>
-          <p className="text-sm text-muted-foreground">
-            Printed on the invoice under each code, in Polish and English. Leave 23% empty.
-          </p>
+            </thead>
+            <tbody>
+              {ROUTE_TYPES.map((route) => (
+                <tr key={route} className="border-b border-admin-line-soft align-top last:border-0">
+                  <th scope="row" className="bg-card px-3 py-3 text-left font-normal">
+                    <span className="font-mono text-[13px] font-bold text-admin-ink">
+                      {route}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {ROUTE_LABEL[route]}
+                    </span>
+                  </th>
+                  {CLIENT_TYPES.map((client) => {
+                    const orig = active.cells[route][client];
+                    const cur = draft.cells[route][client];
+                    const cellChanged =
+                      orig.code !== cur.code ||
+                      orig.transitCode !== cur.transitCode ||
+                      Boolean(orig.accountantPending) !== Boolean(cur.accountantPending);
+                    return (
+                      <td key={client} className="p-2">
+                        <MatrixCell
+                          route={route}
+                          client={client}
+                          cell={cur}
+                          changed={cellChanged}
+                          onChange={(cell) => setCell(route, client, cell)}
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {VAT_CODES.map((code) => (
-            <div key={code} className="space-y-2 rounded-lg border p-3">
-              <p className="text-sm font-medium">
-                <span className="font-mono">{code}</span> · {VAT_CODE_LABEL[code]}
-              </p>
-              <Label htmlFor={`note-pl-${code}`} className="text-xs text-muted-foreground">
-                Polish
-              </Label>
-              <Textarea
-                id={`note-pl-${code}`}
-                rows={2}
-                value={draft.notes[code].pl}
-                onChange={(e) => setNote(code, "pl", e.target.value)}
-              />
-              <Label htmlFor={`note-en-${code}`} className="text-xs text-muted-foreground">
-                English
-              </Label>
-              <Textarea
-                id={`note-en-${code}`}
-                rows={2}
-                value={draft.notes[code].en}
-                onChange={(e) => setNote(code, "en", e.target.value)}
-              />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-admin-line-soft bg-background px-4 py-2.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="info">23 · standard</Badge>
+            <Badge variant="success">0 · zero-rated</Badge>
+            <Badge variant="violet">RC · reverse charge</Badge>
+            <Badge variant="neutral">NP · not taxable in PL</Badge>
+            <Badge variant="warning">NP_REVIEW · accountant decides</Badge>
+          </div>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="size-3.5" />
+            Accountant pending flag
+          </span>
+        </div>
+      </Card>
+
+      <div className="flex flex-wrap items-start gap-5">
+        <Card className="flex-[2] min-w-[320px]">
+          <CardHeader>
+            <CardTitle>
+              <FileText className="size-4 text-primary" />
+              Invoice wording per code
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Printed on the invoice under each code, in Polish and English. Leave 23% empty.
+            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              {VAT_CODES.map((code) => (
+                <div
+                  key={code}
+                  className="space-y-2 rounded-xl border border-border bg-background p-3"
+                >
+                  <div className="flex items-center gap-2 text-sm font-semibold text-admin-ink">
+                    <Badge variant={vatCodeBadgeVariant(code)}>{code}</Badge>
+                    <span>{VAT_CODE_LABEL[code]}</span>
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor={`note-pl-${code}`}
+                      className="text-xs font-semibold text-admin-strong"
+                    >
+                      Polish
+                    </Label>
+                    <Textarea
+                      id={`note-pl-${code}`}
+                      rows={2}
+                      value={draft.notes[code].pl}
+                      onChange={(e) => setNote(code, "pl", e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor={`note-en-${code}`}
+                      className="text-xs font-semibold text-admin-strong"
+                    >
+                      English
+                    </Label>
+                    <Textarea
+                      id={`note-en-${code}`}
+                      rows={2}
+                      value={draft.notes[code].en}
+                      onChange={(e) => setNote(code, "en", e.target.value)}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </CardContent>
+        </Card>
 
-      <TransitLanes
-        lanes={draft.transitLanes}
-        onChange={(transitLanes) => setDraft((d) => ({ ...d, transitLanes }))}
-      />
-
-      <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {dirty ? `${changes.length} unpublished change${changes.length === 1 ? "" : "s"}` : "No changes"}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={!dirty} onClick={() => setDraft(active)}>
-            Discard
-          </Button>
-          <Can do="staff:write" fallback="disable">
-            <Button disabled={!dirty} onClick={() => setConfirming(true)}>
-              Publish new version
-            </Button>
-          </Can>
-        </div>
+        <TransitLanes
+          lanes={draft.transitLanes}
+          onChange={(transitLanes) => setDraft((d) => ({ ...d, transitLanes }))}
+        />
       </div>
 
       <ReasonDialog
         open={confirming}
         onOpenChange={setConfirming}
         title="Publish a new VAT matrix version"
+        visibility="internal"
+        visibilityNote="Internal audit trail. New orders use this version straight away; existing orders keep the version they were taxed under."
         description={
-          <div className="space-y-2 text-sm">
-            <p>
-              New orders use this version straight away. Orders already placed keep the version they
-              were taxed under.
-            </p>
-            <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">
-              {changes.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
+          <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs text-admin-strong">
+            {changes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
         }
-        label="Why the change"
+        label="Reason for this version"
         placeholder="For example: accountant confirmed R3 private is not taxable in Poland"
         required
         confirmLabel={isPending ? "Publishing…" : "Publish"}

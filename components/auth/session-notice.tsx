@@ -91,36 +91,16 @@ export function SessionNotice() {
       role="status"
       className={
         notice.severe
-          ? "mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"
-          : "mb-6 flex gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4"
+          ? "mb-5 mls-note mls-note-warn"
+          : "mb-5 mls-note mls-note-info"
       }
     >
-      <Icon
-        className={
-          notice.severe
-            ? "h-5 w-5 shrink-0 text-amber-600"
-            : "h-5 w-5 shrink-0 text-brand-blue"
-        }
-      />
-      <div className="space-y-1">
-        <p
-          className={
-            notice.severe
-              ? "text-sm font-bold text-amber-900"
-              : "text-sm font-bold text-blue-900"
-          }
-        >
-          {notice.title}
-        </p>
+      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+      <div className="space-y-0.5 min-w-0">
+        <p className="text-[13px] font-bold leading-[18px]">{notice.title}</p>
         {/* The server's own message, when it sent one, is more specific than
             ours — it can name the time or the device. */}
-        <p
-          className={
-            notice.severe
-              ? "text-xs leading-relaxed text-amber-800"
-              : "text-xs leading-relaxed text-blue-800"
-          }
-        >
+        <p className="text-xs leading-relaxed opacity-90">
           {reason.message?.trim() || notice.body}
         </p>
       </div>

@@ -1,22 +1,23 @@
 import { useState } from "react";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
+  SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Check, Loader2, ShieldAlert } from "lucide-react";
 import { GlobalCommissionSettings } from "@/types/settings";
 import {
   useGlobalCommissionSettings,
   useUpdateGlobalCommissionSettings,
 } from "@/hooks/settings/use-settings";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface GlobalCommissionSheetProps {
   open: boolean;
@@ -31,11 +32,12 @@ export default function GlobalCommissionSheet({
     useGlobalCommissionSettings();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-md w-full overflow-y-auto flex flex-col">
-        <SheetHeader className="px-6 pt-6 pb-4 border-b shrink-0">
-          <SheetTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-brand-blue" />
-            Global Safety Net
+      <SheetContent className="w-full p-0 sm:max-w-md">
+        <SheetHeader className="shrink-0">
+          <span className="mls-eyebrow">Configuration</span>
+          <SheetTitle className="mt-0.5 flex items-center gap-2 text-[22px] leading-7">
+            <ShieldAlert className="size-5 text-brand-blue" />
+            Global commission
           </SheetTitle>
           <SheetDescription>
             Universal fallback thresholds. These apply if a carrier has no
@@ -44,8 +46,8 @@ export default function GlobalCommissionSheet({
         </SheetHeader>
 
         {isFetching ? (
-          <div className="flex-1 flex justify-center items-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
+          <div className="flex flex-1 items-center justify-center">
+            <Loader2 className="size-6 animate-spin text-brand-blue" />
           </div>
         ) : (
           // Mounted each time the sheet opens, so it starts from the saved values.
@@ -100,118 +102,97 @@ function GlobalCommissionForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="px-6 pb-6 pt-6 flex-1 flex flex-col space-y-6"
-    >
-      <Card className="border-none shadow-none">
-        <CardContent className="space-y-4 p-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
-                Min Rate Threshold (PLN)
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                step="any"
-                className="h-9"
-                value={settings.minRatePln ?? ""}
-                onChange={(e) =>
-                  handleUpdate("minRatePln", e.target.value)
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
-                Flat Commission (PLN)
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                step="any"
-                className="h-9"
-                value={settings.minFlatPln ?? ""}
-                onChange={(e) =>
-                  handleUpdate("minFlatPln", e.target.value)
-                }
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border p-4 mt-4 bg-muted/10">
-            <div className="space-y-0.5">
-              <Label className="text-sm font-medium">
-                Manual EUR Override
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Disable auto-conversion to EUR
-              </p>
-            </div>
-            <Switch
-              checked={settings.isEurManual || false}
-              onCheckedChange={(checked) =>
-                handleUpdate("isEurManual", checked)
-              }
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <SheetBody>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">
+              Min rate threshold (PLN)
+            </Label>
+            <Input
+              type="number"
+              min="0"
+              step="any"
+              placeholder="No threshold"
+              value={settings.minRatePln ?? ""}
+              onChange={(e) => handleUpdate("minRatePln", e.target.value)}
             />
           </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">
+              Flat commission (PLN)
+            </Label>
+            <Input
+              type="number"
+              min="0"
+              step="any"
+              placeholder="None"
+              value={settings.minFlatPln ?? ""}
+              onChange={(e) => handleUpdate("minFlatPln", e.target.value)}
+            />
+          </div>
+        </div>
 
-          {settings.isEurManual && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 animate-in fade-in slide-in-from-top-1">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
-                  Min Rate Threshold (EUR)
-                </Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="any"
-                  className="h-9"
-                  value={settings.minRateEur ?? ""}
-                  onChange={(e) =>
-                    handleUpdate("minRateEur", e.target.value)
-                  }
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
-                  Flat Commission (EUR)
-                </Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="any"
-                  className="h-9"
-                  value={settings.minFlatEur ?? ""}
-                  onChange={(e) =>
-                    handleUpdate("minFlatEur", e.target.value)
-                  }
-                />
-              </div>
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
+          <div className="space-y-0.5">
+            <Label className="text-sm font-bold text-admin-ink">
+              Manual EUR override
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Disable auto-conversion to EUR.
+            </p>
+          </div>
+          <Switch
+            checked={settings.isEurManual || false}
+            onCheckedChange={(checked) => handleUpdate("isEurManual", checked)}
+          />
+        </div>
+
+        {settings.isEurManual && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 animate-in fade-in slide-in-from-top-1">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                Min rate threshold (EUR)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="No threshold"
+                value={settings.minRateEur ?? ""}
+                onChange={(e) => handleUpdate("minRateEur", e.target.value)}
+              />
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                Flat commission (EUR)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="None"
+                value={settings.minFlatEur ?? ""}
+                onChange={(e) => handleUpdate("minFlatEur", e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+      </SheetBody>
 
-      <div className="pt-6 mt-auto shrink-0 border-t flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onDone}
-        >
+      <SheetFooter className="shrink-0">
+        <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          disabled={isUpdating}
-          className="bg-brand-blue hover:bg-brand-blue/90"
-        >
-          {isUpdating && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <Button type="submit" disabled={isUpdating}>
+          {isUpdating ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Check className="size-4" />
           )}
-          Save Global Rules
+          Save global rules
         </Button>
-      </div>
+      </SheetFooter>
     </form>
   );
 }

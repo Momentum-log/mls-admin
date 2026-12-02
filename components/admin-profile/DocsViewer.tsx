@@ -122,7 +122,7 @@ export function DocsViewer() {
               tracking settings, and base URL configurations.
             </li>
             <li>
-              <strong>Commissions & Rates:</strong> Configure the percentage
+              <strong>Commissions &amp; Rates:</strong> Configure the percentage
               commission MLS charges. Enter whole numbers (e.g., 10 for 10%).
             </li>
           </ul>
@@ -180,21 +180,21 @@ export function DocsViewer() {
       icon: Shield,
       permissions: ["staff:read", "staff:write"],
       content: (
-        <div className="space-y-4 text-sm text-muted-foreground">
+        <div className="space-y-3 text-sm text-muted-foreground">
           <p>
             Our system operates on granular{" "}
             <strong>Role-Based Access Control (RBAC)</strong>. Security is
             defined by roles constructed from individual permissions.
           </p>
 
-          <div className="bg-muted/50 p-3 rounded-md space-y-2">
+          <div className="bg-muted/40 border border-border p-3 rounded-xl space-y-2">
             <h4 className="font-semibold text-foreground flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
+              <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
               How to Create a New Role
             </h4>
             <ol className="list-decimal pl-5 space-y-1">
               <li>
-                Navigate to <strong>Staff & Roles</strong>.
+                Navigate to <strong>Staff &amp; Roles</strong>.
               </li>
               <li>
                 Click <strong>Create Role</strong>.
@@ -207,9 +207,9 @@ export function DocsViewer() {
             </ol>
           </div>
 
-          <div className="bg-muted/50 p-3 rounded-md space-y-2">
+          <div className="bg-muted/40 border border-border p-3 rounded-xl space-y-2">
             <h4 className="font-semibold text-foreground flex items-center gap-2">
-              <Users className="h-4 w-4" />
+              <Users className="h-4 w-4 text-primary" aria-hidden="true" />
               Managing Staff Leaders
             </h4>
             <ol className="list-decimal pl-5 space-y-1">
@@ -236,8 +236,8 @@ export function DocsViewer() {
 
   if (visibleSections.length === 0) {
     return (
-      <div className="py-10 text-center">
-        <p className="text-muted-foreground">
+      <div className="py-8 text-center rounded-xl border border-border bg-muted/30">
+        <p className="text-sm text-muted-foreground">
           You don&apos;t have permission to view any guides.
         </p>
       </div>
@@ -245,30 +245,36 @@ export function DocsViewer() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 px-1 mb-4">
-        <BookOpen className="h-5 w-5 text-brand-blue" />
-        <h3 className="font-bold text-lg tracking-tight">
-          Admin Guide & Tutorials
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <BookOpen className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
+        <h3 className="font-bold text-sm text-foreground">
+          Staff Guide &amp; System Documentation
         </h3>
       </div>
 
-      <Accordion type="single" collapsible className="w-full">
+      <Accordion
+        type="single"
+        collapsible
+        className="w-full flex flex-col gap-2"
+      >
         {visibleSections.map((section) => (
           <AccordionItem
             key={section.id}
             value={section.id}
-            className="border-b border-border/40"
+            className="rounded-xl border border-border bg-white px-3 last:border-b"
           >
-            <AccordionTrigger className="hover:no-underline py-4 hover:bg-muted/30 px-2 rounded-md transition-all group">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-md bg-brand-blue/5 text-brand-blue group-hover:bg-brand-blue/10 transition-colors">
-                  <section.icon className="h-4 w-4" />
+            <AccordionTrigger className="hover:no-underline py-3 group">
+              <div className="flex items-center gap-2.5">
+                <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <section.icon className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="font-medium text-sm">{section.title}</span>
+                <span className="font-semibold text-sm text-foreground">
+                  {section.title}
+                </span>
               </div>
             </AccordionTrigger>
-            <AccordionContent className="pt-2 pb-6 px-4">
+            <AccordionContent className="pt-1 pb-3.5 px-1">
               {section.content}
             </AccordionContent>
           </AccordionItem>
