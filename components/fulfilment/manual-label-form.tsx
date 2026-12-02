@@ -18,9 +18,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Can } from "@/components/auth/can";
 import { useUploadManualLabel } from "@/hooks/admin/use-fulfilment";
+import { useCarriers } from "@/hooks/carriers/use-carriers";
 import { ALWAYS_MANUAL_SLUGS } from "@/lib/api/carriers/constants";
 import { cn } from "@/lib/utils";
 import { formatFileSize, readFileAsBase64 } from "./format";
@@ -119,8 +128,17 @@ export function ManualLabelForm({
   onDone,
 }: ManualLabelFormProps) {
   const { mutate: upload, isPending } = useUploadManualLabel();
+  const { data: carriers = [] } = useCarriers();
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideCarrierId, setOverrideCarrierId] = useState<string>("");
+  const [overrideCarrierPrice, setOverrideCarrierPrice] = useState<string>("");
+
+  const selectedOverrideCarrier = overrideEnabled
+    ? carriers.find((c) => c.id === overrideCarrierId)
+    : undefined;
+  const effectiveCarrierSlug = selectedOverrideCarrier?.slug ?? carrierSlug;
   const ownNetwork = Boolean(
-    carrierSlug && ALWAYS_MANUAL_SLUGS.includes(carrierSlug),
+    effectiveCarrierSlug && ALWAYS_MANUAL_SLUGS.includes(effectiveCarrierSlug),
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -131,6 +149,7 @@ export function ManualLabelForm({
     register,
     control,
     setValue,
+    getValues,
     handleSubmit,
     setError,
     formState: { errors },
@@ -238,6 +257,15 @@ export function ManualLabelForm({
               }
             : {}),
           ...(values.serviceName ? { serviceName: values.serviceName } : {}),
+          ...(overrideEnabled && overrideCarrierId
+            ? { overrideCarrierId }
+            : {}),
+          ...(overrideEnabled &&
+          overrideCarrierPrice.trim() !== "" &&
+          Number.isFinite(Number(overrideCarrierPrice)) &&
+          Number(overrideCarrierPrice) >= 0
+            ? { overrideCarrierPrice: Number(overrideCarrierPrice) }
+            : {}),
           ...(values.notes ? { notes: values.notes } : {}),
         },
       },
@@ -259,6 +287,122 @@ export function ManualLabelForm({
           </CardHeader>
 
           <CardContent className="space-y-4">
+            {/* Optional Carrier & Rate Override */}
+            <div className="rounded-lg border border-admin-line-soft bg-admin-bg-subtle p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label
+                    htmlFor="override-carrier-toggle"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    Change fulfilling carrier / rate
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Optional — switch the carrier used to book this label (e.g.
+                    booked with FedEx instead of {carrierName}). Tracking will
+                    automatically use the selected carrier.
+                  </p>
+                </div>
+                <Switch
+                  id="override-carrier-toggle"
+                  checked={overrideEnabled}
+                  onCheckedChange={(checked) => {
+                    setOverrideEnabled(checked);
+                    if (!checked) {
+                      setOverrideCarrierId("");
+                      setOverrideCarrierPrice("");
+                      const originalOwnNetwork = Boolean(
+                        carrierSlug && ALWAYS_MANUAL_SLUGS.includes(carrierSlug),
+                      );
+                      if (!originalOwnNetwork) {
+                        if (getValues("labelSource") === "NONE") {
+                          setValue("labelSource", "FILE");
+                        }
+                        if (
+                          getValues("carrierTrackingNumber") ===
+                          customTrackingNumber
+                        ) {
+                          setValue("carrierTrackingNumber", "");
+                        }
+                      }
+                    } else if (!overrideCarrierId) {
+                      const current = carriers.find(
+                        (c) => c.slug === carrierSlug,
+                      );
+                      if (current) setOverrideCarrierId(current.id);
+                    }
+                  }}
+                />
+              </div>
+
+              {overrideEnabled && (
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="override-carrier-select"
+                      className="text-xs font-semibold text-admin-strong"
+                    >
+                      Fulfilling carrier
+                    </Label>
+                    <Select
+                      value={overrideCarrierId}
+                      onValueChange={(nextId) => {
+                        setOverrideCarrierId(nextId);
+                        const chosen = carriers.find((c) => c.id === nextId);
+                        if (chosen && !ALWAYS_MANUAL_SLUGS.includes(chosen.slug)) {
+                          if (labelSource === "NONE") {
+                            setValue("labelSource", "FILE");
+                          }
+                          if (
+                            getValues("carrierTrackingNumber") ===
+                            customTrackingNumber
+                          ) {
+                            setValue("carrierTrackingNumber", "");
+                          }
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="override-carrier-select">
+                        <SelectValue placeholder="Select carrier" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {carriers.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="override-carrier-price"
+                      className="text-xs font-semibold text-admin-strong"
+                    >
+                      Actual carrier rate paid{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (optional)
+                      </span>
+                    </Label>
+                    <Input
+                      id="override-carrier-price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="e.g. 145.50"
+                      value={overrideCarrierPrice}
+                      onChange={(e) => setOverrideCarrierPrice(e.target.value)}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Optional — recorded for internal cost auditing. Does not
+                      change the customer&apos;s invoice.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Label Source Tabs */}
             <div className="space-y-2">
               <div
@@ -316,9 +460,9 @@ export function ManualLabelForm({
 
               {ownNetwork && (
                 <p className="text-xs text-muted-foreground">
-                  {carrierName} has no carrier system. A label is optional; you
-                  update the status yourself with Override status on the
-                  shipment.
+                  {selectedOverrideCarrier?.name ?? carrierName} has no carrier
+                  system. A label is optional; you update the status yourself
+                  with Override status on the shipment.
                 </p>
               )}
             </div>

@@ -25,6 +25,7 @@ import {
   Handshake,
   MessageSquare,
   Settings,
+  Tag,
   MailOpen,
   History,
   Building2,
@@ -178,6 +179,12 @@ const navGroups: NavGroup[] = [
         icon: Mail,
         href: "/dashboard/leads",
         permission: "leads:read",
+      },
+      {
+        label: "Discount Codes",
+        icon: Tag,
+        href: "/dashboard/discounts",
+        permission: "staff:read",
       },
       {
         label: "Partner Enquiries",

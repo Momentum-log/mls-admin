@@ -161,6 +161,28 @@ export function InvoiceDetailSheet({
                       </KvRow>
                     )}
                     <KvRow label="Net">{money(invoice.totalNet)}</KvRow>
+                    {(invoice as { discountCode?: string | null; discountAmount?: number; originalTotal?: number | null }).discountCode &&
+                      ((invoice as { discountAmount?: number }).discountAmount ?? 0) > 0 && (
+                        <>
+                          {(invoice as { originalTotal?: number | null }).originalTotal != null && (
+                            <KvRow label="Original price">
+                              <span className="line-through text-admin-ink-3">
+                                {money(
+                                  (invoice as { originalTotal?: number | null }).originalTotal ?? 0,
+                                )}
+                              </span>
+                            </KvRow>
+                          )}
+                          <KvRow label="Discount">
+                            <Badge variant="success">
+                              {(invoice as { discountCode?: string }).discountCode}
+                            </Badge>
+                            <span className="font-semibold text-admin-success">
+                              -{money((invoice as { discountAmount?: number }).discountAmount ?? 0)}
+                            </span>
+                          </KvRow>
+                        </>
+                      )}
                     <KvRow
                       label={`VAT${invoice.taxRule ? ` (${invoice.taxRule.vatRate}%)` : ""}`}
                     >
