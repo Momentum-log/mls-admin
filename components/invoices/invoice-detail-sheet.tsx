@@ -161,43 +161,92 @@ export function InvoiceDetailSheet({
                       </KvRow>
                     )}
                     <KvRow label="Net">{money(invoice.totalNet)}</KvRow>
-                    {(invoice as { discountCode?: string | null; discountAmount?: number; originalTotal?: number | null }).discountCode &&
-                      ((invoice as { discountAmount?: number }).discountAmount ?? 0) > 0 && (
-                        <>
-                          {(invoice as { originalTotal?: number | null }).originalTotal != null && (
-                            <KvRow label="Original price">
-                              <span className="line-through text-admin-ink-3">
-                                {money(
-                                  (invoice as { originalTotal?: number | null }).originalTotal ?? 0,
-                                )}
-                              </span>
-                            </KvRow>
-                          )}
-                          <KvRow label="Discount">
-                            <Badge variant="success">
-                              {(invoice as { discountCode?: string }).discountCode}
-                            </Badge>
-                            <span className="font-semibold text-admin-success">
-                              -{money((invoice as { discountAmount?: number }).discountAmount ?? 0)}
+                    {invoice.discountCode && (invoice.discountAmount ?? 0) > 0 && (
+                      <>
+                        {invoice.originalTotal != null && (
+                          <KvRow label="Original price">
+                            <span className="line-through text-admin-ink-3">
+                              {money(invoice.originalTotal)}
                             </span>
                           </KvRow>
-                        </>
-                      )}
+                        )}
+                        <KvRow label="Discount">
+                          <Badge variant="success">{invoice.discountCode}</Badge>
+                          <span className="font-semibold text-admin-success">
+                            -{money(invoice.discountAmount ?? 0)}
+                          </span>
+                        </KvRow>
+                      </>
+                    )}
                     <KvRow
-                      label={`VAT${invoice.taxRule ? ` (${invoice.taxRule.vatRate}%)` : ""}`}
+                      label={
+                        tax?.snapshot?.vatCode === "RC"
+                          ? "VAT (np.)"
+                          : tax?.snapshot?.vatCode === "OSS" && tax.snapshot.departureCountry
+                            ? `VAT ${tax.snapshot.departureCountry} ${tax.snapshot.vatRatePercent}% (OSS)`
+                            : `VAT${invoice.taxRule ? ` (${invoice.taxRule.vatRate}%)` : tax?.snapshot ? ` (${tax.snapshot.vatRatePercent}%)` : ""}`
+                      }
                     >
                       {tax?.snapshot && (
-                        <Badge variant="info">{tax.snapshot.vatCode}</Badge>
+                        <Badge variant="info">
+                          {tax.snapshot.vatCode === "RC" ? "np. (RC)" : tax.snapshot.vatCode}
+                        </Badge>
                       )}
-                      <span>{money(invoice.totalVat ?? invoice.taxAmount)}</span>
+                      <span>
+                        {tax?.snapshot?.vatCode === "RC"
+                          ? "np."
+                          : money(invoice.totalVat ?? invoice.taxAmount)}
+                      </span>
                     </KvRow>
                     {tax?.snapshot && (tax.snapshot.notePl || tax.snapshot.noteEn) && (
                       <KvRow label="VAT note">
                         <span className="font-medium text-admin-strong">
-                          {tax.snapshot.notePl || tax.snapshot.noteEn}
+                          {tax.snapshot.vatCode === "RC"
+                            ? `${tax.snapshot.notePl || "Odwrotne obciążenie"} / ${tax.snapshot.noteEn || "Reverse charge"}`
+                            : tax.snapshot.notePl || tax.snapshot.noteEn}
                         </span>
                       </KvRow>
                     )}
+                    {tax?.snapshot?.vatCode === "RC" && (
+                      <KvRow label="Seller EU VAT">
+                        <span className="font-mono text-xs font-semibold text-admin-ink">
+                          {(() => {
+                            const raw = (invoice.sellerNip || "PL7272893300")
+                              .replace(/[\s-]+/g, "")
+                              .toUpperCase();
+                            return raw.startsWith("PL") ? raw : `PL${raw}`;
+                          })()}
+                        </span>
+                      </KvRow>
+                    )}
+                    {tax?.snapshot &&
+                      (tax.snapshot.validationProvider === "VIES" || tax.snapshot.validationRef) && (
+                        <KvRow label="VIES proof">
+                          <div className="space-y-0.5 text-right text-xs">
+                            <Badge
+                              variant={
+                                tax.snapshot.validationStatus === "VALID"
+                                  ? "success"
+                                  : tax.snapshot.validationStatus === "INVALID"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {tax.snapshot.validationProvider ?? "VIES"} · {tax.snapshot.validationStatus}
+                            </Badge>
+                            {tax.snapshot.validationRef && (
+                              <span className="block font-mono text-[11px] text-admin-strong">
+                                Ref: {tax.snapshot.validationRef}
+                              </span>
+                            )}
+                            {tax.snapshot.validatedAt && (
+                              <span className="block text-[11px] text-muted-foreground">
+                                {formatDateTime(tax.snapshot.validatedAt)}
+                              </span>
+                            )}
+                          </div>
+                        </KvRow>
+                      )}
                     {invoice.currency !== "PLN" &&
                       invoice.exchangeRateValue != null && (
                         <>

@@ -274,7 +274,10 @@ export function MatrixEditor({ active }: { active: VatMatrixContent }) {
   const setNote = (code: VatCode, language: "pl" | "en", value: string) =>
     setDraft((d) => ({
       ...d,
-      notes: { ...d.notes, [code]: { ...d.notes[code], [language]: value } },
+      notes: {
+        ...d.notes,
+        [code]: { ...(d.notes[code] ?? { pl: "", en: "" }), [language]: value },
+      },
     }));
 
   return (
@@ -414,7 +417,7 @@ export function MatrixEditor({ active }: { active: VatMatrixContent }) {
                     <Textarea
                       id={`note-pl-${code}`}
                       rows={2}
-                      value={draft.notes[code].pl}
+                      value={draft.notes[code]?.pl ?? ""}
                       onChange={(e) => setNote(code, "pl", e.target.value)}
                     />
                   </div>
@@ -428,7 +431,7 @@ export function MatrixEditor({ active }: { active: VatMatrixContent }) {
                     <Textarea
                       id={`note-en-${code}`}
                       rows={2}
-                      value={draft.notes[code].en}
+                      value={draft.notes[code]?.en ?? ""}
                       onChange={(e) => setNote(code, "en", e.target.value)}
                     />
                   </div>

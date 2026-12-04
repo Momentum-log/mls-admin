@@ -10,6 +10,7 @@ import { formatCurrency } from "@/utils/format-currency";
 import { formatDate } from "@/utils/format-date";
 import { Pager } from "@/components/admin/pager";
 import { InvoiceDetailSheet } from "@/components/invoices/invoice-detail-sheet";
+import { ViuDoExportButton } from "@/components/vat/viu-do-export-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -102,14 +103,17 @@ export default function InvoicesPage() {
             Every invoice issued to customers. Click an invoice to inspect, mark paid, or open a refund.
           </p>
         </div>
-        <Button variant="outline" onClick={handleExport} disabled={isExporting}>
-          {isExporting ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Download className="size-4" />
-          )}
-          Export CSV
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ViuDoExportButton size="default" />
+          <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+            {isExporting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

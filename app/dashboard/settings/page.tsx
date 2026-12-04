@@ -189,6 +189,14 @@ function GlobalCommissionSection() {
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">
+            Maximum commission (PLN)
+          </dt>
+          <dd className="mt-0.5 font-bold tabular-nums text-admin-ink">
+            {data?.maxFlatPln == null ? "No cap" : formatCurrency("PLN", data.maxFlatPln)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted-foreground">
             EUR values
           </dt>
           <dd className="mt-0.5 font-semibold text-admin-ink">
@@ -196,14 +204,24 @@ function GlobalCommissionSection() {
           </dd>
         </div>
         {data?.isEurManual && (
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              Flat commission (EUR)
-            </dt>
-            <dd className="mt-0.5 font-bold tabular-nums text-admin-ink">
-              {show(data?.minFlatEur, "EUR")}
-            </dd>
-          </div>
+          <>
+            <div>
+              <dt className="text-xs font-medium text-muted-foreground">
+                Flat commission (EUR)
+              </dt>
+              <dd className="mt-0.5 font-bold tabular-nums text-admin-ink">
+                {show(data?.minFlatEur, "EUR")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-muted-foreground">
+                Maximum commission (EUR)
+              </dt>
+              <dd className="mt-0.5 font-bold tabular-nums text-admin-ink">
+                {data?.maxFlatEur == null ? "Auto from PLN" : formatCurrency("EUR", data.maxFlatEur)}
+              </dd>
+            </div>
+          </>
         )}
       </dl>
       <div className="flex flex-wrap items-center gap-3">

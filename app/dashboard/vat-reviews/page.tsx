@@ -67,7 +67,13 @@ export default function VatReviewsPage() {
     e.preventDefault();
     if (!selected || !note.trim()) return;
     resolve(
-      { id: selected.id, note: note.trim() },
+      {
+        id: selected.id,
+        note: note.trim(),
+        ...(selected.reviewReason === "RC_VIES_INVALID"
+          ? { action: "APPROVE_RC_OVERRIDE" as const }
+          : {}),
+      },
       {
         onSuccess: () => {
           setNote("");
@@ -79,7 +85,12 @@ export default function VatReviewsPage() {
 
   const reasonBadgeVariant = (review: VatReview) => {
     if (review.reviewStatus === "RESOLVED") return "success" as const;
-    if (review.reviewReason === "VALIDATION_UNAVAILABLE") return "danger" as const;
+    if (
+      review.reviewReason === "VALIDATION_UNAVAILABLE" ||
+      review.reviewReason === "RC_VIES_INVALID"
+    ) {
+      return "danger" as const;
+    }
     return "warning" as const;
   };
 
@@ -252,6 +263,16 @@ export default function VatReviewsPage() {
 
               {selected.reviewStatus === "OPEN" ? (
                 <form className="space-y-4" onSubmit={handleResolve}>
+                  {selected.reviewReason === "RC_VIES_INVALID" && (
+                    <div className="mls-note mls-note-warn">
+                      <span>
+                        VIES reported this customer&apos;s EU VAT number as inactive,
+                        so Reverse Charge (RC) was blocked. You can re-check VIES,
+                        convert this order to B2C, or override with a documented reason.
+                      </span>
+                    </div>
+                  )}
+
                   {selected.reviewReason === "VALIDATION_UNAVAILABLE" && (
                     <div className="mls-note mls-note-warn">
                       <span>
@@ -292,7 +313,49 @@ export default function VatReviewsPage() {
                     </span>
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {selected.reviewReason === "RC_VIES_INVALID" && (
+                      <>
+                        <Can do="staff:write" fallback="disable">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() =>
+                              resolve(
+                                {
+                                  id: selected.id,
+                                  note: note.trim() || "Re-checked VIES from admin review queue",
+                                  action: "RECHECK_VIES",
+                                },
+                                { onSuccess: () => setNote("") },
+                              )
+                            }
+                          >
+                            Re-check VIES
+                          </Button>
+                        </Can>
+                        <Can do="staff:write" fallback="disable">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={!note.trim() || isPending}
+                            onClick={() =>
+                              resolve(
+                                {
+                                  id: selected.id,
+                                  note: note.trim(),
+                                  action: "CONVERT_TO_B2C",
+                                },
+                                { onSuccess: () => setNote("") },
+                              )
+                            }
+                          >
+                            Convert to B2C
+                          </Button>
+                        </Can>
+                      </>
+                    )}
                     <Can do="staff:write" fallback="disable">
                       <Button
                         type="submit"
@@ -303,7 +366,9 @@ export default function VatReviewsPage() {
                         ) : (
                           <Check className="size-4" />
                         )}
-                        Resolve
+                        {selected.reviewReason === "RC_VIES_INVALID"
+                          ? "Override & release RC"
+                          : "Resolve"}
                       </Button>
                     </Can>
                   </div>
