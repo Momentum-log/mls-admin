@@ -73,7 +73,7 @@ export default function ThresholdEditor({
       <div className="flex items-center gap-2">
         <ShieldAlert className="size-4 text-brand-blue" />
         <h3 className="text-base font-bold text-admin-ink">
-          Minimum thresholds (safety net)
+          Minimum thresholds &amp; maximum caps
         </h3>
       </div>
 
@@ -86,7 +86,7 @@ export default function ThresholdEditor({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3.5 pt-3.5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">
                 Min rate threshold (PLN)
@@ -119,6 +119,22 @@ export default function ThresholdEditor({
                 }
               />
             </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                Maximum commission (PLN)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                className="h-9"
+                placeholder="No cap"
+                value={settings.maxFlatCommissionPln ?? ""}
+                onChange={(e) =>
+                  handleUpdate("maxFlatCommissionPln", e.target.value)
+                }
+              />
+            </div>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/60 p-3">
             <div className="space-y-0.5">
@@ -137,7 +153,7 @@ export default function ThresholdEditor({
             />
           </div>
           {settings.isEurManual && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 animate-in fade-in slide-in-from-top-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 animate-in fade-in slide-in-from-top-1">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
                   Min rate threshold (EUR)
@@ -168,6 +184,22 @@ export default function ThresholdEditor({
                   }
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">
+                  Maximum commission (EUR)
+                </Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="h-9"
+                  placeholder="Auto"
+                  value={settings.maxFlatCommissionEur ?? ""}
+                  onChange={(e) =>
+                    handleUpdate("maxFlatCommissionEur", e.target.value)
+                  }
+                />
+              </div>
             </div>
           )}
         </CardContent>
@@ -178,8 +210,10 @@ export default function ThresholdEditor({
         const pre = stage.prefix;
         const ratePln = `${pre}MinRatePln` as keyof CarrierCommissionSettings;
         const flatPln = `${pre}MinFlatPln` as keyof CarrierCommissionSettings;
+        const maxPln = `${pre}MaxFlatPln` as keyof CarrierCommissionSettings;
         const rateEur = `${pre}MinRateEur` as keyof CarrierCommissionSettings;
         const flatEur = `${pre}MinFlatEur` as keyof CarrierCommissionSettings;
+        const maxEur = `${pre}MaxFlatEur` as keyof CarrierCommissionSettings;
         const isMan =
           `is${pre.charAt(0).toUpperCase() + pre.slice(1)}EurManual` as keyof CarrierCommissionSettings;
 
@@ -192,7 +226,7 @@ export default function ThresholdEditor({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3.5 pt-3.5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">
                     Min rate (PLN)
@@ -221,6 +255,20 @@ export default function ThresholdEditor({
                     onChange={(e) => handleUpdate(flatPln, e.target.value)}
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Maximum commission (PLN)
+                  </Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    className="h-9"
+                    placeholder="No cap"
+                    value={(settings[maxPln] as number) ?? ""}
+                    onChange={(e) => handleUpdate(maxPln, e.target.value)}
+                  />
+                </div>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/60 p-3">
                 <Label className="text-xs font-bold text-admin-ink">
@@ -232,7 +280,7 @@ export default function ThresholdEditor({
                 />
               </div>
               {settings[isMan] && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 animate-in fade-in slide-in-from-top-1">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 animate-in fade-in slide-in-from-top-1">
                   <div className="space-y-1.5">
                     <Label className="text-xs text-muted-foreground">
                       Min rate (EUR)
@@ -257,6 +305,20 @@ export default function ThresholdEditor({
                       className="h-9"
                       value={(settings[flatEur] as number) ?? ""}
                       onChange={(e) => handleUpdate(flatEur, e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">
+                      Max commission (EUR)
+                    </Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      className="h-9"
+                      placeholder="Auto"
+                      value={(settings[maxEur] as number) ?? ""}
+                      onChange={(e) => handleUpdate(maxEur, e.target.value)}
                     />
                   </div>
                 </div>

@@ -12,13 +12,22 @@ import {
   useUpdateHiddenServices,
   useUpdateHideRules,
   useUpdateVatAlertSettings,
+  useUpdateVatPolicy,
   useVatAlertSettings,
+  useVatPolicy,
 } from "@/hooks/admin/use-vat";
 import { Can } from "@/components/auth/can";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { formatDate, formatDateTime } from "@/utils/format-date";
 import type { FxStatus, HiddenServices, HideRateRules } from "@/types/vat";
@@ -384,6 +393,8 @@ function VatAlertsForm({ initial }: { initial: string[] }) {
 export function BillingSection() {
   const { data, isLoading } = useBillingSettings();
   const { mutate: setEnforced, isPending } = useUpdateBillingEnforced();
+  const { data: vatPolicy } = useVatPolicy();
+  const { mutate: saveVatPolicy, isPending: isSavingPolicy } = useUpdateVatPolicy();
   if (isLoading || !data) return <Loading />;
 
   const outages = Object.entries(data.registries).filter(([, r]) => r.outage);
@@ -407,6 +418,37 @@ export function BillingSection() {
             disabled={isPending}
             onCheckedChange={setEnforced}
           />
+        </Can>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
+        <div className="space-y-0.5">
+          <Label htmlFor="rc-vies-policy" className="font-semibold text-admin-ink">
+            When VIES is inactive on a Reverse-Charge (RC) order
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Default holds the invoice and flags the order in VAT reviews so staff
+            can re-check VIES, convert to B2C, or override.
+          </p>
+        </div>
+        <Can do="staff:write" fallback="disable">
+          <Select
+            value={vatPolicy?.rcViesInvalidAction ?? "HOLD_FOR_REVIEW"}
+            disabled={isSavingPolicy}
+            onValueChange={(value) =>
+              saveVatPolicy({
+                rcViesInvalidAction: value as "HOLD_FOR_REVIEW" | "FALLBACK_B2C",
+              })
+            }
+          >
+            <SelectTrigger id="rc-vies-policy" className="w-[220px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="HOLD_FOR_REVIEW">Hold invoice for review</SelectItem>
+              <SelectItem value="FALLBACK_B2C">Fallback to B2C automatically</SelectItem>
+            </SelectContent>
+          </Select>
         </Can>
       </div>
 

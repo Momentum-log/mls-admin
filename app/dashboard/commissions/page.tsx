@@ -131,6 +131,7 @@ function GlobalCard() {
     mode: data?.mode ?? ("FIXED_MARKUP" as CommissionMode),
     target: data?.targetUpliftPercent ?? 30,
     threshold: data?.minThresholdEnabled ?? true,
+    maxCap: data?.maxCapEnabled ?? true,
   };
 
   return (
@@ -164,18 +165,20 @@ function GlobalCard() {
 function GlobalForm({
   saved,
 }: {
-  saved: { mode: CommissionMode; target: number; threshold: boolean };
+  saved: { mode: CommissionMode; target: number; threshold: boolean; maxCap: boolean };
 }) {
   const { mutate: save, isPending } = useUpdateGlobalCommissionSettings();
   const [mode, setMode] = useState<CommissionMode>(saved.mode);
   const [target, setTarget] = useState(String(saved.target));
   const [threshold, setThreshold] = useState(saved.threshold);
+  const [maxCap, setMaxCap] = useState(saved.maxCap);
 
   const targetValue = parsePercent(target);
   const dirty =
     mode !== saved.mode ||
     targetValue !== saved.target ||
-    threshold !== saved.threshold;
+    threshold !== saved.threshold ||
+    maxCap !== saved.maxCap;
 
   const activeModeMeta = MODES.find((m) => m.value === mode);
 
@@ -220,33 +223,61 @@ function GlobalForm({
         </div>
       )}
 
-      {mode === "FIXED_MARKUP" && (
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
-          <div className="space-y-0.5">
-            <Label
-              htmlFor="global-threshold"
-              className="font-semibold text-admin-ink"
-            >
-              Minimum commission safety net
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              For cheap parcels a % earns almost nothing, so below the price
-              threshold we add a flat amount instead (e.g. carrier 30 → 30 + 20
-              = 50). The amounts are edited in{" "}
-              <Link
-                href="/dashboard/settings"
-                className="font-semibold text-primary hover:underline"
+      {mode !== "NONE" && (
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
+            <div className="space-y-0.5">
+              <Label
+                htmlFor="global-threshold"
+                className="font-semibold text-admin-ink"
               >
-                Settings
-              </Link>
-              .
-            </p>
+                Minimum commission safety net
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Below the price threshold we add a flat amount instead (e.g.
+                carrier 30 → 30 + 25 = 55). Amounts are edited in{" "}
+                <Link
+                  href="/dashboard/settings"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Settings
+                </Link>{" "}
+                or per carrier.
+              </p>
+            </div>
+            <Switch
+              id="global-threshold"
+              checked={threshold}
+              onCheckedChange={setThreshold}
+            />
           </div>
-          <Switch
-            id="global-threshold"
-            checked={threshold}
-            onCheckedChange={setThreshold}
-          />
+
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-background p-3.5">
+            <div className="space-y-0.5">
+              <Label
+                htmlFor="global-max-cap"
+                className="font-semibold text-admin-ink"
+              >
+                Maximum commission cap
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Caps commission on large shipments at the configured PLN/EUR
+                ceiling (empty field = no cap). Edit caps in{" "}
+                <Link
+                  href="/dashboard/settings"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Settings
+                </Link>{" "}
+                or per carrier.
+              </p>
+            </div>
+            <Switch
+              id="global-max-cap"
+              checked={maxCap}
+              onCheckedChange={setMaxCap}
+            />
+          </div>
         </div>
       )}
 
@@ -265,6 +296,7 @@ function GlobalForm({
                   ? { targetUpliftPercent: targetValue }
                   : {}),
                 minThresholdEnabled: threshold,
+                maxCapEnabled: maxCap,
               })
             }
           >
@@ -635,9 +667,23 @@ function CalculatorCard() {
                 {money(b.carrier)}
               </dd>
               <dt className="text-muted-foreground">Commission</dt>
-              <dd className="text-right font-semibold tabular-nums text-admin-ink">
-                {money(b.handlingFee)}
+              <dd className="flex items-center justify-end gap-2 font-semibold tabular-nums text-admin-ink">
+                {data.capApplied && (
+                  <Badge variant="warning">Capped</Badge>
+                )}
+                {data.floorApplied && (
+                  <Badge variant="neutral">Min floor</Badge>
+                )}
+                <span>{money(b.handlingFee)}</span>
               </dd>
+              {data.appliedCap != null && (
+                <>
+                  <dt className="text-xs text-muted-foreground">Active cap</dt>
+                  <dd className="text-right text-xs font-medium tabular-nums text-muted-foreground">
+                    {money(data.appliedCap)}
+                  </dd>
+                </>
+              )}
               {b.pickupFee > 0 && (
                 <>
                   <dt className="text-muted-foreground">Pickup fee</dt>

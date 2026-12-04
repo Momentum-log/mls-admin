@@ -16,42 +16,54 @@ export interface GlobalCommissionSettings {
   id?: string;
   minRatePln: number | null;
   minFlatPln: number | null;
+  maxFlatPln?: number | null;
   isEurManual: boolean;
   minRateEur: number | null;
   minFlatEur: number | null;
+  maxFlatEur?: number | null;
   /** W4. Missing on servers older than mls-server PR #24. */
   mode?: CommissionMode;
   targetUpliftPercent?: number;
-  /** Whether the minimum flat commission applies (FIXED_MARKUP only). */
+  /** Whether the minimum flat commission applies (FIXED_MARKUP & TARGET_UPLIFT). */
   minThresholdEnabled?: boolean;
+  /** Whether the maximum commission cap applies (FIXED_MARKUP & TARGET_UPLIFT). */
+  maxCapEnabled?: boolean;
 }
 
 export interface RouteCommissionOverrides {
   localMinRatePln: number | null;
   localMinFlatPln: number | null;
+  localMaxFlatPln?: number | null;
   isLocalEurManual: boolean;
   localMinRateEur: number | null;
   localMinFlatEur: number | null;
+  localMaxFlatEur?: number | null;
 
   exportMinRatePln: number | null;
   exportMinFlatPln: number | null;
+  exportMaxFlatPln?: number | null;
   isExportEurManual: boolean;
   exportMinRateEur: number | null;
   exportMinFlatEur: number | null;
+  exportMaxFlatEur?: number | null;
 
   importMinRatePln: number | null;
   importMinFlatPln: number | null;
+  importMaxFlatPln?: number | null;
   isImportEurManual: boolean;
   importMinRateEur: number | null;
   importMinFlatEur: number | null;
+  importMaxFlatEur?: number | null;
 
   // The server names the international route `intl`, unlike the commission
   // stage (`international`). Sending `international*` here saved nothing.
   intlMinRatePln: number | null;
   intlMinFlatPln: number | null;
+  intlMaxFlatPln?: number | null;
   isIntlEurManual: boolean;
   intlMinRateEur: number | null;
   intlMinFlatEur: number | null;
+  intlMaxFlatEur?: number | null;
 }
 
 export interface CarrierCommissionSettings extends RouteCommissionOverrides {
@@ -59,9 +71,11 @@ export interface CarrierCommissionSettings extends RouteCommissionOverrides {
   carrierId: string;
   minRateThresholdPln: number | null;
   minFlatCommissionPln: number | null;
+  maxFlatCommissionPln?: number | null;
   isEurManual: boolean;
   minRateThresholdEur: number | null;
   minFlatCommissionEur: number | null;
+  maxFlatCommissionEur?: number | null;
   /** W4 override; null = use the global mode. */
   commissionMode?: CommissionMode | null;
   /** W4 override; null = use the global target. */
@@ -92,11 +106,19 @@ export interface PriceBreakdown {
 }
 
 export interface CommissionPreview {
-  settings: { mode: CommissionMode; targetUpliftPercent: number; minThresholdEnabled: boolean };
+  settings: {
+    mode: CommissionMode;
+    targetUpliftPercent: number;
+    minThresholdEnabled: boolean;
+    maxCapEnabled?: boolean;
+  };
   commission: number;
   breakdown: PriceBreakdown;
   /** total / carrier - 1, in percent. */
   upliftPercent: number;
+  floorApplied?: boolean;
+  capApplied?: boolean;
+  appliedCap?: number | null;
 }
 
 /** DHL eCommerce settings (`GET/PUT /admin/settings/dhl`). */

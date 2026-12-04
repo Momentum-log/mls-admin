@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Can } from "@/components/auth/can";
 import { Check, Loader2, ShieldAlert } from "lucide-react";
 import { GlobalCommissionSettings } from "@/types/settings";
 import {
@@ -75,9 +76,11 @@ function GlobalCommissionForm({
     initial ?? {
       minRatePln: null,
       minFlatPln: null,
+      maxFlatPln: null,
       isEurManual: false,
       minRateEur: null,
       minFlatEur: null,
+      maxFlatEur: null,
     },
   );
 
@@ -131,6 +134,19 @@ function GlobalCommissionForm({
               onChange={(e) => handleUpdate("minFlatPln", e.target.value)}
             />
           </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label className="text-xs text-muted-foreground">
+              Maximum commission (PLN)
+            </Label>
+            <Input
+              type="number"
+              min="0"
+              step="any"
+              placeholder="No cap"
+              value={settings.maxFlatPln ?? ""}
+              onChange={(e) => handleUpdate("maxFlatPln", e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
@@ -176,6 +192,19 @@ function GlobalCommissionForm({
                 onChange={(e) => handleUpdate("minFlatEur", e.target.value)}
               />
             </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-xs text-muted-foreground">
+                Maximum commission (EUR)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="Auto from PLN (empty = no cap)"
+                value={settings.maxFlatEur ?? ""}
+                onChange={(e) => handleUpdate("maxFlatEur", e.target.value)}
+              />
+            </div>
           </div>
         )}
       </SheetBody>
@@ -184,14 +213,16 @@ function GlobalCommissionForm({
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isUpdating}>
-          {isUpdating ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Check className="size-4" />
-          )}
-          Save global rules
-        </Button>
+        <Can do="staff:write" fallback="disable">
+          <Button type="submit" disabled={isUpdating}>
+            {isUpdating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Check className="size-4" />
+            )}
+            Save global rules
+          </Button>
+        </Can>
       </SheetFooter>
     </form>
   );

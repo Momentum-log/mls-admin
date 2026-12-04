@@ -2,11 +2,12 @@
 
 import { useVatMatrix } from "@/hooks/admin/use-vat";
 import { MatrixEditor } from "@/components/vat/matrix-editor";
+import { OssRatesTab } from "@/components/vat/oss-rates-tab";
 import { VatSimulator } from "@/components/vat/vat-simulator";
 import { VersionHistory } from "@/components/vat/version-history";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { History, Loader2, Play, Table2 } from "lucide-react";
+import { Globe, History, Loader2, Play, Table2 } from "lucide-react";
 
 /**
  * VAT rules: which VAT code applies for each route and client type. The
@@ -59,6 +60,10 @@ export default function VatRulesPage() {
                 <Table2 className="size-3.5" />
                 Matrix
               </TabsTrigger>
+              <TabsTrigger value="oss">
+                <Globe className="size-3.5" />
+                OSS Rates
+              </TabsTrigger>
               <TabsTrigger value="history">
                 <History className="size-3.5" />
                 History ({data.versions.length})
@@ -73,6 +78,9 @@ export default function VatRulesPage() {
           <TabsContent value="matrix" className="mt-0">
             {/* Keyed by version so a publish or revert resets the draft to the new live matrix. */}
             <MatrixEditor key={data.active.id} active={data.active.content} />
+          </TabsContent>
+          <TabsContent value="oss" className="mt-0">
+            <OssRatesTab />
           </TabsContent>
           <TabsContent value="history" className="mt-0">
             <VersionHistory versions={data.versions} active={data.active.content} />

@@ -78,10 +78,24 @@ function TaxDetail({
       </Row>
       <Row label="VAT code">
         <span className="inline-flex items-center gap-1.5">
-          <Badge variant="info">{s.vatCode}</Badge>
-          <span>{s.vatRatePercent}%</span>
+          <Badge variant="info">
+            {s.vatCode === "RC" ? "np. (RC)" : s.vatCode}
+          </Badge>
+          <span>
+            {s.vatCode === "OSS" && s.departureCountry
+              ? `VAT ${s.departureCountry} ${s.vatRatePercent}% (OSS)`
+              : `${s.vatRatePercent}%`}
+          </span>
         </span>
       </Row>
+      {s.vatCode === "OSS" && s.departureCountry && (
+        <Row label="OSS departure">
+          <span className="font-mono text-xs font-semibold">
+            {s.departureCountry}
+            {s.ossRateSnapshot ? ` · OSS v${s.ossRateSnapshot.versionNumber}` : ""}
+          </span>
+        </Row>
+      )}
       {s.matrixVersion && (
         <Row label="Matrix version">v{s.matrixVersion.version}</Row>
       )}
