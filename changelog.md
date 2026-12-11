@@ -5,6 +5,15 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-11 - Staff no longer signed out when getting rates; address step matches the quote API
+
+**Requires:** `mls-server` admin quote route `POST /api/admin/shipments/quote` (branch `fix/admin-quote-logout-and-address`).
+
+- **Fixed**: Create Shipment "Get rates" (`app/dashboard/shipments/new/page.tsx`, `lib/api/shipping/index.ts`, `types/shipping-estimate.ts`) now calls the admin quote route with the selected customer's `targetUserId`. It used to call the customer route `/shipments/get-shipping-quote` with the staff token, which the server rejects with 401 since customer tokens changed in server v6.0.0, and that 401 signed staff out mid-quote.
+- **Fixed**: the API client (`lib/api/index.ts`) only ends the staff session on a 401 from an `/admin/` route, so a 401 from any other route can no longer sign staff out.
+- **Fixed**: the address step asks only for what the quote API needs. State / Province is required only for US and CA, Postal code is optional for countries without postal codes, all-zero codes such as `00-000` are flagged, and a failed quote shows the server's reason (for example `dropoff.postalCode: Postal code is required`) instead of a generic message.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
 ## [Unreleased] - 2026-12-04 - Commissions cap, RC VIES review/policy, OSS VAT & VIU-DO export
 
 **Requires:** `mls-server` migration `20261204120000_add_max_cap_and_oss_vat` and new OSS/VAT policy endpoints.
