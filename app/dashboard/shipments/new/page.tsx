@@ -54,6 +54,12 @@ import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  SHIPMENT_CATEGORIES,
+  isShipmentCategory,
+  shipmentCategoryLabel,
+  type ShipmentCategoryKey,
+} from "@/lib/shipment-categories";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -200,6 +206,11 @@ export default function CreateShipmentPage() {
     units: "CM",
   });
 
+  // What is in the parcel (MLS #6). The server sets the DHL code from it.
+  const [itemCategory, setItemCategory] = useState<ShipmentCategoryKey | "">(
+    "",
+  );
+
   // Step 4: Rates
   const [selectedRate, setSelectedRate] = useState<ShippingRate | null>(null);
 
@@ -277,6 +288,7 @@ export default function CreateShipmentPage() {
         pickupAddress: toCarrierAddress(pickup),
         dropoffAddress: toCarrierAddress(dropoff),
         packages: [{ weight, dimensions }],
+        ...(itemCategory ? { customs: { itemCategory } } : {}),
         rate: {
           serviceType: selectedRate.serviceType,
           serviceName: selectedRate.serviceName,
@@ -322,6 +334,7 @@ export default function CreateShipmentPage() {
         return isAddressComplete(pickup) && isAddressComplete(dropoff);
       case 3:
         return (
+          isShipmentCategory(itemCategory) &&
           weight.value > 0 &&
           dimensions.length > 0 &&
           dimensions.width > 0 &&
@@ -332,7 +345,16 @@ export default function CreateShipmentPage() {
       default:
         return true;
     }
-  }, [step, selectedUser, pickup, dropoff, weight, dimensions, selectedRate]);
+  }, [
+    step,
+    selectedUser,
+    pickup,
+    dropoff,
+    itemCategory,
+    weight,
+    dimensions,
+    selectedRate,
+  ]);
 
   const stepSummary = (stepId: number): string => {
     if (stepId === step) return "In progress";
@@ -345,7 +367,14 @@ export default function CreateShipmentPage() {
           ? `${pickup.city}, ${pickup.countryCode} → ${dropoff.city}, ${dropoff.countryCode}`
           : "";
       case 3:
-        return weight.value > 0 ? `${weight.value} ${weight.units}` : "";
+        return weight.value > 0
+          ? [
+              shipmentCategoryLabel({ itemCategory }),
+              `${weight.value} ${weight.units}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "";
       case 4:
         return selectedRate
           ? `${selectedRate.serviceName} · ${formatCurrency(selectedRate.currency, selectedRate.actualPrice)}`
@@ -545,6 +574,35 @@ export default function CreateShipmentPage() {
             {/* Step 3: Package Details */}
             {step === 3 && (
               <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="pkg-category"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    What are you shipping?
+                  </Label>
+                  <Select
+                    value={itemCategory}
+                    onValueChange={(v) =>
+                      setItemCategory(isShipmentCategory(v) ? v : "")
+                    }
+                  >
+                    <SelectTrigger id="pkg-category" className="w-full">
+                      <SelectValue placeholder="Choose a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SHIPMENT_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.key} value={cat.key}>
+                          {cat.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[12px] text-admin-subtle">
+                    Categories DHL has no code for are sent to DHL as Other.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label
