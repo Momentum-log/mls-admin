@@ -47,6 +47,11 @@ function formatLocation(loc: AdminLead["pickupLocation"]): string {
   return `${lines}, ${loc.city}, ${loc.stateOrProvinceCode} ${loc.postalCode}, ${loc.countryCode}`;
 }
 
+/** City and country only, for the journey line on a multi-leg option. */
+function shortPlace(loc: AdminLead["pickupLocation"]): string {
+  return [loc.city, loc.countryCode].filter(Boolean).join(", ");
+}
+
 /**
  * A slide-out sheet displaying full details for a single shipping estimate.
  * Includes locations, package info, the options the customer saw (leg by
@@ -190,7 +195,12 @@ export default function EstimateDetailSheet({
           </Card>
 
           {/* Options the customer saw, leg by leg */}
-          <QuoteOptionsCard options={estimate.quoteOptions} />
+          <QuoteOptionsCard
+            options={estimate.quoteOptions}
+            unusedRoutes={estimate.unusedRoutes}
+            pickup={shortPlace(estimate.pickupLocation)}
+            dropoff={shortPlace(estimate.dropoffLocation)}
+          />
 
           {/* Rates */}
           <Card>

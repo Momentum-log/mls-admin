@@ -94,7 +94,7 @@ export interface ShippingQuoteResponse {
   /** Persisted estimate id — pass this to the proxy endpoint to link the shipment. */
   estimateId: string;
   rates: ShippingRate[];
-  /** Customer-facing Fastest/Balanced/Economy tiers. Unused by the admin wizard. */
+  /** Customer-facing Express/Economy/Ground tiers. Unused by the admin wizard. */
   tiers?: Record<string, unknown>;
   errors?: CarrierError[];
   guestId?: string | null;

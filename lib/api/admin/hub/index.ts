@@ -2,6 +2,7 @@ import apiClient from "../../index";
 import type {
   HubConfig,
   HubToggleResponse,
+  TierWindows,
   SortingCenter,
   CreateSortingCenterPayload,
   UpdateSortingCenterPayload,
@@ -58,6 +59,25 @@ export const setCompeteBestPrice = async (
   const { data } = await apiClient.put<HubToggleResponse>(
     `${BASE_ROUTE}/compete`,
     { enabled },
+  );
+  return data;
+};
+
+/**
+ * Sets the delivery window customers see for Express, Economy and Ground.
+ * The server rejects a window that starts after it ends, or a tier that ends
+ * before the one above it.
+ *
+ * Requires `staff:write`.
+ *
+ * @param windows - All three windows.
+ */
+export const setTierWindows = async (
+  windows: TierWindows,
+): Promise<{ tierWindows: TierWindows }> => {
+  const { data } = await apiClient.put<{ tierWindows: TierWindows }>(
+    `${BASE_ROUTE}/tiers`,
+    windows,
   );
   return data;
 };

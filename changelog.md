@@ -5,6 +5,17 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-11 - Delivery options, hub handling, and a clearer multi-leg lead record
+
+**Requires:** `mls-server` branch `feat/5-8-tiers-handling` (`PUT /api/admin/settings/hub/tiers`, `tierWindows` on `GET /api/admin/settings/hub`, `unusedRoutes` and `via` on `GET /api/admin/leads`).
+
+- **Added** (#5): "Delivery options" card on Hub and routing (`components/hub/tier-windows-card.tsx`). Staff set the business-day window customers see for Express, Economy and Ground (defaults 3-5, 5-7, 7-10). Checks the same rules as the server before saving.
+- **Changed** (#8): the sorting centre sheet's "Dwell days" is now "Hub handling" with Same day (1 day: second leg created on arrival, picked up next day), Next day (2 days) and Custom. Still saves `dwellDays`; the table and active centre card say "Handling".
+- **Changed** (#3): a multi-leg option is badged "Multi-leg, N legs" and shows the journey: pickup, the Momentum centre (name, city, country), drop-off. Each leg lists carrier rate, commission, VAT and leg total. Direct options are unchanged.
+- **Added** (#3): "Searched but not shown" lists every route that was priced but not offered, with its price, days and the reason, and opens to show its legs. Older leads have none.
+- **Types**: `TierKey`, `DayWindow`, `TierWindows`, `HubConfig.tierWindows` in `types/hub.ts`; `AdminHubCentre`, `AdminUnusedRoute`, `AdminLead.unusedRoutes`, and the Express / Economy / Ground tier keys (legacy kept) in `types/admin-user-resources.ts`. `setTierWindows` and `useSetTierWindows`.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
 ## [Unreleased] - 2026-12-11 - Lead record shows every option the customer saw, leg by leg
 
 **Requires:** `mls-server` `quoteOptions` on `GET /api/admin/leads` (branch `feat/3-lead-quote-breakdown`). Without it the new card says no options were saved.
