@@ -104,6 +104,45 @@ export interface AdminLeadRate {
   warnings?: string[];
 }
 
+/** One carrier leg of an option the customer was shown. */
+export interface AdminQuoteOptionLeg {
+  sequence: number;
+  carrier: string;
+  carrierCode: string;
+  service: string;
+  serviceType: string;
+  /** ISO country the leg starts in; null when unknown. */
+  fromCountry: string | null;
+  toCountry: string | null;
+  transitDays: { min: number; max: number };
+  carrierPrice: number;
+  /** Our commission on this leg. */
+  markup: number;
+  net: number;
+  vat: number | null;
+  total: number | null;
+  currency: string;
+  fulfillmentMode?: string;
+}
+
+/** An option (Fastest, Balanced or Economy) exactly as the customer saw it. */
+export interface AdminQuoteOption {
+  tier: "fastest" | "balanced" | "economy";
+  label: string;
+  routingRef: string;
+  kind: "direct" | "hub";
+  legs: AdminQuoteOptionLeg[];
+  transitDays: { min: number; max: number };
+  carrierPrice: number;
+  markup: number;
+  net: number;
+  vatRatePercent: number | null;
+  vat: number | null;
+  total: number;
+  currency: string;
+  shownToClient: true;
+}
+
 /** A single lead (estimate) returned by `GET /api/admin/leads`. */
 export interface AdminLead {
   id: string;
@@ -118,6 +157,8 @@ export interface AdminLead {
   phone: string | null;
   fullPayload: unknown;
   fullResponse: unknown;
+  /** Every option the customer was shown, leg by leg. Older servers omit it. */
+  quoteOptions?: AdminQuoteOption[];
   converted: boolean;
   userId: string | null;
   guestId: string | null;
