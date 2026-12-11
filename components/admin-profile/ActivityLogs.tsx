@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMyActivityLogs } from "@/hooks/admin-profile/use-admin-profile";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ActivityLog } from "@/types/profile";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Activity, ChevronDown, ChevronUp } from "lucide-react";
 
 /** Older log rows carry `createdAt`/`path` instead of `timestamp`/`resource`. */
 type LegacyActivityLog = ActivityLog & { createdAt?: string; path?: string };
@@ -33,39 +35,41 @@ function ActivityLogItem({ log }: { log: LegacyActivityLog }) {
   const isValidDate = timestampStr && !isNaN(new Date(timestampStr).getTime());
 
   return (
-    <div className="relative group">
-      <div className="absolute w-3 h-3 bg-brand-blue rounded-full -left-[29px] top-1.5 shadow-[0_0_0_4px_var(--background)] transition-transform group-hover:scale-110" />
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-foreground">
+    <li className="grid grid-cols-[auto_1fr] gap-x-4 items-start text-sm py-2 border-b border-border/50 last:border-b-0">
+      <span className="text-xs font-mono font-semibold text-muted-foreground pt-0.5 tabular-nums whitespace-nowrap">
+        {isValidDate ? format(new Date(timestampStr), "MMM d, HH:mm") : "—"}
+      </span>
+      <div className="min-w-0 flex flex-col gap-1">
+        <span className="text-sm font-medium text-foreground break-words">
           {log.action || `Accessed ${log.resource || log.path}`}
         </span>
-        <span className="text-xs text-brand-blue/80 font-medium">
-          {isValidDate
-            ? format(new Date(timestampStr), "EEEE, MMMM d, yyyy • h:mm:ss a")
-            : "Unknown time"}
-        </span>
+        {isValidDate && (
+          <span className="text-[11px] text-muted-foreground">
+            {format(new Date(timestampStr), "EEEE, MMMM d, yyyy · h:mm:ss a")}
+          </span>
+        )}
 
         {hasDetails && (
-          <div className="mt-1">
+          <div className="mt-0.5">
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
-              className="text-xs text-muted-foreground flex items-center hover:text-brand-blue transition-colors"
+              className="text-xs font-semibold text-muted-foreground inline-flex items-center hover:text-primary transition-colors"
             >
               {showDetails ? (
                 <>
-                  <ChevronUp className="h-3 w-3 mr-1" />
-                  Hide Details
+                  <ChevronUp className="h-3 w-3 mr-1" aria-hidden="true" />
+                  Hide details
                 </>
               ) : (
                 <>
-                  <ChevronDown className="h-3 w-3 mr-1" />
-                  View Details
+                  <ChevronDown className="h-3 w-3 mr-1" aria-hidden="true" />
+                  View details
                 </>
               )}
             </button>
             {showDetails && (
-              <div className="mt-2 text-xs bg-muted/40 p-2 rounded-md border border-border/50 text-muted-foreground overflow-x-auto">
+              <div className="mt-1.5 text-xs bg-muted/40 p-2.5 rounded-lg border border-border text-muted-foreground overflow-x-auto">
                 <pre className="font-mono m-0 whitespace-pre-wrap">
                   {typeof parsedDetails === "object"
                     ? JSON.stringify(parsedDetails, null, 2)
@@ -76,13 +80,14 @@ function ActivityLogItem({ log }: { log: LegacyActivityLog }) {
           </div>
         )}
       </div>
-    </div>
+    </li>
   );
 }
 
 export function ActivityLogs() {
   const [page, setPage] = useState(1);
   const [accumulatedLogs, setAccumulatedLogs] = useState<ActivityLog[]>([]);
+  const { hasPermission } = usePermissions();
 
   const { data, isLoading, isFetching } = useMyActivityLogs({
     page,
@@ -102,40 +107,48 @@ export function ActivityLogs() {
 
   if (isLoading && page === 1) {
     return (
-      <div className="text-sm text-muted-foreground p-4 text-center">
+      <div className="text-sm text-muted-foreground py-6 text-center">
         Loading activities...
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       {accumulatedLogs.length === 0 ? (
-        <div className="p-4 rounded-xl bg-muted/30 border border-border/40 text-center text-sm text-muted-foreground">
+        <div className="p-4 rounded-xl bg-muted/30 border border-border text-center text-sm text-muted-foreground">
           No recent activity found.
         </div>
       ) : (
-        <div className="relative border-l-2 border-brand-blue/20 ml-3 pl-6 py-2 space-y-6 flex flex-col">
+        <ul className="list-none m-0 p-0 flex flex-col">
           {accumulatedLogs.map((log, index) => (
             <ActivityLogItem key={`${log.id}-${index}`} log={log} />
           ))}
-        </div>
+        </ul>
       )}
 
       {data?.pagination &&
         data.pagination.page < data.pagination.totalPages && (
-          <div className="flex justify-center pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={isFetching}
-              className="w-full text-brand-blue border-brand-blue/20 bg-brand-blue/5 hover:bg-brand-blue/10 transition-colors"
-            >
-              {isFetching ? "Loading..." : "Load More Activity"}
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => p + 1)}
+            disabled={isFetching}
+            className="w-full h-9 rounded-xl border-border bg-white text-foreground font-semibold hover:bg-muted/50"
+          >
+            {isFetching ? "Loading..." : "Load more activity"}
+          </Button>
         )}
+
+      {hasPermission("staff:read") && (
+        <Link
+          href="/dashboard/activity-logs"
+          className="inline-flex items-center justify-start gap-2 h-10 px-3 rounded-xl text-sm font-bold text-foreground/80 hover:bg-muted/70 hover:text-foreground transition-colors"
+        >
+          <Activity className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          See all in Activity log
+        </Link>
+      )}
     </div>
   );
 }

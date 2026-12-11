@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/auth/use-auth";
-import { User, Mail, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 
 export function ProfileDetails() {
   const { data: user } = useMe();
@@ -9,32 +9,38 @@ export function ProfileDetails() {
   if (!user) return null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-1.5 p-4 rounded-xl bg-muted/30 border border-border/40">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-          <User className="h-4 w-4" />
-          <span>Full Name</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] leading-[18px] font-semibold text-foreground/80">
+          Full name
+        </span>
+        <div className="flex items-center h-10 px-3 rounded-[10px] border border-border bg-muted/30 text-sm font-medium text-foreground">
+          {user.name}
         </div>
-        <p className="font-medium text-foreground">{user.name}</p>
       </div>
 
-      <div className="flex flex-col gap-1.5 p-4 rounded-xl bg-muted/30 border border-border/40">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-          <Mail className="h-4 w-4" />
-          <span>Email Address</span>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] leading-[18px] font-semibold text-foreground/80">
+          Email
+        </span>
+        <div className="flex items-center h-10 px-3 rounded-[10px] border border-border bg-muted/30 text-sm font-medium text-muted-foreground">
+          {user.email}
         </div>
-        <p className="font-medium text-foreground">{user.email}</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Email modifications are disabled.
-        </p>
+        <span className="text-xs text-muted-foreground">
+          Ask a Super Administrator to change it.
+        </span>
       </div>
 
-      <div className="flex flex-col gap-1.5 p-4 rounded-xl bg-muted/30 border border-border/40">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-          <Shield className="h-4 w-4" />
-          <span>Role</span>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] leading-[18px] font-semibold text-foreground/80">
+          Role
+        </span>
+        <div className="flex items-center gap-2 h-10 px-3 rounded-[10px] border border-border bg-muted/30">
+          <span className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full bg-info-bg text-info-fg text-[11px] font-bold">
+            <Shield className="h-3 w-3" aria-hidden="true" />
+            {user.role}
+          </span>
         </div>
-        <p className="font-medium text-foreground">{user.role}</p>
       </div>
     </div>
   );

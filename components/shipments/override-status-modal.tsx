@@ -22,8 +22,13 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Bell, BellOff, RefreshCcw, Shield } from "lucide-react";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  AlertTriangle,
+  Check,
+  Eye,
+  PencilLine,
+} from "lucide-react";
 import {
   getShipmentStatusMeta,
   getShipmentStatusOptions,
@@ -36,6 +41,8 @@ import {
 interface OverrideStatusModalProps {
   /** UUID of the shipment to update. */
   shipmentId: string | null;
+  /** Optional tracking number shown in the header. */
+  trackingNumber?: string;
   /** Current status of the shipment (used for display context). */
   currentStatus: string;
   /** Current carrier sync toggle state. */
@@ -59,10 +66,11 @@ interface OverrideStatusModalProps {
  * - Full status selection with human-readable descriptions.
  * - Carrier sync toggle to stop/allow automated carrier tracking updates.
  * - Notification toggle to control whether the user is emailed about the change.
- * - Confirmation warnings for destructive actions (CANCELLED, FAILED).
+ * - Customer-visible dashed yellow preview note + terminal status warning.
  */
 export function OverrideStatusModal({
   shipmentId,
+  trackingNumber,
   currentStatus,
   currentSync,
   isOpen,
@@ -102,9 +110,10 @@ export function OverrideStatusModal({
     }
   }
 
+  const selectedMeta = getShipmentStatusMeta(status);
   // The four failure states carry the destructive badge variant; COMPLETED is
   // terminal too but is not a bad outcome, so it gets no warning.
-  const isDestructive = getShipmentStatusMeta(status).variant === "destructive";
+  const isDestructive = selectedMeta.variant === "destructive";
   const hasChanged = status !== currentStatus;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -133,38 +142,45 @@ export function OverrideStatusModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-brand-blue" />
-            Manual Status Override
-          </DialogTitle>
-          <DialogDescription>
-            Force this shipment into a new status. This overrides the automated
-            carrier lifecycle and logs the action in the audit trail.
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[540px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="gap-3">
+          <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-info-bg text-info-fg">
+            <PencilLine className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+              Override status
+              {trackingNumber ? (
+                <span className="ml-1.5 font-mono text-base font-semibold text-admin-subtle">
+                  · {trackingNumber}
+                </span>
+              ) : null}
+            </DialogTitle>
+            <DialogDescription>
+              Force this shipment into a new status and log the change in the audit trail.
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Current Status */}
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Current Status:</span>
-            <Badge variant="outline">{currentStatus}</Badge>
+          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-sm">
+            <span className="font-medium text-admin-subtle">Current status</span>
+            <StatusBadge status={currentStatus} small />
           </div>
 
           {/* New Status Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="status-select">New Status</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="status-select" className="text-[13px] font-semibold text-admin-strong">
+              New status
+            </Label>
             <Select value={status} onValueChange={setStatus}>
-              {/* Full width with a solid background: the trigger used to copy
-                  each option's description, grow past the dialog and show the
-                  page through it. */}
-              <SelectTrigger id="status-select" className="w-full bg-background">
+              <SelectTrigger id="status-select" className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent
                 position="popper"
-                className="max-h-72 w-(--radix-select-trigger-width) bg-white"
+                className="max-h-72 w-(--radix-select-trigger-width) bg-card"
               >
                 {statusOptions.map((s) => (
                   <SelectItem
@@ -173,118 +189,116 @@ export function OverrideStatusModal({
                     description={s.description}
                     className="items-start"
                   >
-                    <span className="font-medium">{s.label}</span>
+                    <span className="font-semibold">{s.label}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Shown to the customer: the step on their tracking page and in the email. */}
-          <div className="space-y-2">
-            <Label htmlFor="status-location">Where is the parcel? (optional)</Label>
+          {/* Location & Customer Note */}
+          <div className="space-y-1.5">
+            <Label htmlFor="status-location" className="text-[13px] font-semibold text-admin-strong">
+              Location <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
             <Input
               id="status-location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Lagos hub"
+              placeholder="City or facility (e.g. Łódź hub)"
               maxLength={120}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="status-note">Note for the customer (optional)</Label>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="status-note" className="text-[13px] font-semibold text-admin-strong">
+              Note for the customer <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
             <Textarea
               id="status-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Left Lagos on today's flight to Warsaw"
+              placeholder="Shown on their tracking page"
               maxLength={500}
               rows={2}
             />
-            <p className="text-xs text-muted-foreground">
-              Shown on the customer&apos;s tracking page with this status, and in
-              the email when Notify User is on.
-            </p>
+          </div>
+
+          {/* Toggles */}
+          <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <Label
+                  htmlFor="sync-toggle"
+                  className="cursor-pointer text-[13px] font-semibold text-admin-strong"
+                >
+                  Keep carrier tracking sync on
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  When off, automated carrier updates are ignored.
+                </p>
+              </div>
+              <Switch
+                id="sync-toggle"
+                checked={trackingSyncEnabled}
+                onCheckedChange={setTrackingSyncEnabled}
+              />
+            </div>
+
+            <div className="border-t border-admin-line-soft pt-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <Label
+                    htmlFor="notify-toggle"
+                    className="cursor-pointer text-[13px] font-semibold text-admin-strong"
+                  >
+                    Email the customer
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Send an email notification about this status change.
+                  </p>
+                </div>
+                <Switch
+                  id="notify-toggle"
+                  checked={notify}
+                  onCheckedChange={setNotify}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Destructive warning */}
           {isDestructive && hasChanged && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-              <p className="text-sm text-destructive">
-                Setting status to <strong>{status}</strong> is a terminal
-                action. Carrier sync will be automatically disabled. The user{" "}
-                {notify ? "will" : "will NOT"} be notified.
-              </p>
+            <div className="mls-note mls-note-danger">
+              <AlertTriangle />
+              <span>
+                Setting status to <strong>{selectedMeta.label}</strong> is a
+                terminal action. Carrier sync will be disabled automatically.
+              </span>
             </div>
           )}
 
-          {/* Carrier Sync Toggle */}
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div className="flex items-center gap-2">
-              <RefreshCcw className="h-4 w-4 text-muted-foreground" />
-              <div className="space-y-0.5">
-                <Label
-                  htmlFor="sync-toggle"
-                  className="text-sm font-medium cursor-pointer"
-                >
-                  Carrier Tracking Sync
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  When disabled, automated carrier updates are ignored.
-                </p>
-              </div>
-            </div>
-            <Switch
-              id="sync-toggle"
-              checked={trackingSyncEnabled}
-              onCheckedChange={setTrackingSyncEnabled}
-            />
+          {/* Customer-visible preview */}
+          <div className="mls-note mls-note-cust">
+            <Eye />
+            <span>
+              <strong>Customer sees:</strong> &ldquo;{selectedMeta.label}&rdquo; on
+              their tracking page
+              {notify ? " and gets an email." : "; no email is sent."}
+            </span>
           </div>
 
-          {/* Notification Toggle */}
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div className="flex items-center gap-2">
-              {notify ? (
-                <Bell className="h-4 w-4 text-brand-blue" />
-              ) : (
-                <BellOff className="h-4 w-4 text-muted-foreground" />
-              )}
-              <div className="space-y-0.5">
-                <Label
-                  htmlFor="notify-toggle"
-                  className="text-sm font-medium cursor-pointer"
-                >
-                  Notify User
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Send an email notification to the user about this status
-                  change.
-                </p>
-              </div>
-            </div>
-            <Switch
-              id="notify-toggle"
-              checked={notify}
-              onCheckedChange={setNotify}
-            />
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <DialogFooter className="pt-1">
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isPending || !hasChanged}
               variant={isDestructive ? "destructive" : "default"}
-              className={
-                !isDestructive
-                  ? "bg-brand-blue hover:bg-brand-blue/90"
-                  : undefined
-              }
             >
-              {isPending ? "Updating..." : "Confirm Update"}
+              <Check className="size-4" />
+              {isPending ? "Applying…" : "Apply override"}
             </Button>
           </DialogFooter>
         </form>

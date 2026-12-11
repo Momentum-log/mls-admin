@@ -19,7 +19,7 @@ export const EXAMPLE_MESSAGES: ExampleMessage[] = [
     preheader: "Shipping from Poland to the UK and Europe, made simple",
     bodyHtml: [
       "<h2>Shipping made simple, from Poland to Europe</h2>",
-      "<p>Hello [Name],</p>",
+      "<p>Hello {{firstName}},</p>",
       "<p>I'm [Your name] from <strong>Momentum Logistics Services</strong>. We help people and businesses in Poland send parcels to the UK and across Europe, with DHL and FedEx at prices agreed upfront.</p>",
       "<p>Here is what you get with us:</p>",
       "<ul>",
@@ -38,7 +38,7 @@ export const EXAMPLE_MESSAGES: ExampleMessage[] = [
     preheader: "What is changing and what it means for you",
     bodyHtml: [
       "<h2>[What is changing]</h2>",
-      "<p>Hello [Name],</p>",
+      "<p>Hello {{firstName}},</p>",
       "<p>We want to let you know that [describe the change and when it happens].</p>",
       "<blockquote><p>Shipments already in transit are not affected.</p></blockquote>",
       "<p>If you have any questions, reply to this email and our team will help.</p>",
@@ -49,6 +49,6 @@ export const EXAMPLE_MESSAGES: ExampleMessage[] = [
     label: "Blank message",
     subject: "",
     preheader: "",
-    bodyHtml: "<p>Hello [Name],</p><p></p>",
+    bodyHtml: "<p>Hello {{firstName}},</p><p></p>",
   },
 ];

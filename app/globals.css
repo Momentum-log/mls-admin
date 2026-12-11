@@ -122,62 +122,192 @@
 
 :root {
   --radius: 0.625rem;
-  --family-primary: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  --family-secondary: "WorkSans", ui-sans-serif, system-ui, sans-serif;
+  --family-primary: "Satoshi", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --family-secondary: "WorkSans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--family-primary);
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Light background */
-  --background: #ffffff;
+  /* Brand palette (Momentum Design System) */
+  --brand-blue: #005db1;
+  --brand-blue-hover: #004a8d;
+  --brand-yellow: #fcb417;
+  --accent-dark: #8b5cf6;
+  --accent-light: #c3b4fc;
+
+  /* Neutrals */
+  --white: #ffffff;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-900: #111827;
+
+  /* Semantic status tokens */
+  --success: #16a34a;
+  --success-bg: #dcfce7;
+  --success-soft: #f0fdf4;
+  --success-fg: #15803d;
+  --info: #2563eb;
+  --info-bg: #dbeafe;
+  --info-fg: #1d4ed8;
+  --warning: var(--brand-yellow);
+  --warning-bg: #fef3c7;
+  --warning-fg: #92400e;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-tint: #fee2e2;
+  --danger-border: #fecaca;
+  --danger-fg: #b91c1c;
+  --violet-bg: #ede9fe;
+  --violet-fg: #5b21b6;
+
+  /* Customer-visible note surface */
+  --note-cust-bg: #fffbeb;
+  --note-cust-fg: #78350f;
+
+  /* Field border & focus ring tokens */
+  --field-border-idle: #a9cbec;
+  --field-ring: var(--field-border-idle);
+  --field-ring-focus: #3b82d6;
+  --field-ring-danger: #fca5a5;
+
+  /* Solid status badge fills (MLS.StatusBadge) */
+  --badge-info: #2563eb;
+  --badge-success: #16a34a;
+  --badge-warning: #fcb417;
+  --badge-danger: #dc2626;
+  --badge-neutral: #4b5563;
+  --badge-expired: #dc2626;
+  --badge-paid: #16a34a;
+  --on-badge: #ffffff;
+  --on-badge-warning: #171717;
+
+  /* Admin console layout & density tokens (admin.css) */
+  --a-row: 44px;
+  --a-radius: 16px;
+  --a-gap: 20px;
+  --a-brand: var(--brand-blue);
+  --a-accent: var(--brand-yellow);
+  --a-ink: var(--gray-900);
+  --a-body: #171717;
+  --a-muted: var(--gray-500);
+  --a-line: var(--gray-200);
+  --a-line-soft: var(--gray-100);
+  --a-canvas: var(--gray-50);
+  --a-tint: #eef5fc;
+
+  /* App canvas & surfaces (shadcn / Tailwind v4 tokens) */
+  --background: var(--a-canvas);
   --foreground: #171717;
-  /* Cards & Popovers */
   --card: #ffffff;
   --card-foreground: #171717;
   --popover: #ffffff;
   --popover-foreground: #171717;
+
   /* Primary → Brand Blue */
-  --primary: #005db1;
+  --primary: var(--brand-blue);
   --primary-foreground: #ffffff;
-  /* Secondary → Brand Yellow tints */
+
+  /* Secondary → Soft yellow surface (buttons use --brand-yellow directly) */
   --secondary: #fef9ec;
   --secondary-foreground: #171717;
+
   /* Muted */
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
+  --muted: var(--gray-100);
+  --muted-foreground: var(--gray-500);
+
   /* Accent → Accent Dark / Light */
   --accent: #f3f0ff;
   --accent-foreground: #8b5cf6;
+
   /* Destructive */
-  --destructive: #dc2626;
+  --destructive: var(--danger);
+
   /* Borders & Inputs */
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #005db1;
+  --border: var(--gray-200);
+  --input: var(--gray-200);
+  --ring: var(--brand-blue);
+
   /* Charts */
   --chart-1: #005db1;
   --chart-2: #fcb417;
   --chart-3: #8b5cf6;
   --chart-4: #c3b4fc;
   --chart-5: #f59e0b;
-  /* Sidebar → Light with brand-blue active */
+
+  /* Sidebar → White rail with brand-blue active */
   --sidebar: #ffffff;
   --sidebar-foreground: #171717;
   --sidebar-primary: #005db1;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eff6ff;
+  --sidebar-accent: #eef5fc;
   --sidebar-accent-foreground: #005db1;
-  --sidebar-border: #e5e5e5;
+  --sidebar-border: #e5e7eb;
   --sidebar-ring: #005db1;
 }
 
 @theme inline {
   --font-sans: var(--family-primary);
+  --font-heading: var(--font-heading);
   --font-primary: var(--family-primary);
   --font-secondary: var(--family-secondary);
-  --color-background: #ffffff;
-  --color-foreground: #171717;
-  --color-brand-blue: #005db1;
-  --color-brand-yellow: #fcb417;
-  --color-accent-dark: #8b5cf6;
-  --color-accent-light: #c3b4fc;
+  --font-mono: var(--font-mono);
+
+  /* Core shadcn colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-blue-hover: var(--brand-blue-hover);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-accent-dark: var(--accent-dark);
+  --color-accent-light: var(--accent-light);
+
+  /* Semantic status colors */
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-soft: var(--success-soft);
+  --color-success-fg: var(--success-fg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-border: var(--danger-border);
+  --color-danger-fg: var(--danger-fg);
+  --color-violet-bg: var(--violet-bg);
+  --color-violet-fg: var(--violet-fg);
+
+  /* Solid badge colors */
+  --color-badge-info: var(--badge-info);
+  --color-badge-success: var(--badge-success);
+  --color-badge-warning: var(--badge-warning);
+  --color-badge-danger: var(--badge-danger);
+  --color-badge-neutral: var(--badge-neutral);
+  --color-badge-expired: var(--badge-expired);
+  --color-badge-paid: var(--badge-paid);
+  --color-on-badge: var(--on-badge);
+  --color-on-badge-warning: var(--on-badge-warning);
+
+  /* Admin console semantic colors */
+  --color-admin-ink: var(--a-ink);
+  --color-admin-strong: var(--gray-700);
+  --color-admin-subtle: var(--gray-600);
+  --color-admin-muted: var(--a-muted);
+  --color-admin-line: var(--a-line);
+  --color-admin-line-soft: var(--a-line-soft);
+  --color-admin-canvas: var(--a-canvas);
+  --color-admin-tint: var(--a-tint);
+
+  /* Sidebar & charts */
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -191,6 +321,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+
+  /* UI primitives */
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -207,6 +339,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* Radii */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -216,14 +350,14 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-/* Heading Styles */
+/* Heading Styles — Satoshi per Momentum Admin design system */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-  font-family: var(--family-secondary);
+  font-family: var(--font-heading);
 }
 
 body,
@@ -231,21 +365,26 @@ input,
 button,
 textarea,
 select {
-  font-family: var(--family-primary);
+  font-family: var(--font-sans);
 }
 
 button {
-  cursor: pointer !important;
+  cursor: pointer;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 /* Hide scrollbar while allowing scrolling */
 .scrollbar-hide {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Chrome, Safari and Opera */
+  display: none;
 }
 
 @layer base {
@@ -253,8 +392,115 @@ button {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
+}
+
+/* ─── Momentum Admin Utility Classes (from admin.css) ─────────────────────── */
+
+/* Field: thin 1px light-blue border at rest; 2px brand-blue inner border (via inset) + white gap + outer ring on focus/open */
+.mls-field {
+  border: 1px solid var(--field-border-idle);
+  background-color: var(--card);
+  box-shadow: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.mls-field:focus,
+.mls-field:focus-visible,
+.mls-field:focus-within,
+.mls-field[data-state="open"],
+.mls-field[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--a-brand);
+  box-shadow:
+    inset 0 0 0 1px var(--a-brand),
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--field-border-idle);
+}
+
+.mls-field[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: none;
+}
+
+.mls-field[aria-invalid="true"]:focus,
+.mls-field[aria-invalid="true"]:focus-visible,
+.mls-field[aria-invalid="true"]:focus-within,
+.mls-field[aria-invalid="true"][data-state="open"],
+.mls-field[aria-invalid="true"][aria-expanded="true"] {
+  border-color: var(--danger);
+  box-shadow:
+    inset 0 0 0 1px var(--danger),
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--field-ring-danger);
+}
+
+/* Callout & visibility note boxes */
+.mls-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.mls-note > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mls-note-info {
+  background-color: var(--info-bg);
+  color: var(--info-fg);
+}
+
+.mls-note-warn {
+  background-color: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.mls-note-danger {
+  background-color: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.mls-note-ok {
+  background-color: var(--success-soft);
+  color: var(--success-fg);
+}
+
+.mls-note-cust {
+  background-color: var(--note-cust-bg);
+  border: 1px dashed var(--a-accent);
+  color: var(--note-cust-fg);
+}
+
+/* Eyebrow & keyboard hint helpers */
+.mls-eyebrow {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--a-brand);
+}
+
+.mls-kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border: 1px solid var(--a-line);
+  border-radius: 6px;
+  background-color: var(--a-canvas);
+  color: var(--gray-600);
 }
 
 /* Rich text editor (Emails page): readable defaults close to the sent email. */
@@ -267,5 +513,5 @@ button {
 .mls-editor li + li { margin-top: 0.25em; }
 .mls-editor a { color: var(--color-brand-blue); text-decoration: underline; }
 .mls-editor a.btn { display: inline-block; padding: 0.45em 1.1em; border-radius: 6px; background: var(--color-brand-blue); color: #fff; text-decoration: none; font-weight: 600; }
-.mls-editor blockquote { border-left: 4px solid #fcb417; background: #fff8e6; padding: 0.5em 0.9em; color: #5a4a1a; }
+.mls-editor blockquote { border-left: 4px solid var(--brand-yellow); background: #fff8e6; padding: 0.5em 0.9em; color: #5a4a1a; }
 .mls-editor hr { border: 0; border-top: 1px solid var(--border); margin: 1.25em 0; }

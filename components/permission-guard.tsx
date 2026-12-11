@@ -38,6 +38,7 @@ const routePermissions: Record<string, string | string[]> = {
   "/dashboard/vat-rules": "staff:read",
   "/dashboard/vat-reviews": "staff:read",
   "/dashboard/momentum": "staff:read",
+  "/dashboard/discounts": "staff:read",
   // Least specific, so it only applies to the overview itself and to any
   // sub-route not named above.
   "/dashboard": "dashboard:read",

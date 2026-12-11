@@ -77,6 +77,8 @@ export interface ManualLabelPayload {
   pickupCloseTime?: string;
   pickupConfirmationCode?: string;
   serviceName?: string;
+  overrideCarrierId?: string;
+  overrideCarrierPrice?: number;
   notes?: string;
 }
 

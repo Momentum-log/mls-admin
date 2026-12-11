@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -54,8 +54,10 @@ function FulfilmentModeForm({
     <>
       <div className="space-y-5">
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Set to</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Set to
+          </legend>
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {(
               [
                 [
@@ -72,20 +74,22 @@ function FulfilmentModeForm({
             ).map(([value, title, hint]) => (
               <label
                 key={value}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${
-                  mode === value ? "border-brand-blue bg-brand-blue/5" : ""
+                className={`flex cursor-pointer gap-3 rounded-xl border p-3.5 text-sm transition-colors ${
+                  mode === value
+                    ? "border-brand-blue bg-admin-tint"
+                    : "border-border bg-card hover:bg-muted/40"
                 }`}
               >
                 <input
                   type="radio"
                   name="fulfilment-mode"
-                  className="mt-0.5"
+                  className="mt-0.5 accent-brand-blue"
                   checked={mode === value}
                   onChange={() => setMode(value)}
                 />
                 <span>
-                  <span className="font-medium">{title}</span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="font-bold text-admin-ink">{title}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {hint}
                   </span>
                 </span>
@@ -96,12 +100,14 @@ function FulfilmentModeForm({
 
         <fieldset className="space-y-2">
           <div className="flex items-center justify-between">
-            <legend className="text-sm font-medium">For these carriers</legend>
+            <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              For these carriers
+            </legend>
             <Button
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0"
+              className="h-auto p-0 text-xs"
               onClick={() =>
                 setSelected(
                   allChosen ? new Set() : new Set(choosable.map((c) => c.id)),
@@ -111,16 +117,18 @@ function FulfilmentModeForm({
               {allChosen ? "Clear all" : "Select all"}
             </Button>
           </div>
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y divide-admin-line-soft rounded-xl border border-border bg-card">
             {carriers
               .filter((c) => c.slug)
               .map((carrier) => {
                 const locked = mode === "AUTOMATIC" && isAlwaysManual(carrier);
+                const alwaysManual = isAlwaysManual(carrier);
+                const current = effectiveMode(carrier);
                 const id = `fulfilment-${carrier.id}`;
                 return (
                   <li
                     key={carrier.id}
-                    className="flex items-center gap-3 px-3 py-2.5"
+                    className="flex items-center gap-3 px-3.5 py-2.5"
                   >
                     <Checkbox
                       id={id}
@@ -128,28 +136,46 @@ function FulfilmentModeForm({
                       disabled={locked}
                       onChange={(e) => toggle(carrier.id, e.target.checked)}
                     />
-                    <label htmlFor={id} className="flex-1 text-sm">
-                      <span className="font-medium">{carrier.name}</span>
+                    <label
+                      htmlFor={id}
+                      className={`flex-1 text-sm ${locked ? "opacity-60" : "cursor-pointer"}`}
+                    >
+                      <span className="font-semibold text-admin-ink">
+                        {carrier.name}
+                      </span>
                       {locked && (
                         <span className="block text-xs text-muted-foreground">
                           No carrier system, so always Manual.
                         </span>
                       )}
                     </label>
-                    <Badge variant="outline" className="text-xs">
+                    <Badge
+                      variant={
+                        alwaysManual
+                          ? "violet"
+                          : current === "MANUAL"
+                            ? "neutral"
+                            : "info"
+                      }
+                    >
                       Now:{" "}
-                      {effectiveMode(carrier) === "MANUAL"
-                        ? "Manual"
-                        : "Automatic"}
+                      {alwaysManual
+                        ? "Manual (always)"
+                        : current === "MANUAL"
+                          ? "Manual"
+                          : "Automatic"}
                     </Badge>
                   </li>
                 );
               })}
           </ul>
-          <p className="text-xs text-muted-foreground">
-            Applies to shipments paid from now on. Shipments already paid stay
-            where they are.
-          </p>
+          <div className="mls-note mls-note-info">
+            <Info />
+            <span>
+              Applies to shipments paid from now on. Shipments already paid stay
+              where they are.
+            </span>
+          </div>
         </fieldset>
       </div>
 
@@ -167,7 +193,7 @@ function FulfilmentModeForm({
             )
           }
         >
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isPending && <Loader2 className="size-4 animate-spin" />}
           Apply to {chosen.length} carrier{chosen.length === 1 ? "" : "s"}
         </Button>
       </DialogFooter>
@@ -192,7 +218,7 @@ export function FulfilmentModeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Fulfilment</DialogTitle>
+          <DialogTitle>Fulfilment mode</DialogTitle>
           <DialogDescription>
             Choose Automatic or Manual, tick the carriers it applies to, then
             apply.

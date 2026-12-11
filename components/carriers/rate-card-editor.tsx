@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { Download, Loader2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  Download,
+  Info,
+  Loader2,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -11,7 +17,11 @@ import {
 } from "@/components/ui/table";
 import { useRateCard, useReplaceRateCard } from "@/hooks/carriers/use-carriers";
 import { useCan } from "@/components/auth/can";
-import { parseRateCardCsv, rateCardToCsv, type ParsedRateCard } from "@/lib/rate-card-csv";
+import {
+  parseRateCardCsv,
+  rateCardToCsv,
+  type ParsedRateCard,
+} from "@/lib/rate-card-csv";
 import type { RateCardRow } from "@/types/carriers";
 
 interface RateCardEditorProps {
@@ -24,9 +34,33 @@ const PREVIEW_ROWS = 50;
 
 /** Example bands in the Momentum template: edit the prices, add bands. */
 const MOMENTUM_TEMPLATE: RateCardRow[] = [
-  { originCountry: "NG", destCountry: "EU", serviceCode: "MOMENTUM_STANDARD", serviceName: "Momentum Door to Door", maxWeightKg: 5, priceNet: 0, currency: "EUR" },
-  { originCountry: "NG", destCountry: "EU", serviceCode: "MOMENTUM_STANDARD", serviceName: "Momentum Door to Door", maxWeightKg: 10, priceNet: 0, currency: "EUR" },
-  { originCountry: "EU", destCountry: "NG", serviceCode: "MOMENTUM_STANDARD", serviceName: "Momentum Door to Door", maxWeightKg: 5, priceNet: 0, currency: "EUR" },
+  {
+    originCountry: "NG",
+    destCountry: "EU",
+    serviceCode: "MOMENTUM_STANDARD",
+    serviceName: "Momentum Door to Door",
+    maxWeightKg: 5,
+    priceNet: 0,
+    currency: "EUR",
+  },
+  {
+    originCountry: "NG",
+    destCountry: "EU",
+    serviceCode: "MOMENTUM_STANDARD",
+    serviceName: "Momentum Door to Door",
+    maxWeightKg: 10,
+    priceNet: 0,
+    currency: "EUR",
+  },
+  {
+    originCountry: "EU",
+    destCountry: "NG",
+    serviceCode: "MOMENTUM_STANDARD",
+    serviceName: "Momentum Door to Door",
+    maxWeightKg: 5,
+    priceNet: 0,
+    currency: "EUR",
+  },
 ];
 
 /**
@@ -38,7 +72,10 @@ const MOMENTUM_TEMPLATE: RateCardRow[] = [
  * holds it, and a parcel heavier than a service's top band means that service
  * is not offered.
  */
-export default function RateCardEditor({ slug, carrierName }: RateCardEditorProps) {
+export default function RateCardEditor({
+  slug,
+  carrierName,
+}: RateCardEditorProps) {
   const { data: saved, isPending, error } = useRateCard(slug);
   const { mutate: save, isPending: isSaving } = useReplaceRateCard(slug);
   const { can } = useCan();
@@ -74,32 +111,49 @@ export default function RateCardEditor({ slug, carrierName }: RateCardEditorProp
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold">{carrierName} rate card</h3>
+        <h3 className="text-sm font-bold text-admin-ink">
+          {carrierName} rate card
+        </h3>
         {slug === "momentum" ? (
-          <div className="text-xs text-muted-foreground space-y-1">
+          <div className="space-y-1 text-xs text-muted-foreground">
             <p>
               Optional weight bands, on top of the per-kg prices on the Momentum
-              Rates page. Each row is the price of the <strong>whole shipment</strong>{" "}
-              up to its weight (net of VAT). Above the top band the per-kg price
-              applies. Import replaces the whole card.
+              Rates page. Each row is the price of the{" "}
+              <strong className="text-admin-strong">whole shipment</strong> up
+              to its weight (net of VAT). Above the top band the per-kg price
+              applies.
             </p>
             <p>
-              Routes: <code>NG</code> to <code>EU</code> (every EU country) or one
-              country code, or the reverse. Services: <code>MOMENTUM_STANDARD</code>,{" "}
-              <code>MOMENTUM_EXPRESS</code>. Currency must match what that direction
-              charges on the Momentum Rates page.
+              Routes:{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-admin-strong">
+                NG
+              </code>{" "}
+              to{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-admin-strong">
+                EU
+              </code>{" "}
+              (every EU country) or one country code, or the reverse. Services:{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-admin-strong">
+                MOMENTUM_STANDARD
+              </code>
+              ,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-admin-strong">
+                MOMENTUM_EXPRESS
+              </code>
+              . Currency must match what that direction charges on the Momentum
+              Rates page.
             </p>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">
-            {carrierName} has no rates API, so quotes use this price list (net of VAT).
-            Each row prices parcels up to its weight, above the previous row of the same
-            service and lane. Import replaces the whole card.
+            {carrierName} has no rates API, so quotes use this price list (net
+            of VAT). Each row prices parcels up to its weight, above the
+            previous row of the same service and lane.
           </p>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           ref={fileInput}
           type="file"
@@ -109,50 +163,83 @@ export default function RateCardEditor({ slug, carrierName }: RateCardEditorProp
           onChange={(e) => handleFile(e.target.files?.[0])}
         />
         {canEdit && (
-          <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-            <Upload className="mr-2 h-4 w-4" />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => fileInput.current?.click()}
+          >
+            <Upload className="size-3.5" />
             Import CSV
           </Button>
         )}
-        <Button type="button" variant="outline" size="sm" onClick={handleDownload} disabled={isPending}>
-          <Download className="mr-2 h-4 w-4" />
-          {saved && saved.length > 0 ? "Download CSV" : "Download template"}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleDownload}
+          disabled={isPending}
+        >
+          <Download className="size-3.5" />
+          {saved && saved.length > 0 ? "Download card" : "Template"}
         </Button>
+        <span className="text-xs text-muted-foreground">
+          Import replaces the whole card.
+        </span>
       </div>
 
       {draft && (
         <div
-          className={`rounded-lg border p-3 text-xs ${
-            draft.errors.length > 0 ? "border-destructive/40 bg-destructive/5" : "bg-muted/40"
+          className={`mls-note flex-col items-stretch ${
+            draft.errors.length > 0 ? "mls-note-danger" : "mls-note-info"
           }`}
         >
           {draft.errors.length > 0 ? (
-            <>
-              <p className="font-semibold text-destructive">
-                {draft.errors.length} line(s) could not be read. Nothing was saved.
-              </p>
-              <ul className="mt-1 list-disc pl-4 space-y-0.5 max-h-32 overflow-y-auto">
-                {draft.errors.map((message) => (
-                  <li key={message}>{message}</li>
-                ))}
-              </ul>
-            </>
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">
+                  {draft.errors.length} line(s) could not be read. Nothing was
+                  saved.
+                </p>
+                <ul className="mt-1 max-h-32 list-disc space-y-0.5 overflow-y-auto pl-4 font-normal">
+                  {draft.errors.map((message) => (
+                    <li key={message}>{message}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           ) : (
-            <p>
-              {draft.rows.length} rows read. Saving replaces the current {saved?.length ?? 0}.
-            </p>
+            <div className="flex items-start gap-2.5">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              <span>
+                <strong>{draft.rows.length} rows read.</strong> Saving replaces
+                the current {saved?.length ?? 0}.
+              </span>
+            </div>
           )}
-          <div className="mt-3 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
-              disabled={isSaving || draft.errors.length > 0 || draft.rows.length === 0}
-              onClick={() => save(draft.rows, { onSuccess: () => setDraft(null) })}
+              disabled={
+                isSaving ||
+                draft.errors.length > 0 ||
+                draft.rows.length === 0
+              }
+              onClick={() =>
+                save(draft.rows, { onSuccess: () => setDraft(null) })
+              }
             >
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <Loader2 className="size-3.5 animate-spin" />}
               Save rate card
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setDraft(null)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setDraft(null)}
+            >
               Discard
             </Button>
           </div>
@@ -161,25 +248,28 @@ export default function RateCardEditor({ slug, carrierName }: RateCardEditorProp
 
       {isPending ? (
         <div className="py-8 text-center">
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
+          <Loader2 className="mx-auto size-5 animate-spin text-brand-blue" />
         </div>
       ) : error ? (
-        <p className="text-xs text-destructive">Could not load the rate card.</p>
+        <div className="mls-note mls-note-danger">
+          <AlertTriangle />
+          <span>Could not load the rate card.</span>
+        </div>
       ) : rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-          No rates yet, so {carrierName} is not quoted. Download the template, fill it in from
-          the contract price list, and import it.
+        <p className="rounded-xl border border-dashed border-border bg-background/60 p-6 text-center text-xs text-muted-foreground">
+          No rates yet, so {carrierName} is not quoted. Download the template,
+          fill it in from the contract price list, and import it.
         </p>
       ) : (
-        <div className="rounded-lg border">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Lane</TableHead>
                 <TableHead>Service</TableHead>
-                <TableHead className="text-right">Up to kg</TableHead>
-                <TableHead className="text-right">Net price</TableHead>
-                <TableHead className="text-right">Days</TableHead>
+                <TableHead numeric>Up to kg</TableHead>
+                <TableHead numeric>Net price</TableHead>
+                <TableHead numeric>Days</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -187,16 +277,24 @@ export default function RateCardEditor({ slug, carrierName }: RateCardEditorProp
                 <TableRow
                   key={`${row.originCountry}-${row.destCountry}-${row.serviceCode}-${row.maxWeightKg}`}
                 >
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="font-mono text-xs text-admin-ink">
                     {row.originCountry} → {row.destCountry}
                   </TableCell>
-                  <TableCell className="text-xs">{row.serviceName}</TableCell>
-                  <TableCell className="text-right text-xs">{row.maxWeightKg}</TableCell>
-                  <TableCell className="text-right text-xs">
+                  <TableCell className="text-xs text-admin-strong">
+                    {row.serviceName}
+                  </TableCell>
+                  <TableCell numeric className="text-xs text-admin-strong">
+                    {row.maxWeightKg}
+                  </TableCell>
+                  <TableCell
+                    numeric
+                    className="text-xs font-semibold text-admin-ink"
+                  >
                     {row.priceNet.toFixed(2)} {row.currency}
                   </TableCell>
-                  <TableCell className="text-right text-xs">
-                    {row.transitDaysMin !== undefined && row.transitDaysMax !== undefined
+                  <TableCell numeric className="text-xs text-muted-foreground">
+                    {row.transitDaysMin !== undefined &&
+                    row.transitDaysMax !== undefined
                       ? row.transitDaysMin === row.transitDaysMax
                         ? row.transitDaysMin
                         : `${row.transitDaysMin}–${row.transitDaysMax}`
@@ -207,8 +305,13 @@ export default function RateCardEditor({ slug, carrierName }: RateCardEditorProp
             </TableBody>
           </Table>
           {rows.length > PREVIEW_ROWS && (
-            <div className="border-t p-2 text-center">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAll(!showAll)}>
+            <div className="border-t border-admin-line-soft bg-background p-2 text-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAll(!showAll)}
+              >
                 {showAll ? "Show fewer" : `Show all ${rows.length} rows`}
               </Button>
             </div>

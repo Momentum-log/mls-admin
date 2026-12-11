@@ -15,6 +15,28 @@ export interface Commission {
   currency?: CommissionCurrency;
 }
 
+export interface CarrierRouteRule {
+  id?: string;
+  /** "ANY", "EU", "NON_EU", or a 2-letter ISO country code (e.g. "PL", "NG", "US"). */
+  origin: string;
+  /** "ANY", "EU", "NON_EU", or a 2-letter ISO country code. */
+  destination: string;
+  /** True = applies in both directions (origin <-> destination). */
+  bidirectional?: boolean;
+  /** EXCLUDE = skip carrier & fall back to others; ALLOW = restrict to matching routes. */
+  action: "EXCLUDE" | "ALLOW";
+  note?: string;
+}
+
+export interface CarrierRoutingRules {
+  allowedOrigins?: string[] | "ALL";
+  excludedOrigins?: string[];
+  allowedDestinations?: string[] | "ALL";
+  excludedDestinations?: string[];
+  excludedCountries?: string[];
+  routeRules?: CarrierRouteRule[];
+}
+
 /**
  * Carrier object as returned by the API.
  * API keys/secrets are masked in the response.
@@ -30,6 +52,10 @@ export interface Carrier {
   /** Masked API secret */
   apiSecret?: string;
   isActive: boolean;
+  /** Configurable country/route allowlists and exceptions. */
+  routingRules?: CarrierRoutingRules | null;
+  /** Built-in adapter defaults for display and reset. */
+  defaultRoutingRules?: CarrierRoutingRules;
   /**
    * False when the server lacks this carrier's credentials (DPD without its
    * DPD_* env). Such a carrier never quotes, even when active.
@@ -98,6 +124,7 @@ export interface SaveCarrierSettingsPayload {
   profile?: UpdateCarrierPayload;
   commissions?: UpdateCommissionsPayload;
   thresholds?: Partial<CarrierCommissionSettings>;
+  routingRules?: CarrierRoutingRules | null;
 }
 
 /**

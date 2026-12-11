@@ -49,11 +49,15 @@ export interface InvoicePayment {
 }
 
 export interface InvoiceDetail extends Invoice {
+  sellerNip?: string | null;
   buyerName: string | null;
   buyerNip: string | null;
   totalNet: number | null;
   totalVat: number | null;
   totalGross: number | null;
+  discountCode?: string | null;
+  discountAmount?: number;
+  originalTotal?: number | null;
   /** Foreign-currency invoices: the NBP rate (PLN per 1 unit), its date and the VAT in PLN. */
   exchangeRateValue: number | null;
   exchangeRateDate: string | null;

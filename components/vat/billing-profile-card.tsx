@@ -11,7 +11,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex justify-between gap-4 text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <span className="text-right">{children}</span>
+      <span className="text-right font-semibold text-admin-ink">{children}</span>
     </div>
   );
 }
@@ -20,50 +20,71 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function BillingProfileCard({ userId }: { userId: string }) {
   const { can } = useCan();
   const allowed = can("user:read");
-  const { data: profile, isLoading } = useUserBillingProfile(allowed ? userId : null);
+  const { data: profile, isLoading } = useUserBillingProfile(
+    allowed ? userId : null,
+  );
 
   if (!allowed) return null;
 
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Landmark className="h-5 w-5 text-muted-foreground" />
+      <CardHeader>
+        <CardTitle>
+          <Landmark className="size-4 text-primary" />
           Billing details
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-1.5">
+      <CardContent className="space-y-2">
         {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-brand-blue" />
+          <Loader2 className="size-4 animate-spin text-primary" />
         ) : !profile ? (
-          <p className="text-sm text-muted-foreground">No billing details saved yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No billing details saved yet.
+          </p>
         ) : (
           <>
             <Row label={profile.isBusiness ? "Company" : "Name"}>
-              {profile.isBusiness ? (profile.companyName ?? profile.fullName) : profile.fullName}
+              {profile.isBusiness
+                ? (profile.companyName ?? profile.fullName)
+                : profile.fullName}
             </Row>
             <Row label="Address">
-              {profile.street}, {profile.postalCode} {profile.city}, {profile.countryCode}
+              {profile.street}, {profile.postalCode} {profile.city},{" "}
+              {profile.countryCode}
             </Row>
             <Row label="Email">{profile.email}</Row>
             <Row label="Phone">{profile.phone}</Row>
             {profile.isBusiness && (
               <>
-                <Row label={profile.taxIdType ?? "Tax ID"}>{profile.taxId}</Row>
+                <Row label={profile.taxIdType ?? "Tax ID"}>
+                  <span className="font-mono">{profile.taxId}</span>
+                </Row>
                 {profile.lastValidation && (
                   <>
                     <Row label="Last tax ID check">
-                      {profile.lastValidation.provider} ·{" "}
-                      <Badge variant={profile.lastValidation.status === "VALID" ? "secondary" : "destructive"}>
-                        {profile.lastValidation.status}
-                      </Badge>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{profile.lastValidation.provider}</span>
+                        <Badge
+                          variant={
+                            profile.lastValidation.status === "VALID"
+                              ? "success"
+                              : "danger"
+                          }
+                        >
+                          {profile.lastValidation.status}
+                        </Badge>
+                      </span>
                     </Row>
                     {profile.lastValidation.reference && (
                       <Row label="Reference">
-                        <span className="font-mono text-xs">{profile.lastValidation.reference}</span>
+                        <span className="font-mono text-xs">
+                          {profile.lastValidation.reference}
+                        </span>
                       </Row>
                     )}
-                    <Row label="Checked">{formatDateTime(profile.lastValidation.checkedAt)}</Row>
+                    <Row label="Checked">
+                      {formatDateTime(profile.lastValidation.checkedAt)}
+                    </Row>
                   </>
                 )}
               </>

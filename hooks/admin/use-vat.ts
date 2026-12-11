@@ -1,18 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import {
+  deleteInactiveOssVersions,
+  deleteOssRateVersion,
   getBillingSettings,
   getFxStatus,
   getHiddenServices,
   getHideRules,
+  getOssRates,
+  getOssRateVersion,
   getShipmentTax,
   getUserBillingProfile,
   getVatAlertSettings,
   getVatMatrix,
   getVatMatrixVersion,
+  getVatPolicy,
   getVatReviews,
+  inspectOssFile,
+  previewOssImport,
   publishVatMatrix,
   refreshFxRates,
+  revertOssRates,
+  saveOssRates,
   simulateVat,
   resolveVatReview,
   revertVatMatrix,
@@ -21,6 +30,7 @@ import {
   updateHiddenServices,
   updateHideRules,
   updateVatAlertSettings,
+  updateVatPolicy,
 } from "@/lib/api/admin/vat";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type {
@@ -28,7 +38,10 @@ import type {
   HiddenServices,
   HideRateRules,
   PublishVatMatrixPayload,
+  SaveOssRatesPayload,
+  VatBillingPolicy,
   VatReviewFilter,
+  VatReviewResolveAction,
 } from "@/types/vat";
 
 const MATRIX_KEY = ["vat-matrix"];
@@ -38,6 +51,8 @@ const HIDDEN_KEY = ["hidden-services"];
 const HIDE_RULES_KEY = ["hide-rate-rules"];
 const ALERTS_KEY = ["vat-alert-settings"];
 const BILLING_KEY = ["billing-settings"];
+const POLICY_KEY = ["vat-billing-policy"];
+const OSS_RATES_KEY = ["oss-vat-rates"];
 
 export const useVatMatrix = () => useQuery({ queryKey: MATRIX_KEY, queryFn: getVatMatrix });
 
@@ -88,8 +103,22 @@ export const useVatReviews = (status: VatReviewFilter, enabled = true) =>
 export const useResolveVatReview = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, note }: { id: string; note: string }) => resolveVatReview(id, note),
-    onSuccess: () => toast.success("Review resolved"),
+    mutationFn: ({
+      id,
+      note,
+      action,
+    }: {
+      id: string;
+      note: string;
+      action?: VatReviewResolveAction;
+    }) => resolveVatReview(id, note, action),
+    onSuccess: (res) => {
+      if (res?.recheckOutcome && res.recheckOutcome !== "VALID") {
+        toast.error(res.message ?? `VIES returned ${res.recheckOutcome}`);
+      } else {
+        toast.success("Review resolved");
+      }
+    },
     onError: (error) => toast.error(getApiErrorMessage(error, "Could not resolve the review")),
     onSettled: () => queryClient.invalidateQueries({ queryKey: REVIEWS_KEY }),
   });
@@ -201,3 +230,84 @@ export const useSimulateVat = () =>
     mutationFn: simulateVat,
     onError: (error) => toast.error(getApiErrorMessage(error, "Could not run the simulation")),
   });
+
+export const useVatPolicy = (enabled = true) =>
+  useQuery({ queryKey: POLICY_KEY, queryFn: getVatPolicy, enabled });
+
+export const useUpdateVatPolicy = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: VatBillingPolicy) => updateVatPolicy(payload),
+    onSuccess: (policy) => {
+      queryClient.setQueryData(POLICY_KEY, policy);
+      toast.success("VAT billing policy saved");
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not save VAT billing policy")),
+  });
+};
+
+export const useOssRates = () => useQuery({ queryKey: OSS_RATES_KEY, queryFn: getOssRates });
+
+export const useOssRateVersion = (id: string | null) =>
+  useQuery({
+    queryKey: [...OSS_RATES_KEY, "version", id],
+    queryFn: () => getOssRateVersion(id as string),
+    enabled: !!id,
+  });
+
+export const useInspectOssFile = () =>
+  useMutation({
+    mutationFn: inspectOssFile,
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not read the file")),
+  });
+
+export const usePreviewOssImport = () =>
+  useMutation({
+    mutationFn: previewOssImport,
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not parse the mapped columns")),
+  });
+
+export const useSaveOssRates = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SaveOssRatesPayload) => saveOssRates(payload),
+    onSuccess: (_res, variables) =>
+      toast.success(
+        variables.mode === "REPLACE_ACTIVE"
+          ? "Active OSS VAT rates replaced"
+          : "New OSS VAT rates version published",
+      ),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not save OSS VAT rates")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: OSS_RATES_KEY }),
+  });
+};
+
+export const useRevertOssRates = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => revertOssRates(id, reason),
+    onSuccess: () => toast.success("OSS VAT rates reverted as a new version"),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not revert OSS VAT rates")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: OSS_RATES_KEY }),
+  });
+};
+
+export const useDeleteOssRateVersion = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteOssRateVersion(id),
+    onSuccess: () => toast.success("Old OSS version deleted"),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not delete OSS version")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: OSS_RATES_KEY }),
+  });
+};
+
+export const useDeleteInactiveOssVersions = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteInactiveOssVersions,
+    onSuccess: (res) => toast.success(`Deleted ${res.deletedCount} old OSS version(s)`),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not prune old OSS versions")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: OSS_RATES_KEY }),
+  });
+};

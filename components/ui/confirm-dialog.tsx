@@ -60,8 +60,13 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const [force, setForce] = useState(false);
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setForce(false);
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle
@@ -110,7 +115,9 @@ export function ConfirmDialog({
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
-              onConfirm(force);
+              const selectedForce = force;
+              setForce(false);
+              onConfirm(selectedForce);
             }}
             disabled={isLoading}
             className={

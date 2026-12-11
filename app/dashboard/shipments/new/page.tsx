@@ -22,7 +22,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import {
   Select,
@@ -33,15 +32,23 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   Loader2,
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Search,
-  Package,
-  MapPin,
-  Truck,
-  CheckCircle,
-  User as UserIcon,
+  Plus,
+  Check,
+  Eye,
+  AlertTriangle,
+  Banknote,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
@@ -55,6 +62,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/utils/format-currency";
+import { cn } from "@/lib/utils";
 import {
   EMPTY_MANUAL_PAYMENT,
   ManualPaymentFields,
@@ -65,11 +73,11 @@ import {
 
 /** Steps in the shipment creation flow. */
 const STEPS = [
-  { id: 1, label: "Select User", icon: UserIcon },
-  { id: 2, label: "Addresses", icon: MapPin },
-  { id: 3, label: "Package", icon: Package },
-  { id: 4, label: "Rates", icon: Truck },
-  { id: 5, label: "Confirm", icon: CheckCircle },
+  { id: 1, label: "Select user", title: "Who is this for?" },
+  { id: 2, label: "Addresses", title: "Pickup and drop-off addresses" },
+  { id: 3, label: "Package details", title: "Package weight and dimensions" },
+  { id: 4, label: "Select rate", title: "Choose a rate" },
+  { id: 5, label: "Confirm", title: "Confirm and create" },
 ] as const;
 
 /** Default address state for the form inputs. */
@@ -88,12 +96,6 @@ type AddressForm = typeof emptyAddress;
 /**
  * Maps the wizard's flat form state onto the canonical address every
  * carrier-facing endpoint expects.
- *
- * The API has no concept of `street1`/`street2`/`state` — it takes a
- * `streetLines` array (max 3, carriers reject more) and `stateOrProvinceCode`.
- *
- * @param form - Flat form state.
- * @returns The canonical carrier address.
  */
 function toCarrierAddress(form: AddressForm): CarrierAddress {
   return {
@@ -107,6 +109,15 @@ function toCarrierAddress(form: AddressForm): CarrierAddress {
     countryCode: form.countryCode.trim().toUpperCase(),
     residential: form.residential,
   };
+}
+
+function getInitials(name?: string | null): string {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
 }
 
 /**
@@ -156,11 +167,6 @@ export default function CreateShipmentPage() {
   const [bypassPaymentValue, setBypassPaymentValue] =
     useState<ManualPaymentValue>(EMPTY_MANUAL_PAYMENT);
 
-  /**
-   * Estimate the rates came from. Passing it to the proxy endpoint links the
-   * shipment to its quote, which is what lets the dashboard show a real source
-   * estimate instead of guessing at one by matching cities and dates.
-   */
   const [estimateId, setEstimateId] = useState<string | null>(null);
 
   // Data hooks
@@ -216,16 +222,7 @@ export default function CreateShipmentPage() {
     );
   };
 
-  /**
-   * Creates the shipment on the selected user's behalf.
-   *
-   * When `bypass` is set, the shipment is created first and then marked paid —
-   * the bypass endpoint is shipment-scoped, so it cannot run until an id
-   * exists. A failed bypass leaves a valid unpaid shipment rather than rolling
-   * back, so the admin is told exactly which half succeeded.
-   *
-   * @param bypass - Whether to mark the new shipment as paid immediately.
-   */
+  /** Creates the shipment on the selected user's behalf. */
   const handleCreate = (bypass: boolean) => {
     if (!selectedUser || !selectedRate) return;
 
@@ -241,9 +238,6 @@ export default function CreateShipmentPage() {
           serviceName: selectedRate.serviceName,
           carrierPrice: selectedRate.carrierPrice,
           actualPrice: selectedRate.actualPrice,
-          // Commission is calculated against this currency server-side and
-          // defaults to PLN, so a EUR rate sent without it books at roughly
-          // a quarter of its price.
           currency: selectedRate.currency,
         },
         ...(estimateId ? { estimateId } : {}),
@@ -281,17 +275,17 @@ export default function CreateShipmentPage() {
       case 1:
         return !!selectedUser;
       case 2:
-        return (
+        return Boolean(
           pickup.street1 &&
-          pickup.city &&
-          pickup.state &&
-          pickup.postalCode &&
-          pickup.countryCode &&
-          dropoff.street1 &&
-          dropoff.city &&
-          dropoff.state &&
-          dropoff.postalCode &&
-          dropoff.countryCode
+            pickup.city &&
+            pickup.state &&
+            pickup.postalCode &&
+            pickup.countryCode &&
+            dropoff.street1 &&
+            dropoff.city &&
+            dropoff.state &&
+            dropoff.postalCode &&
+            dropoff.countryCode,
         );
       case 3:
         return (
@@ -307,476 +301,621 @@ export default function CreateShipmentPage() {
     }
   }, [step, selectedUser, pickup, dropoff, weight, dimensions, selectedRate]);
 
+  const stepSummary = (stepId: number): string => {
+    if (stepId === step) return "In progress";
+    if (stepId > step) return "";
+    switch (stepId) {
+      case 1:
+        return selectedUser?.name ?? "";
+      case 2:
+        return pickup.city && dropoff.city
+          ? `${pickup.city}, ${pickup.countryCode} → ${dropoff.city}, ${dropoff.countryCode}`
+          : "";
+      case 3:
+        return weight.value > 0 ? `${weight.value} ${weight.units}` : "";
+      case 4:
+        return selectedRate
+          ? `${selectedRate.serviceName} · ${formatCurrency(selectedRate.currency, selectedRate.actualPrice)}`
+          : "";
+      default:
+        return "";
+    }
+  };
+
+  const currentStepMeta = STEPS[step - 1];
+
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-10">
-      {/* Header */}
-      <div className="flex items-center space-x-4">
-        <Link href="/dashboard/shipments">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold">Create Shipment</h1>
-      </div>
-
-      {/* Step Indicator */}
-      <div className="flex items-center gap-1">
-        {STEPS.map((s, i) => (
-          <div key={s.id} className="flex items-center">
-            <div
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                step === s.id
-                  ? "bg-brand-blue text-white"
-                  : step > s.id
-                    ? "bg-brand-blue/10 text-brand-blue"
-                    : "bg-muted text-muted-foreground"
-              }`}
+    <div className="space-y-5 pb-10">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
+            <Link
+              href="/dashboard/shipments"
+              className="text-primary hover:text-brand-blue-hover hover:underline"
             >
-              <s.icon className="h-3.5 w-3.5" />
-              {s.label}
-            </div>
-            {i < STEPS.length - 1 && (
-              <div
-                className={`w-6 h-px mx-1 ${
-                  step > s.id ? "bg-brand-blue" : "bg-border"
-                }`}
-              />
-            )}
+              Shipments
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <span>Create</span>
           </div>
-        ))}
+          <h1 className="mt-0.5 flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-[-0.02em] text-admin-ink">
+            <Plus className="size-6 text-primary" />
+            Create a shipment for a user
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Books on the customer&apos;s behalf. They see it in their account
+            and get the usual emails.
+          </p>
+        </div>
       </div>
 
-      {/* Step 1: Select User */}
-      {step === 1 && (
-        <Card>
+      {/* Two-column stepper layout */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        {/* Left Stepper Rail */}
+        <Card className="w-full shrink-0 p-2.5 lg:w-[260px]">
+          <nav aria-label="Steps">
+            <ol className="flex flex-col gap-1">
+              {STEPS.map((s) => {
+                const done = s.id < step;
+                const active = s.id === step;
+                const canJump = done;
+                const summary = stepSummary(s.id);
+
+                return (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      disabled={!canJump && !active}
+                      aria-current={active ? "step" : undefined}
+                      onClick={() => canJump && setStep(s.id)}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors",
+                        active
+                          ? "bg-admin-tint text-primary"
+                          : done
+                            ? "text-admin-ink hover:bg-muted/60"
+                            : "text-muted-foreground opacity-70",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
+                          done
+                            ? "bg-success-bg text-success-fg"
+                            : active
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-admin-subtle",
+                        )}
+                      >
+                        {done ? <Check className="size-3.5" /> : s.id}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold leading-5">
+                          {s.label}
+                        </span>
+                        {summary && (
+                          <span className="block truncate text-xs font-normal text-muted-foreground">
+                            {summary}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </Card>
+
+        {/* Right Active Step Card */}
+        <Card className="min-w-0 flex-1">
           <CardHeader>
-            <CardTitle>Select User</CardTitle>
-            <CardDescription>
-              Search by name, email, or user code
-            </CardDescription>
+            <CardTitle>{currentStepMeta.title}</CardTitle>
+            <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+              Step {step} of {STEPS.length}
+            </span>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search users..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {userData?.users.map((user: User) => (
-                <button
-                  key={user.id}
-                  onClick={() => setSelectedUser(user)}
-                  className={`w-full text-left p-3 rounded-lg border transition-colors ${
-                    selectedUser?.id === user.id
-                      ? "border-brand-blue bg-brand-blue/5"
-                      : "border-border hover:border-brand-blue/30 hover:bg-muted/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-sm">{user.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {user.email}
-                      </p>
-                    </div>
-                    {user.userCode && (
-                      <Badge variant="outline" className="text-xs font-mono">
-                        {user.userCode}
-                      </Badge>
-                    )}
+
+          <CardContent className="space-y-5">
+            {/* Step 1: Select User */}
+            {step === 1 && (
+              <div className="space-y-4">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    placeholder="Name, email or user code"
+                    aria-label="Find user"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+                <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                  {userData?.users.map((user: User) => {
+                    const active = selectedUser?.id === user.id;
+                    return (
+                      <li key={user.id}>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setSelectedUser(user)}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors",
+                            active
+                              ? "border-2 border-primary bg-admin-tint"
+                              : "border-border hover:bg-muted/50",
+                          )}
+                        >
+                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-info-bg text-[13px] font-bold text-info-fg">
+                            {getInitials(user.name)}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <strong className="block truncate text-sm font-bold text-admin-ink">
+                              {user.name}
+                            </strong>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {user.email}
+                              {user.userCode ? (
+                                <>
+                                  {" · "}
+                                  <span className="font-mono">
+                                    {user.userCode}
+                                  </span>
+                                </>
+                              ) : null}
+                            </span>
+                          </span>
+                          <Badge variant={user.is_verified ? "success" : "warning"}>
+                            {user.is_verified ? "Verified" : "Unverified"}
+                          </Badge>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {userData?.users.length === 0 && (
+                    <li className="py-6 text-center text-sm text-muted-foreground">
+                      No users found.
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Step 2: Addresses */}
+            {step === 2 && (
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-primary">
+                    Pickup address
+                  </h3>
+                  <AddressFields
+                    value={pickup}
+                    onChange={setPickup}
+                    prefix="pickup"
+                  />
+                </div>
+                <div className="space-y-3 border-t border-admin-line-soft pt-5">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-primary">
+                    Drop-off address
+                  </h3>
+                  <AddressFields
+                    value={dropoff}
+                    onChange={setDropoff}
+                    prefix="dropoff"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Package Details */}
+            {step === 3 && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="pkg-weight"
+                      className="text-[13px] font-semibold text-admin-strong"
+                    >
+                      Weight
+                    </Label>
+                    <Input
+                      id="pkg-weight"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={weight.value || ""}
+                      onChange={(e) =>
+                        setWeight({
+                          ...weight,
+                          value: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      placeholder="0.0"
+                    />
                   </div>
-                </button>
-              ))}
-              {userData?.users.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  No users found
-                </p>
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-semibold text-admin-strong">
+                      Weight unit
+                    </Label>
+                    <Select
+                      value={weight.units}
+                      onValueChange={(v) =>
+                        setWeight({ ...weight, units: v as "KG" | "LB" })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="KG">KG</SelectItem>
+                        <SelectItem value="LB">LB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="pkg-length"
+                      className="text-[13px] font-semibold text-admin-strong"
+                    >
+                      Length
+                    </Label>
+                    <Input
+                      id="pkg-length"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={dimensions.length || ""}
+                      onChange={(e) =>
+                        setDimensions({
+                          ...dimensions,
+                          length: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="pkg-width"
+                      className="text-[13px] font-semibold text-admin-strong"
+                    >
+                      Width
+                    </Label>
+                    <Input
+                      id="pkg-width"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={dimensions.width || ""}
+                      onChange={(e) =>
+                        setDimensions({
+                          ...dimensions,
+                          width: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="pkg-height"
+                      className="text-[13px] font-semibold text-admin-strong"
+                    >
+                      Height
+                    </Label>
+                    <Input
+                      id="pkg-height"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={dimensions.height || ""}
+                      onChange={(e) =>
+                        setDimensions({
+                          ...dimensions,
+                          height: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-semibold text-admin-strong">
+                      Unit
+                    </Label>
+                    <Select
+                      value={dimensions.units}
+                      onValueChange={(v) =>
+                        setDimensions({
+                          ...dimensions,
+                          units: v as "CM" | "IN",
+                        })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CM">CM</SelectItem>
+                        <SelectItem value="IN">IN</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Rate Selection */}
+            {step === 4 && (
+              <div className="space-y-4">
+                {estimatesPending ? (
+                  <div className="flex items-center justify-center gap-2 py-10">
+                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <span className="text-sm text-muted-foreground">
+                      Fetching rates…
+                    </span>
+                  </div>
+                ) : estimatesError ? (
+                  <div className="space-y-3 py-8 text-center">
+                    <div className="mls-note mls-note-danger justify-center">
+                      <AlertTriangle />
+                      <span>
+                        Failed to get rates. Check the addresses and try again.
+                      </span>
+                    </div>
+                    <Button variant="outline" onClick={() => setStep(2)}>
+                      Edit addresses
+                    </Button>
+                  </div>
+                ) : quoteData?.rates.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No rates available for this route.
+                  </p>
+                ) : (
+                  <>
+                    <div className="overflow-hidden rounded-xl border border-border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-10">
+                              <span className="sr-only">Select</span>
+                            </TableHead>
+                            <TableHead>Service</TableHead>
+                            <TableHead>Carrier (internal)</TableHead>
+                            <TableHead>Transit</TableHead>
+                            <TableHead numeric>Carrier cost</TableHead>
+                            <TableHead numeric>Price</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {quoteData?.rates.map((rate, index) => {
+                            const isSelected =
+                              selectedRate?.serviceType === rate.serviceType &&
+                              selectedRate?.carrierSlug === rate.carrierSlug;
+                            return (
+                              <TableRow
+                                key={`${rate.carrierSlug}-${rate.serviceType}-${index}`}
+                                data-state={isSelected ? "selected" : undefined}
+                                className="cursor-pointer"
+                                onClick={() => setSelectedRate(rate)}
+                              >
+                                <TableCell>
+                                  <input
+                                    type="radio"
+                                    name="rate"
+                                    checked={isSelected}
+                                    onChange={() => setSelectedRate(rate)}
+                                    aria-label={rate.serviceName}
+                                    className="size-4 accent-primary"
+                                  />
+                                </TableCell>
+                                <TableCell className="font-bold text-admin-ink">
+                                  {rate.serviceName}
+                                </TableCell>
+                                <TableCell className="text-admin-strong">
+                                  {rate.carrier}
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">
+                                  {rate.deliveryDescription ?? "—"}
+                                </TableCell>
+                                <TableCell
+                                  numeric
+                                  className="text-muted-foreground"
+                                >
+                                  {formatCurrency(
+                                    rate.currency,
+                                    rate.carrierPrice,
+                                  )}
+                                </TableCell>
+                                <TableCell
+                                  numeric
+                                  className="font-bold text-admin-ink"
+                                >
+                                  {formatCurrency(
+                                    rate.currency,
+                                    rate.actualPrice,
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+
+                    {quoteData?.errors && quoteData.errors.length > 0 && (
+                      <div className="mls-note mls-note-warn flex-col gap-1.5">
+                        <div className="flex items-center gap-2 font-bold">
+                          <AlertTriangle className="size-4 shrink-0" />
+                          <span>
+                            {quoteData.errors.length} carrier
+                            {quoteData.errors.length !== 1 ? "s" : ""} returned
+                            no rates
+                          </span>
+                        </div>
+                        <ul className="space-y-0.5 pl-6 text-xs">
+                          {quoteData.errors.map((err, i) => (
+                            <li key={i}>
+                              <strong className="font-semibold">
+                                {err.carrier}:
+                              </strong>{" "}
+                              {err.details}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Step 5: Confirm & Create */}
+            {step === 5 && selectedUser && selectedRate && (
+              <div className="space-y-4">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 text-sm">
+                  <dt className="text-muted-foreground">User</dt>
+                  <dd className="font-semibold text-admin-ink">
+                    {selectedUser.name}{" "}
+                    {selectedUser.userCode && (
+                      <span className="font-mono text-xs text-muted-foreground">
+                        · {selectedUser.userCode}
+                      </span>
+                    )}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {selectedUser.email}
+                    </span>
+                  </dd>
+
+                  <dt className="text-muted-foreground">From</dt>
+                  <dd className="font-semibold text-admin-ink">
+                    {pickup.street1}
+                    {pickup.street2 ? `, ${pickup.street2}` : ""}, {pickup.city}
+                    , {pickup.state} {pickup.postalCode}, {pickup.countryCode}
+                  </dd>
+
+                  <dt className="text-muted-foreground">To</dt>
+                  <dd className="font-semibold text-admin-ink">
+                    {dropoff.street1}
+                    {dropoff.street2 ? `, ${dropoff.street2}` : ""},{" "}
+                    {dropoff.city}, {dropoff.state} {dropoff.postalCode},{" "}
+                    {dropoff.countryCode}
+                  </dd>
+
+                  <dt className="text-muted-foreground">Package</dt>
+                  <dd className="font-semibold tabular-nums text-admin-ink">
+                    {weight.value} {weight.units} · {dimensions.length}×
+                    {dimensions.width}×{dimensions.height} {dimensions.units}
+                  </dd>
+
+                  <dt className="text-muted-foreground">Service</dt>
+                  <dd className="font-semibold tabular-nums text-admin-ink">
+                    {selectedRate.serviceName} ({selectedRate.carrier}) ·{" "}
+                    {formatCurrency(
+                      selectedRate.currency,
+                      selectedRate.actualPrice,
+                    )}
+                  </dd>
+                </dl>
+
+                <div className="mls-note mls-note-cust">
+                  <Eye />
+                  <span>
+                    <strong>Customer sees:</strong> the shipment in their
+                    account and an invoice to pay before it expires (or a paid
+                    invoice if you record a manual payment).
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Footer Navigation */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-admin-line-soft pt-4">
+              <Button
+                variant="ghost"
+                onClick={() => setStep((s) => Math.max(1, s - 1))}
+                disabled={step === 1}
+              >
+                <ChevronLeft className="size-4" />
+                Back
+              </Button>
+
+              {step < 5 ? (
+                <Button
+                  onClick={() => {
+                    if (step === 3) {
+                      handleGetRates();
+                    } else {
+                      setStep((s) => s + 1);
+                    }
+                  }}
+                  disabled={!canProceed || (step === 3 && estimatesPending)}
+                >
+                  {step === 3 ? (
+                    estimatesPending ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        Getting rates…
+                      </>
+                    ) : (
+                      <>
+                        Get rates
+                        <ChevronRight className="size-4" />
+                      </>
+                    )
+                  ) : (
+                    <>
+                      Continue
+                      <ChevronRight className="size-4" />
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={createPending || bypassPending}
+                    onClick={() => setShowBypassDialog(true)}
+                  >
+                    <Banknote className="size-4" />
+                    Create &amp; record payment
+                  </Button>
+                  <Button
+                    disabled={createPending || bypassPending}
+                    onClick={() => handleCreate(false)}
+                  >
+                    {createPending && (
+                      <Loader2 className="size-4 animate-spin" />
+                    )}
+                    Create shipment
+                  </Button>
+                </div>
               )}
             </div>
           </CardContent>
         </Card>
-      )}
-
-      {/* Step 2: Addresses */}
-      {step === 2 && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Pickup Address</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <AddressFields
-                value={pickup}
-                onChange={setPickup}
-                prefix="pickup"
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Dropoff Address</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <AddressFields
-                value={dropoff}
-                onChange={setDropoff}
-                prefix="dropoff"
-              />
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Step 3: Package Details */}
-      {step === 3 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Package Details</CardTitle>
-            <CardDescription>Weight and dimensions</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Weight</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  value={weight.value || ""}
-                  onChange={(e) =>
-                    setWeight({
-                      ...weight,
-                      value: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  placeholder="0.0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Weight Unit</Label>
-                <Select
-                  value={weight.units}
-                  onValueChange={(v) =>
-                    setWeight({ ...weight, units: v as "KG" | "LB" })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="KG">KG</SelectItem>
-                    <SelectItem value="LB">LB</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <Label>Length</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  value={dimensions.length || ""}
-                  onChange={(e) =>
-                    setDimensions({
-                      ...dimensions,
-                      length: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Width</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  value={dimensions.width || ""}
-                  onChange={(e) =>
-                    setDimensions({
-                      ...dimensions,
-                      width: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Height</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  value={dimensions.height || ""}
-                  onChange={(e) =>
-                    setDimensions({
-                      ...dimensions,
-                      height: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Unit</Label>
-                <Select
-                  value={dimensions.units}
-                  onValueChange={(v) =>
-                    setDimensions({
-                      ...dimensions,
-                      units: v as "CM" | "IN",
-                    })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CM">CM</SelectItem>
-                    <SelectItem value="IN">IN</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Step 4: Rate Selection */}
-      {step === 4 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Select Rate</CardTitle>
-            <CardDescription>
-              Choose a shipping rate for this shipment
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {estimatesPending ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-brand-blue" />
-                <span className="ml-2 text-sm text-muted-foreground">
-                  Fetching rates…
-                </span>
-              </div>
-            ) : estimatesError ? (
-              <div className="text-center py-8">
-                <p className="text-sm text-destructive mb-4">
-                  Failed to get rates. Please check the addresses and try again.
-                </p>
-                <Button variant="outline" onClick={() => setStep(2)}>
-                  Edit Addresses
-                </Button>
-              </div>
-            ) : quoteData?.rates.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No rates available for this route.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {quoteData?.rates.map((rate, index) => (
-                  <button
-                    key={`${rate.carrierSlug}-${rate.serviceType}-${index}`}
-                    onClick={() => setSelectedRate(rate)}
-                    className={`w-full text-left p-4 rounded-lg border transition-colors ${
-                      selectedRate?.serviceType === rate.serviceType &&
-                      selectedRate?.carrierSlug === rate.carrierSlug
-                        ? "border-brand-blue bg-brand-blue/5"
-                        : "border-border hover:border-brand-blue/30"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="font-medium text-sm">
-                          {rate.serviceName}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {rate.carrier}
-                          {rate.deliveryDescription
-                            ? ` · ${rate.deliveryDescription}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-bold text-lg">
-                          {formatCurrency(rate.currency, rate.actualPrice)}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                          carrier {formatCurrency(
-                            rate.currency,
-                            rate.carrierPrice,
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-
-                {quoteData?.errors && quoteData.errors.length > 0 && (
-                  <div className="rounded-lg border border-amber-500/40 bg-amber-50 p-3">
-                    <p className="text-xs font-semibold text-amber-800">
-                      {quoteData.errors.length} carrier
-                      {quoteData.errors.length !== 1 ? "s" : ""} returned no
-                      rates
-                    </p>
-                    <ul className="mt-1 space-y-0.5">
-                      {quoteData.errors.map((err, i) => (
-                        <li key={i} className="text-[11px] text-amber-800/80">
-                          <span className="font-medium">{err.carrier}</span>:{" "}
-                          {err.details}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Step 5: Confirm & Create */}
-      {step === 5 && selectedUser && selectedRate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Confirm Shipment</CardTitle>
-            <CardDescription>Review details before creating</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase">
-                  User
-                </p>
-                <p className="text-sm font-medium">{selectedUser.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedUser.email}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase">
-                  Rate
-                </p>
-                <p className="text-sm font-medium">
-                  {selectedRate.serviceName}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedRate.carrier} ·{" "}
-                  {formatCurrency(
-                    selectedRate.currency,
-                    selectedRate.actualPrice,
-                  )}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase">
-                  Pickup
-                </p>
-                <p className="text-sm">
-                  {pickup.street1}, {pickup.city}, {pickup.state}{" "}
-                  {pickup.postalCode}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase">
-                  Dropoff
-                </p>
-                <p className="text-sm">
-                  {dropoff.street1}, {dropoff.city}, {dropoff.state}{" "}
-                  {dropoff.postalCode}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase">
-                  Package
-                </p>
-                <p className="text-sm">
-                  {weight.value} {weight.units} · {dimensions.length}×
-                  {dimensions.width}×{dimensions.height} {dimensions.units}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4">
-              <Button
-                className="flex-1"
-                disabled={createPending}
-                onClick={() => handleCreate(false)}
-              >
-                {createPending ? (
-                  <Loader2 className="animate-spin mr-2 h-4 w-4" />
-                ) : null}
-                Create Shipment
-              </Button>
-              <Button
-                variant="outline"
-                className="flex-1"
-                disabled={createPending}
-                onClick={() => setShowBypassDialog(true)}
-              >
-                Create & Bypass Payment
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Navigation Buttons */}
-      <div className="flex justify-between">
-        <Button
-          variant="outline"
-          onClick={() => setStep((s) => Math.max(1, s - 1))}
-          disabled={step === 1}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
-        </Button>
-        {step < 5 && (
-          <Button
-            onClick={() => {
-              if (step === 3) {
-                handleGetRates();
-              } else {
-                setStep((s) => s + 1);
-              }
-            }}
-            disabled={!canProceed || (step === 3 && estimatesPending)}
-          >
-            {step === 3 ? (
-              estimatesPending ? (
-                <>
-                  <Loader2 className="animate-spin mr-2 h-4 w-4" />
-                  Getting Rates…
-                </>
-              ) : (
-                "Get Rates"
-              )
-            ) : (
-              <>
-                Next
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </>
-            )}
-          </Button>
-        )}
       </div>
 
-      {/* Bypass Payment: records how the money arrived (D8). The server then
-          issues the invoice and creates the label like a card payment. */}
+      {/* Bypass Payment Dialog */}
       <Dialog open={showBypassDialog} onOpenChange={setShowBypassDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create &amp; Bypass Payment</DialogTitle>
-            <DialogDescription>
-              Creates the shipment and immediately marks it paid without the
-              user paying. Record where the money actually came from.
-            </DialogDescription>
+        <DialogContent className="sm:max-w-[540px]">
+          <DialogHeader className="gap-3">
+            <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-success-bg text-success-fg">
+              <Banknote className="size-5" />
+            </div>
+            <div className="space-y-1">
+              <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+                Create &amp; record payment
+              </DialogTitle>
+              <DialogDescription>
+                Creates the shipment and immediately marks it paid without the
+                user paying online. Record where the money arrived.
+              </DialogDescription>
+            </div>
           </DialogHeader>
 
           <ManualPaymentFields
@@ -785,9 +924,9 @@ export default function CreateShipmentPage() {
             idPrefix="new-bypass"
           />
 
-          <DialogFooter>
+          <DialogFooter className="pt-1">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setShowBypassDialog(false)}
               disabled={createPending || bypassPending}
             >
@@ -805,9 +944,9 @@ export default function CreateShipmentPage() {
               }}
             >
               {(createPending || bypassPending) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
               )}
-              Create &amp; Bypass
+              Create &amp; record payment
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -833,9 +972,14 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <div className="col-span-2 space-y-2">
-        <Label htmlFor={`${prefix}-street1`}>Street Address</Label>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label
+          htmlFor={`${prefix}-street1`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          Street address
+        </Label>
         <Input
           id={`${prefix}-street1`}
           value={value.street1}
@@ -843,9 +987,13 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
           placeholder="123 Main St"
         />
       </div>
-      <div className="col-span-2 space-y-2">
-        <Label htmlFor={`${prefix}-street2`}>
-          Street 2 <span className="text-muted-foreground">(Optional)</span>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label
+          htmlFor={`${prefix}-street2`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          Street 2{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </Label>
         <Input
           id={`${prefix}-street2`}
@@ -854,32 +1002,52 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
           placeholder="Apt 4B"
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${prefix}-city`}>City</Label>
+      <div className="space-y-1.5">
+        <Label
+          htmlFor={`${prefix}-city`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          City
+        </Label>
         <Input
           id={`${prefix}-city`}
           value={value.city}
           onChange={(e) => update("city", e.target.value)}
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${prefix}-state`}>State / Province</Label>
+      <div className="space-y-1.5">
+        <Label
+          htmlFor={`${prefix}-state`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          State / Province
+        </Label>
         <Input
           id={`${prefix}-state`}
           value={value.state}
           onChange={(e) => update("state", e.target.value)}
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${prefix}-postalCode`}>Postal Code</Label>
+      <div className="space-y-1.5">
+        <Label
+          htmlFor={`${prefix}-postalCode`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          Postal code
+        </Label>
         <Input
           id={`${prefix}-postalCode`}
           value={value.postalCode}
           onChange={(e) => update("postalCode", e.target.value)}
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${prefix}-countryCode`}>Country Code</Label>
+      <div className="space-y-1.5">
+        <Label
+          htmlFor={`${prefix}-countryCode`}
+          className="text-[13px] font-semibold text-admin-strong"
+        >
+          Country code
+        </Label>
         <Input
           id={`${prefix}-countryCode`}
           value={value.countryCode}
@@ -888,7 +1056,7 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
           maxLength={2}
         />
       </div>
-      <div className="col-span-2 flex items-start gap-3 rounded-lg border p-3">
+      <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:col-span-2">
         <Checkbox
           id={`${prefix}-residential`}
           checked={value.residential}
@@ -898,7 +1066,7 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
         <div className="space-y-0.5">
           <Label
             htmlFor={`${prefix}-residential`}
-            className="cursor-pointer text-sm font-medium"
+            className="cursor-pointer text-sm font-semibold text-admin-ink"
           >
             Residential address
           </Label>

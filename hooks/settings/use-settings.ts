@@ -15,6 +15,8 @@ import {
   updateReminderSettings,
   getInvoiceExpiration,
   updateInvoiceExpiration,
+  getPaymentGatewaySettings,
+  updatePaymentGatewaySettings,
 } from "@/lib/api/settings";
 import {
   CarrierCommissionSettings,
@@ -22,6 +24,7 @@ import {
   DhlSettings,
   MomentumSettings,
   ReminderSettings,
+  UpdatePaymentGatewaySettingsInput,
 } from "@/types/settings";
 
 export const useGlobalCommissionSettings = () => {
@@ -159,6 +162,31 @@ export const useUpdateMomentumSettings = () => {
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Failed to save Momentum rates"));
+    },
+  });
+};
+
+export const usePaymentGatewaySettings = (enabled = true) => {
+  return useQuery({
+    queryKey: ["payment-gateway-settings"],
+    queryFn: getPaymentGatewaySettings,
+    enabled,
+  });
+};
+
+export const useUpdatePaymentGatewaySettings = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdatePaymentGatewaySettingsInput) =>
+      updatePaymentGatewaySettings(payload),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(["payment-gateway-settings"], settings);
+      toast.success("Payment gateway settings saved");
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, "Failed to save payment gateway settings"),
+      );
     },
   });
 };

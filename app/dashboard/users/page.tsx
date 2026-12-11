@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   useUsers,
   useUpdateUserStatus,
@@ -13,6 +14,9 @@ import { User } from "@/types/user";
 import { formatDate, formatRelativeTime } from "@/utils/format-date";
 import CopyButton from "@/components/ui/copy-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Pager } from "@/components/admin/pager";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -22,13 +26,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
   MoreHorizontal,
@@ -37,10 +34,17 @@ import {
   Loader2,
   Eye,
   BadgeCheck,
-  BadgeX,
+  AlertCircle,
   Trash2,
   Copy,
   ShieldCheck,
+  Users as UsersIcon,
+  Search,
+  Mail,
+  List,
+  Flag,
+  AlertTriangle,
+  Ban,
 } from "lucide-react";
 import { Can } from "@/components/auth/can";
 import {
@@ -51,6 +55,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 /** Confirmation copy per moderation action. */
 const CONFIRM_COPY = {
@@ -84,9 +89,48 @@ const CONFIRM_COPY = {
   },
 } as const;
 
+const STATUS_FILTERS = [
+  { value: "ALL", label: "All", icon: List },
+  { value: "ACTIVE", label: "Active", icon: CheckCircle },
+  { value: "FLAGGED", label: "Flagged", icon: Flag },
+  { value: "WARNED", label: "Warned", icon: AlertTriangle },
+  { value: "BANNED", label: "Banned", icon: Ban },
+] as const;
+
+function getStatusBadgeVariant(
+  status: User["status"],
+): "success" | "warning" | "danger" | "neutral" {
+  switch (status) {
+    case "ACTIVE":
+      return "success";
+    case "FLAGGED":
+    case "WARNED":
+      return "warning";
+    case "BANNED":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+function getStatusLabel(status: User["status"]): string {
+  switch (status) {
+    case "ACTIVE":
+      return "Active";
+    case "FLAGGED":
+      return "Flagged";
+    case "WARNED":
+      return "Warned";
+    case "BANNED":
+      return "Banned";
+    default:
+      return status;
+  }
+}
+
 /**
- * Users management page with search, filtering, pagination,
- * inline verification badges, copy buttons, and shadcn ConfirmDialog.
+ * Users management page with search, status filter chips, pagination,
+ * inline verification icons, copy buttons, and moderation dialogs.
  */
 export default function UsersPage() {
   const router = useRouter();
@@ -109,7 +153,6 @@ export default function UsersPage() {
   const { mutate: verifyUser } = useVerifyUser();
   const { mutate: deleteUser } = useDeleteUser();
 
-  // Dialog state
   const [confirmAction, setConfirmAction] = useState<{
     type: "ban" | "unban" | "verify" | "delete";
     user: User;
@@ -145,82 +188,140 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Users</h2>
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <span className="mls-eyebrow block">Growth</span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-admin-ink">
+            <UsersIcon className="size-6 text-primary" />
+            Users
+          </h1>
+        </div>
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/emails?tab=send">
+            <Mail className="size-4" />
+            Email a group
+          </Link>
+        </Button>
       </div>
-      <div className="flex items-center space-x-2">
-        <Input
-          placeholder="Search users..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-        />
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-45">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="FLAGGED">Flagged</SelectItem>
-            <SelectItem value="WARNED">Warned</SelectItem>
-            <SelectItem value="BANNED">Banned</SelectItem>
-          </SelectContent>
-        </Select>
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[240px] flex-1 max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-admin-muted" />
+          <Input
+            type="search"
+            placeholder="Name, email or user code"
+            aria-label="Search users"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9"
+          />
+        </div>
+
+        <div
+          role="group"
+          aria-label="Status"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {STATUS_FILTERS.map(({ value, label, icon: Icon }) => {
+            const active = status === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setStatus(value);
+                  setPage(1);
+                }}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
+                  active
+                    ? "border-primary bg-admin-tint text-primary"
+                    : "border-border bg-card text-admin-strong hover:bg-muted",
+                )}
+              >
+                <Icon className="size-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="rounded-md border">
+
+      {/* Users Table Card */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-75">Name</TableHead>
+              <TableHead className="w-[240px]">Name</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>User Code</TableHead>
+              <TableHead>User code</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Joined</TableHead>
-              <TableHead>Last Login</TableHead>
-              <TableHead>Last Active</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>Last login</TableHead>
+              <TableHead>Last active</TableHead>
+              <TableHead className="w-14 text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center">
-                  <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                <TableCell colSpan={8} className="h-40 text-center">
+                  <Loader2 className="mx-auto size-6 animate-spin text-primary" />
                 </TableCell>
               </TableRow>
-            ) : data?.users.length === 0 ? (
+            ) : !data?.users.length ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center">
+                <TableCell
+                  colSpan={8}
+                  className="h-40 text-center text-admin-subtle"
+                >
                   No users found.
                 </TableCell>
               </TableRow>
             ) : (
-              data?.users.map((user: User) => (
+              data.users.map((user: User) => (
                 <TableRow key={user.id}>
                   <TableCell>
                     <button
+                      type="button"
                       onClick={() => navigateToUser(user)}
-                      className="font-medium text-brand-blue hover:underline cursor-pointer text-left"
+                      className="text-left font-bold text-primary hover:text-brand-blue-hover hover:underline"
                     >
                       {user.name}
                     </button>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm">{user.email}</span>
                       {user.is_verified ? (
-                        <BadgeCheck className="h-4 w-4 text-green-500 shrink-0" />
+                        <BadgeCheck
+                          className="size-4 shrink-0 text-success-fg"
+                          aria-label="Verified"
+                        />
                       ) : (
-                        <BadgeX className="h-4 w-4 text-red-500 shrink-0" />
+                        <AlertCircle
+                          className="size-4 shrink-0 text-warning-fg"
+                          aria-label="Unverified"
+                        />
                       )}
+                      <span className="text-sm text-admin-ink">
+                        {user.email}
+                      </span>
                       <CopyButton text={user.email} tooltipText="Copy email" />
                     </div>
                   </TableCell>
                   <TableCell>
-                    {user.userCode && (
+                    {user.userCode ? (
                       <div className="flex items-center gap-1">
-                        <span className="text-sm font-mono">
+                        <span className="font-mono text-[13px] text-admin-strong">
                           {user.userCode}
                         </span>
                         <CopyButton
@@ -228,17 +329,24 @@ export default function UsersPage() {
                           tooltipText="Copy user code"
                         />
                       </div>
+                    ) : (
+                      <span className="text-admin-muted">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell>
+                    <Badge variant={getStatusBadgeVariant(user.status)}>
+                      {getStatusLabel(user.status)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-admin-subtle">
                     {formatDate(user.createdAt)}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-sm text-admin-subtle">
                     {user.lastLoginAt
                       ? formatRelativeTime(user.lastLoginAt)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-sm text-admin-subtle">
                     {user.lastActiveAt
                       ? formatRelativeTime(user.lastActiveAt)
                       : "—"}
@@ -246,16 +354,19 @@ export default function UsersPage() {
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Actions for ${user.name}`}
+                        >
+                          <MoreHorizontal className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => navigateToUser(user)}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          View Details
+                          <Eye className="mr-2 size-4" />
+                          View details
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() =>
@@ -264,8 +375,8 @@ export default function UsersPage() {
                             )
                           }
                         >
-                          <Copy className="mr-2 h-4 w-4" />
-                          Copy User Code
+                          <Copy className="mr-2 size-4" />
+                          Copy user code
                         </DropdownMenuItem>
                         <Can do="user:write">
                           <DropdownMenuSeparator />
@@ -276,44 +387,43 @@ export default function UsersPage() {
                               setConfirmAction({ type: "verify", user })
                             }
                           >
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            Manual Verify
+                            <CheckCircle className="mr-2 size-4" />
+                            Manual verify
                           </DropdownMenuItem>
                         </Can>
-                        {/* Banning is reversible now — a banned user gets a
-                            restore action instead of a second ban. */}
+                        {/* Banning is reversible — a banned user gets a restore action. */}
                         <Can do="user:write">
                           {user.status === "BANNED" ? (
                             <DropdownMenuItem
-                              className="text-green-700 focus:text-green-700"
+                              className="text-success-fg focus:text-success-fg"
                               onClick={() =>
                                 setConfirmAction({ type: "unban", user })
                               }
                             >
-                              <ShieldCheck className="mr-2 h-4 w-4" />
-                              Restore Access
+                              <ShieldCheck className="mr-2 size-4" />
+                              Restore access
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem
-                              className="text-red-600"
+                              className="text-warning-fg focus:text-warning-fg"
                               onClick={() =>
                                 setConfirmAction({ type: "ban", user })
                               }
                             >
-                              <ShieldAlert className="mr-2 h-4 w-4" />
-                              Ban User
+                              <ShieldAlert className="mr-2 size-4" />
+                              Ban user
                             </DropdownMenuItem>
                           )}
                         </Can>
                         <Can do="user:write">
                           <DropdownMenuItem
-                            className="text-red-600 focus:text-red-600"
+                            className="text-danger-fg focus:text-danger-fg"
                             onClick={() =>
                               setConfirmAction({ type: "delete", user })
                             }
                           >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete User
+                            <Trash2 className="mr-2 size-4" />
+                            Delete user
                           </DropdownMenuItem>
                         </Can>
                       </DropdownMenuContent>
@@ -324,55 +434,21 @@ export default function UsersPage() {
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="mt-4 flex items-center justify-between px-2">
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-muted-foreground whitespace-nowrap">
-            Showing page {page} of {data?.pagination.totalPages ?? 1} (
-            {data?.pagination.total ?? 0} total users)
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">
-              Rows per page:
-            </span>
-            <Select
-              value={limit.toString()}
-              onValueChange={(val) => {
-                setLimit(parseInt(val));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-17.5">
-                <SelectValue placeholder={limit.toString()} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="30">30</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (data?.pagination.totalPages ?? 1) || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+
+        <Pager
+          page={page}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+          pageSize={limit}
+          onPageSizeChange={(val) => {
+            setLimit(val);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 20, 30, 50]}
+        />
+      </Card>
+
       {confirmAction && (
         <ConfirmDialog
           open={!!confirmAction}

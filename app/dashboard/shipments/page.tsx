@@ -20,6 +20,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Pager } from "@/components/admin/pager";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +32,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Loader2,
+  Package,
   Plus,
   Search,
   Truck,
@@ -36,6 +40,7 @@ import {
   FileText,
   Trash2,
   Copy,
+  ChevronRight,
 } from "lucide-react";
 import CopyButton from "@/components/ui/copy-button";
 import ShipmentDetailSheet from "@/components/shipments/shipment-detail-sheet";
@@ -52,10 +57,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  getPaymentStatusVariant,
-  getShipmentStatusMeta,
   getShipmentStatusOptions,
+  isMultiLegStatus,
 } from "@/lib/shipment-status";
+
 export default function ShipmentsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -130,8 +135,6 @@ export default function ShipmentsPage() {
 
   const handleSingleDelete = (force: boolean) => {
     if (shipmentToDelete) {
-      // If using force, we need to call delete with object (if hook updated) or update hook usage
-      // Current usage: deleteShipment(id, force) via updated hook
       deleteShipment({ id: shipmentToDelete, force });
       setShipmentToDelete(null);
     }
@@ -155,30 +158,36 @@ export default function ShipmentsPage() {
     [selectedShipment, leadsData],
   );
 
+  const statusOptions = useMemo(() => getShipmentStatusOptions(), []);
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      {/* Page header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Shipments</h2>
-          <p className="text-muted-foreground">
-            Manage all customer shipments and tracking.
-          </p>
+          <span className="text-[13px] font-medium text-muted-foreground">
+            Operations
+          </span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-8 font-bold tracking-[-0.02em] text-admin-ink">
+            <Package className="size-6 text-primary" />
+            Shipments
+          </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <Button asChild>
           <Link href="/dashboard/shipments/new">
-            <Button className="bg-brand-blue hover:bg-brand-blue/90">
-              <Plus className="mr-2 h-4 w-4" />
-              Create Shipment
-            </Button>
+            <Plus className="size-4" />
+            Create shipment
           </Link>
-        </div>
+        </Button>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      {/* Filter toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative min-w-[240px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search tracking, user name, email, or code..."
+            type="search"
+            placeholder="Tracking, user name, email or user code"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -194,12 +203,14 @@ export default function ShipmentsPage() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="w-56">
+          <SelectTrigger className="w-[220px]">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            {getShipmentStatusOptions().map((s) => (
+            <SelectItem value="ALL">
+              All statuses ({statusOptions.length})
+            </SelectItem>
+            {statusOptions.map((s) => (
               <SelectItem key={s.value} value={s.value}>
                 {s.label}
               </SelectItem>
@@ -208,220 +219,232 @@ export default function ShipmentsPage() {
         </Select>
       </div>
 
-      <div className="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+      {/* Inline bulk action bar */}
+      <BulkDeleteBar
+        inline
+        selectedCount={selectedIds.length}
+        resourceName="Shipments"
+        onDelete={() => setShowBulkDelete(true)}
+        onClear={() => setSelectedIds([])}
+      />
+
+      {/* Shipments table */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-[40px]">
+            <TableRow>
+              <TableHead className="w-10">
                 <Checkbox
+                  aria-label="Select all shipments"
                   checked={isAllSelected}
                   onChange={toggleSelectAll}
                   className="translate-y-[2px]"
                 />
               </TableHead>
-              <TableHead className="w-[180px]">Tracking #</TableHead>
-              <TableHead className="w-[240px]">User / Customer</TableHead>
+              <TableHead>Tracking #</TableHead>
+              <TableHead>User / customer</TableHead>
               <TableHead>Route</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Payment</TableHead>
+              <TableHead numeric>Amount</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead className="w-10"></TableHead>
+              <TableHead className="w-16">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={9} className="h-64 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <Loader2 className="h-8 w-8 animate-spin text-brand-blue" />
+                    <Loader2 className="size-7 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">
-                      Loading shipments...
+                      Loading shipments…
                     </p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : shipments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={9} className="h-64 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                    <Truck className="h-10 w-10 opacity-20" />
+                    <Truck className="size-10 opacity-25" />
                     <p>No shipments found matching your criteria.</p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
-              shipments.map((shipment) => (
-                <TableRow
-                  key={shipment.id}
-                  className="cursor-pointer hover:bg-muted/30 transition-colors group"
-                  onClick={() => setSelectedShipment(shipment)}
-                >
-                  <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedIds.includes(shipment.id)}
-                      onChange={() => toggleSelectRow(shipment.id)}
-                      className="translate-y-[2px]"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div
-                      className="flex items-center gap-1"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <span className="font-mono text-sm font-bold">
-                        {shipment.customTrackingNumber}
-                      </span>
-                      <CopyButton
-                        text={shipment.customTrackingNumber}
-                        tooltipText="Copy tracking #"
-                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+              shipments.map((shipment) => {
+                const isSelected = selectedIds.includes(shipment.id);
+                const hubRouted = isMultiLegStatus(shipment.shipmentStatus);
+
+                return (
+                  <TableRow
+                    key={shipment.id}
+                    data-state={isSelected ? "selected" : undefined}
+                    className="group cursor-pointer"
+                    onClick={() => setSelectedShipment(shipment)}
+                  >
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        aria-label={`Select ${shipment.customTrackingNumber}`}
+                        checked={isSelected}
+                        onChange={() => toggleSelectRow(shipment.id)}
+                        className="translate-y-[2px]"
                       />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-bold text-sm">
-                        {shipment.user.name}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs text-muted-foreground font-mono">
-                          {shipment.user.userCode}
-                        </span>
+                    </TableCell>
+                    <TableCell>
+                      <div
+                        className="flex items-center gap-1.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedShipment(shipment)}
+                          className="font-mono text-[13px] font-bold text-primary hover:text-brand-blue-hover hover:underline"
+                        >
+                          {shipment.customTrackingNumber}
+                        </button>
                         <CopyButton
-                          text={shipment.user.userCode}
-                          className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                          text={shipment.customTrackingNumber}
+                          tooltipText="Copy tracking #"
+                          className="size-6 opacity-60 transition-opacity group-hover:opacity-100"
                         />
+                        {hubRouted && (
+                          <Badge variant="violet">Hub-routed</Badge>
+                        )}
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-xs font-medium">
-                      {shipment.pickupAddress.city},{" "}
-                      {shipment.pickupAddress.countryCode} →{" "}
-                      {shipment.dropoffAddress.city},{" "}
-                      {shipment.dropoffAddress.countryCode}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        getShipmentStatusMeta(shipment.shipmentStatus).variant
-                      }
-                      className="text-xs font-black"
-                    >
-                      {getShipmentStatusMeta(shipment.shipmentStatus).label}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={getPaymentStatusVariant(shipment.paymentStatus)}
-                      className="text-xs font-black"
-                    >
-                      {shipment.paymentStatus}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground font-medium">
-                    {formatDateTime(shipment.createdAt)}
-                  </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-semibold text-admin-ink">
+                          {shipment.user.name}
+                        </span>
+                        <div
+                          className="flex items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {shipment.user.userCode}
+                          </span>
+                          <CopyButton
+                            text={shipment.user.userCode}
+                            className="size-4 opacity-0 transition-opacity group-hover:opacity-100"
+                          />
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-admin-ink">
+                          {shipment.pickupAddress.city},{" "}
+                          {shipment.pickupAddress.countryCode} →{" "}
+                          {shipment.dropoffAddress.city},{" "}
+                          {shipment.dropoffAddress.countryCode}
+                        </span>
+                        {shipment.carrier?.name && (
+                          <span className="text-xs text-muted-foreground">
+                            {shipment.carrier.name}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={shipment.shipmentStatus} small />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        status={shipment.paymentStatus}
+                        kind="payment"
+                        variant="soft"
+                        small
+                      />
+                    </TableCell>
+                    <TableCell numeric className="font-semibold text-admin-ink">
+                      {shipment.actualPrice} {shipment.currency}
+                    </TableCell>
+                    <TableCell className="text-[13px] text-muted-foreground">
+                      {formatDateTime(shipment.createdAt)}
+                    </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`More actions for ${shipment.customTrackingNumber}`}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => setSelectedShipment(shipment)}
+                            >
+                              <FileText className="mr-2 size-4" />
+                              View details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                navigator.clipboard.writeText(
+                                  shipment.customTrackingNumber,
+                                );
+                              }}
+                            >
+                              <Copy className="mr-2 size-4" />
+                              Copy tracking #
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                navigator.clipboard.writeText(
+                                  shipment.user.userCode,
+                                );
+                              }}
+                            >
+                              <Copy className="mr-2 size-4" />
+                              Copy user code
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-danger focus:text-danger"
+                              onClick={() => setShipmentToDelete(shipment.id)}
+                            >
+                              <Trash2 className="mr-2 size-4" />
+                              Delete shipment
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label={`Open ${shipment.customTrackingNumber}`}
                           onClick={() => setSelectedShipment(shipment)}
                         >
-                          <FileText className="mr-2 h-4 w-4" />
-                          View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            navigator.clipboard.writeText(
-                              shipment.customTrackingNumber,
-                            );
-                          }}
-                        >
-                          <Copy className="mr-2 h-4 w-4" />
-                          Copy Tracking #
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            navigator.clipboard.writeText(
-                              shipment.user.userCode,
-                            );
-                          }}
-                        >
-                          <Copy className="mr-2 h-4 w-4" />
-                          Copy User Code
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          onClick={() => setShipmentToDelete(shipment.id)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Shipment
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
+                          <ChevronRight className="size-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
-      </div>
 
-      <div className="flex items-center justify-between px-2">
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-muted-foreground">
-            Showing page {page} of {pagination?.totalPages ?? 1} (
-            {pagination?.total ?? 0} total)
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">
-              Rows per page:
-            </span>
-            <Select
-              value={limit.toString()}
-              onValueChange={(val) => {
-                setLimit(parseInt(val));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-[70px]">
-                <SelectValue placeholder={limit.toString()} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="30">30</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (pagination?.totalPages ?? 1) || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+        <Pager
+          page={page}
+          pagination={pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+          pageSize={limit}
+          onPageSizeChange={(next) => {
+            setLimit(next);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 20, 30, 50]}
+        />
+      </Card>
 
       {/* Detail Sheet (modals for actions are managed internally) */}
       <ShipmentDetailSheet
@@ -453,13 +476,6 @@ export default function ShipmentsPage() {
         enableForce
         onConfirm={handleBulkDelete}
         isLoading={isBulkDeleting}
-      />
-
-      <BulkDeleteBar
-        selectedCount={selectedIds.length}
-        resourceName="Shipments"
-        onDelete={() => setShowBulkDelete(true)}
-        onClear={() => setSelectedIds([])}
       />
     </div>
   );

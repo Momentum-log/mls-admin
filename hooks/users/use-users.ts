@@ -12,11 +12,15 @@ import { getApiErrorMessage } from "@/lib/api-error";
 /**
  * Hook to fetch a paginated list of users with optional filters.
  */
-export const useUsers = (filters: UserFilter) => {
+export const useUsers = (
+  filters: UserFilter,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["users", filters],
     queryFn: () => getUsers(filters),
     placeholderData: (previousData) => previousData,
+    enabled: options?.enabled ?? true,
   });
 };
 

@@ -2,6 +2,7 @@
 
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -11,6 +12,7 @@ import type { FulfilmentQueueShipment } from "@/types/fulfilment";
 import type { AdminShipment } from "@/types/admin-user-resources";
 import { BookingDetails } from "./booking-details";
 import { ManualLabelForm } from "./manual-label-form";
+import { waitingText } from "./format";
 
 interface Props {
   shipment: FulfilmentQueueShipment | null;
@@ -24,21 +26,26 @@ interface Props {
 export function PrepareLabelSheet({ shipment, onOpenChange }: Props) {
   return (
     <Sheet open={!!shipment} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+      <SheetContent side="right" className="w-full sm:max-w-[760px]">
         {shipment && (
           <>
             <SheetHeader>
-              <SheetTitle>
-                Prepare label: {shipment.customTrackingNumber}
-              </SheetTitle>
-              <SheetDescription>
-                Book this on the {shipment.carrier.name} website with the
-                details below, then upload the label PDF and the tracking
-                number. The customer is emailed the label.
-              </SheetDescription>
+              <div className="space-y-1 pr-8">
+                <span className="mls-eyebrow">
+                  Prepare label · {shipment.carrier.name} · waiting{" "}
+                  {waitingText(shipment.hoursWaiting)}
+                </span>
+                <SheetTitle className="font-mono text-xl font-bold text-admin-ink">
+                  {shipment.customTrackingNumber}
+                </SheetTitle>
+                <SheetDescription>
+                  Book this on the {shipment.carrier.name} website with the
+                  details below, then upload the label PDF and tracking number.
+                </SheetDescription>
+              </div>
             </SheetHeader>
 
-            <div className="space-y-4 px-4 pb-8">
+            <SheetBody>
               <BookingDetails shipment={shipment} />
               <ManualLabelForm
                 key={shipment.id}
@@ -55,7 +62,7 @@ export function PrepareLabelSheet({ shipment, onOpenChange }: Props) {
                 }}
                 onDone={() => onOpenChange(false)}
               />
-            </div>
+            </SheetBody>
           </>
         )}
       </SheetContent>
@@ -78,20 +85,25 @@ export function ReplaceLabelSheet({
 }) {
   return (
     <Sheet open={open && !!shipment} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+      <SheetContent side="right" className="w-full sm:max-w-[620px]">
         {shipment && (
           <>
             <SheetHeader>
-              <SheetTitle>
-                Replace label: {shipment.customTrackingNumber}
-              </SheetTitle>
-              <SheetDescription>
-                Upload a corrected label PDF or update the carrier tracking
-                details. The customer will be emailed the replacement label.
-              </SheetDescription>
+              <div className="space-y-1 pr-8">
+                <span className="mls-eyebrow">
+                  Replace label · {shipment.carrier.name}
+                </span>
+                <SheetTitle className="font-mono text-xl font-bold text-admin-ink">
+                  {shipment.customTrackingNumber}
+                </SheetTitle>
+                <SheetDescription>
+                  Upload a corrected label PDF or update the carrier tracking
+                  details. The customer will be emailed the replacement label.
+                </SheetDescription>
+              </div>
             </SheetHeader>
 
-            <div className="px-4 pb-8">
+            <SheetBody>
               <ManualLabelForm
                 key={shipment.id}
                 shipmentId={shipment.id}
@@ -117,7 +129,7 @@ export function ReplaceLabelSheet({
                 }}
                 onDone={() => onOpenChange(false)}
               />
-            </div>
+            </SheetBody>
           </>
         )}
       </SheetContent>

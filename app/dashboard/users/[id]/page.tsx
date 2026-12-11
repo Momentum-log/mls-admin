@@ -3,10 +3,9 @@
 import { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useUsers } from "@/hooks/users/use-users";
+import { useUsers, useVerifyUser } from "@/hooks/users/use-users";
 import { useUserShipments } from "@/hooks/shipments/use-shipments";
 import { useUserLeads } from "@/hooks/leads/use-leads";
-import { useVerifyUser } from "@/hooks/users/use-users";
 import { formatDate, formatRelativeTime } from "@/utils/format-date";
 import {
   findEstimateForShipment,
@@ -14,14 +13,20 @@ import {
 } from "@/utils/estimate-shipment-correlation";
 import CopyButton from "@/components/ui/copy-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import ConversionBadge from "@/components/ui/conversion-badge";
 import { BillingProfileCard } from "@/components/vat/billing-profile-card";
 import ShipmentDetailSheet from "@/components/shipments/shipment-detail-sheet";
 import EstimateDetailSheet from "@/components/shipments/estimate-detail-sheet";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { AdminShipment, AdminLead } from "@/types/admin-user-resources";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { AdminShipment, AdminLead } from "@/types/admin-user-resources";
 import {
   Table,
   TableBody,
@@ -31,42 +36,57 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  CheckCircle,
-  Mail,
-  User as UserIcon,
-  Calendar,
-  Clock,
-  LogIn,
-  Phone,
-  Loader2,
-  Hash,
   BadgeCheck,
-  BadgeX,
-  Package,
+  CheckCircle,
+  ChevronRight,
   FileText,
-  Truck,
+  Loader2,
+  Mail,
+  Package,
+  Phone,
+  Plus,
+  Target,
+  User as UserIcon,
 } from "lucide-react";
 
-/**
- * Returns the appropriate badge variant based on user status.
- */
 function getStatusVariant(
   status: string,
-): "default" | "destructive" | "secondary" | "outline" {
+): "success" | "warning" | "danger" | "neutral" {
   switch (status) {
     case "ACTIVE":
-      return "default";
+      return "success";
     case "FLAGGED":
-      return "secondary";
     case "WARNED":
-      return "outline";
+      return "warning";
     case "BANNED":
-      return "destructive";
+      return "danger";
     default:
-      return "default";
+      return "neutral";
   }
+}
+
+function getStatusLabel(status: string): string {
+  switch (status) {
+    case "ACTIVE":
+      return "Active";
+    case "FLAGGED":
+      return "Flagged";
+    case "WARNED":
+      return "Warned";
+    case "BANNED":
+      return "Banned";
+    default:
+      return status;
+  }
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 /**
@@ -81,9 +101,7 @@ function formatRoute(
 
 /**
  * User details page. Identified by userCode in the URL.
- * Displays a single card with profile info, verification status,
- * and moderation controls. Below the profile card, shows the
- * five most recent shipments and shipping estimates for the user.
+ * Displays identity header, profile & billing cards, and recent shipments & estimates.
  */
 export default function UserDetailPage() {
   const params = useParams();
@@ -149,8 +167,8 @@ export default function UserDetailPage() {
 
   if (isUserLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -158,212 +176,211 @@ export default function UserDetailPage() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          <ArrowLeft className="size-4" />
           Back
         </Button>
-        <p className="text-center text-muted-foreground">User not found.</p>
+        <Card className="p-8 text-center text-admin-subtle">
+          User not found.
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => router.back()}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
-          </Button>
-          <h2 className="text-3xl font-bold tracking-tight">{user.name}</h2>
-          <Badge variant={getStatusVariant(user.status)}>{user.status}</Badge>
-        </div>
-        <div className="flex items-center gap-2">
-          {user && !user.is_verified && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowVerifyDialog(true)}
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-extrabold text-primary-foreground"
+          >
+            {getInitials(user.name)}
+          </span>
+          <div className="space-y-1">
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center gap-1 text-xs font-semibold text-admin-muted"
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
-              Verify User
-            </Button>
-          )}
+              <Link
+                href="/dashboard/users"
+                className="text-primary hover:underline"
+              >
+                Users
+              </Link>
+              <ChevronRight className="size-3.5" />
+              <span className="font-mono text-admin-subtle">
+                {user.userCode || user.id}
+              </span>
+            </nav>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-admin-ink">
+                {user.name}
+              </h1>
+              <Badge variant={getStatusVariant(user.status)}>
+                {getStatusLabel(user.status)}
+              </Badge>
+            </div>
+            <p className="text-sm text-admin-subtle">
+              {user.email} · joined {formatDate(user.createdAt)} · last active{" "}
+              {user.lastActiveAt ? formatRelativeTime(user.lastActiveAt) : "—"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild>
+            <Link
+              href={`/dashboard/emails?to=${encodeURIComponent(user.email)}`}
+            >
+              <Mail className="size-4" />
+              Email this customer
+            </Link>
+          </Button>
           <Button
-            size="sm"
+            variant="outline"
             onClick={() =>
               router.push(
                 `/dashboard/shipments/new?userCode=${user.userCode || user.id}`,
               )
             }
           >
-            <Package className="mr-2 h-4 w-4" />
-            Create Shipment
+            <Plus className="size-4" />
+            Create shipment
           </Button>
+          {!user.is_verified && (
+            <Button
+              variant="outline"
+              onClick={() => setShowVerifyDialog(true)}
+            >
+              <CheckCircle className="size-4" />
+              Verify user
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Unified Profile Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">User Profile</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Left column — identity */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <UserIcon className="h-4 w-4" />
-                  Name
-                </div>
-                <span className="text-sm font-medium">{user.name}</span>
-              </div>
+      {/* Profile + Billing Grid */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <UserIcon className="size-4 text-primary" />
+              Profile
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3 text-sm">
+              <dt className="font-medium text-admin-muted">Contact</dt>
+              <dd className="font-semibold text-admin-ink">{user.name}</dd>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  Email
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm">{user.email}</span>
-                  {user.is_verified ? (
-                    <BadgeCheck className="h-4 w-4 text-green-500 shrink-0" />
-                  ) : (
-                    <BadgeX className="h-4 w-4 text-red-500 shrink-0" />
-                  )}
-                  <CopyButton text={user.email} tooltipText="Copy email" />
-                </div>
-              </div>
+              <dt className="font-medium text-admin-muted">Email</dt>
+              <dd className="flex flex-wrap items-center gap-1.5 text-admin-ink">
+                <span>{user.email}</span>
+                {user.is_verified ? (
+                  <Badge variant="success">
+                    <BadgeCheck className="size-3" />
+                    Verified
+                  </Badge>
+                ) : (
+                  <Badge variant="warning">
+                    <AlertCircle className="size-3" />
+                    Unverified
+                  </Badge>
+                )}
+                <CopyButton text={user.email} tooltipText="Copy email" />
+              </dd>
+
+              <dt className="font-medium text-admin-muted">Phone</dt>
+              <dd className="flex items-center gap-1.5">
+                {user.is_phone_verified ? (
+                  <Badge variant="success">
+                    <Phone className="size-3" />
+                    Verified
+                  </Badge>
+                ) : (
+                  <Badge variant="neutral">Not verified</Badge>
+                )}
+              </dd>
 
               {user.userCode && (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Hash className="h-4 w-4" />
-                    User Code
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-sm font-mono">{user.userCode}</span>
+                <>
+                  <dt className="font-medium text-admin-muted">User code</dt>
+                  <dd className="flex items-center gap-1.5 font-mono text-[13px] text-admin-strong">
+                    <span>{user.userCode}</span>
                     <CopyButton
                       text={user.userCode}
                       tooltipText="Copy user code"
                     />
-                  </div>
-                </div>
+                  </dd>
+                </>
               )}
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Hash className="h-4 w-4" />
-                  User ID
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-sm font-mono text-muted-foreground">
-                    {user.id}
-                  </span>
-                  <CopyButton text={user.id} tooltipText="Copy ID" />
-                </div>
-              </div>
-            </div>
-
-            {/* Right column — status & activity */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Account Status
-                </span>
-                <Badge variant={getStatusVariant(user.status)}>
-                  {user.status}
-                </Badge>
-              </div>
+              <dt className="font-medium text-admin-muted">User ID</dt>
+              <dd className="flex items-center gap-1.5 font-mono text-xs text-admin-subtle">
+                <span className="truncate">{user.id}</span>
+                <CopyButton text={user.id} tooltipText="Copy ID" />
+              </dd>
 
               {user.status === "BANNED" && (
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Ban Type
-                  </span>
-                  <Badge variant="destructive">{user.banType}</Badge>
-                </div>
+                <>
+                  <dt className="font-medium text-admin-muted">Ban type</dt>
+                  <dd>
+                    <Badge variant="danger">{user.banType}</Badge>
+                  </dd>
+                </>
               )}
 
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Phone Verified
-                </span>
-                {user.is_phone_verified ? (
-                  <div className="flex items-center gap-1">
-                    <Phone className="h-4 w-4 text-green-500" />
-                    <BadgeCheck className="h-4 w-4 text-green-500" />
-                  </div>
-                ) : (
-                  <BadgeX className="h-4 w-4 text-red-500" />
-                )}
-              </div>
+              <dt className="font-medium text-admin-muted">Joined</dt>
+              <dd className="text-admin-strong">
+                {formatDate(user.createdAt)}
+              </dd>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  Joined
-                </div>
-                <span className="text-sm">{formatDate(user.createdAt)}</span>
-              </div>
+              <dt className="font-medium text-admin-muted">Last login</dt>
+              <dd className="text-admin-subtle">
+                {user.lastLoginAt ? formatRelativeTime(user.lastLoginAt) : "—"}
+              </dd>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="h-4 w-4" />
-                  Last Active
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  {user.lastActiveAt
-                    ? formatRelativeTime(user.lastActiveAt)
-                    : "—"}
-                </span>
-              </div>
+              <dt className="font-medium text-admin-muted">Last active</dt>
+              <dd className="text-admin-subtle">
+                {user.lastActiveAt
+                  ? formatRelativeTime(user.lastActiveAt)
+                  : "—"}
+              </dd>
+            </dl>
+          </CardContent>
+        </Card>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <LogIn className="h-4 w-4" />
-                  Last Login
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  {user.lastLoginAt
-                    ? formatRelativeTime(user.lastLoginAt)
-                    : "—"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <BillingProfileCard userId={user.id} />
+      </div>
 
-      <BillingProfileCard userId={user.id} />
-
-      {/* Recent Shipments + Recent Estimates — 2-column grid */}
-      <div className="grid gap-6 md:grid-cols-2">
+      {/* Recent Shipments + Recent Estimates */}
+      <div className="grid gap-5 lg:grid-cols-12">
         {/* Recent Shipments Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Truck className="h-5 w-5 text-muted-foreground" />
-              Recent Shipments
+        <Card className="overflow-hidden lg:col-span-7">
+          <CardHeader>
+            <CardTitle>
+              <Package className="size-4 text-primary" />
+              Recent shipments
             </CardTitle>
-            <Link
-              href={`/dashboard/users/${userCode}/shipments`}
-              className="text-sm text-primary hover:underline flex items-center gap-1"
-            >
-              See All
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <CardAction>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/dashboard/users/${userCode}/shipments`}>
+                  See all
+                  <ChevronRight className="size-3.5" />
+                </Link>
+              </Button>
+            </CardAction>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {shipmentsLoading ? (
-              <div className="flex items-center justify-center h-32">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div className="flex h-36 items-center justify-center">
+                <Loader2 className="size-5 animate-spin text-primary" />
               </div>
             ) : shipments.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                <Package className="h-8 w-8 mb-2" />
+              <div className="flex h-36 flex-col items-center justify-center gap-1.5 text-admin-muted">
+                <Package className="size-7 opacity-40" />
                 <p className="text-sm">No shipments yet.</p>
               </div>
             ) : (
@@ -380,23 +397,21 @@ export default function UserDetailPage() {
                   {shipments.map((shipment) => (
                     <TableRow
                       key={shipment.id}
-                      className="cursor-pointer hover:bg-muted/50"
+                      className="cursor-pointer"
                       onClick={() => setSelectedShipment(shipment)}
                     >
                       <TableCell>
-                        <span className="font-mono text-xs">
+                        <span className="font-mono text-[13px] font-semibold text-admin-ink">
                           {shipment.customTrackingNumber}
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {shipment.shipmentStatus}
-                        </Badge>
+                        <StatusBadge status={shipment.shipmentStatus} small />
                       </TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell className="text-sm text-admin-strong">
                         {shipment.carrier?.name ?? "—"}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-admin-subtle">
                         {formatDate(shipment.createdAt)}
                       </TableCell>
                     </TableRow>
@@ -407,29 +422,30 @@ export default function UserDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Recent Shipping Estimates Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="h-5 w-5 text-muted-foreground" />
-              Recent Estimates
+        {/* Recent Estimates Card */}
+        <Card className="overflow-hidden lg:col-span-5">
+          <CardHeader>
+            <CardTitle>
+              <Target className="size-4 text-primary" />
+              Recent estimates
             </CardTitle>
-            <Link
-              href={`/dashboard/users/${userCode}/estimates`}
-              className="text-sm text-primary hover:underline flex items-center gap-1"
-            >
-              See All
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <CardAction>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/dashboard/users/${userCode}/estimates`}>
+                  See all
+                  <ChevronRight className="size-3.5" />
+                </Link>
+              </Button>
+            </CardAction>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {leadsLoading ? (
-              <div className="flex items-center justify-center h-32">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div className="flex h-36 items-center justify-center">
+                <Loader2 className="size-5 animate-spin text-primary" />
               </div>
             ) : leads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                <FileText className="h-8 w-8 mb-2" />
+              <div className="flex h-36 flex-col items-center justify-center gap-1.5 text-admin-muted">
+                <FileText className="size-7 opacity-40" />
                 <p className="text-sm">No shipping estimates yet.</p>
               </div>
             ) : (
@@ -437,7 +453,7 @@ export default function UserDetailPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Route</TableHead>
-                    <TableHead>Weight</TableHead>
+                    <TableHead numeric>Weight</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
                   </TableRow>
@@ -446,24 +462,23 @@ export default function UserDetailPage() {
                   {leads.map((lead) => (
                     <TableRow
                       key={lead.id}
-                      className="cursor-pointer hover:bg-muted/50"
+                      className="cursor-pointer"
                       onClick={() => setSelectedEstimate(lead)}
                     >
-                      <TableCell>
-                        <span className="text-xs">
-                          {formatRoute(
-                            lead.pickupLocation,
-                            lead.dropoffLocation,
-                          )}
-                        </span>
+                      <TableCell className="text-xs font-medium text-admin-ink">
+                        {formatRoute(lead.pickupLocation, lead.dropoffLocation)}
                       </TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell numeric className="text-sm text-admin-strong">
                         {lead.weight.value} {lead.weight.units}
                       </TableCell>
                       <TableCell>
-                        <ConversionBadge converted={lead.converted ?? false} />
+                        {lead.converted ? (
+                          <Badge variant="success">Converted</Badge>
+                        ) : (
+                          <Badge variant="neutral">Open</Badge>
+                        )}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-admin-subtle">
                         {formatDate(lead.createdAt)}
                       </TableCell>
                     </TableRow>

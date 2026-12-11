@@ -6,15 +6,23 @@ import type {
   FxStatus,
   HiddenServices,
   HideRateRules,
+  OssColumnMapping,
+  OssFileInspection,
+  OssImportPreview,
+  OssRatesOverview,
+  OssRateVersionDetail,
   PublishVatMatrixPayload,
   PublishVatMatrixResult,
+  SaveOssRatesPayload,
   ShipmentTax,
   VatAlertSettings,
+  VatBillingPolicy,
   VatMatrixOverview,
   VatMatrixVersion,
   VatReview,
   VatReviewFilter,
   VatReviewList,
+  VatReviewResolveAction,
   VatSimulation,
   VatSimulationInput,
 } from "@/types/vat";
@@ -56,8 +64,15 @@ export const getVatReviews = async (status: VatReviewFilter): Promise<VatReviewL
   return data;
 };
 
-export const resolveVatReview = async (id: string, note: string): Promise<VatReview> => {
-  const { data } = await apiClient.post<VatReview>(`/admin/vat-reviews/${id}/resolve`, { note });
+export const resolveVatReview = async (
+  id: string,
+  note: string,
+  action?: VatReviewResolveAction,
+): Promise<VatReview & { recheckOutcome?: string; message?: string }> => {
+  const { data } = await apiClient.post<VatReview & { recheckOutcome?: string; message?: string }>(
+    `/admin/vat-reviews/${id}/resolve`,
+    { note, ...(action ? { action } : {}) },
+  );
   return data;
 };
 
@@ -141,4 +156,84 @@ export const updateHideRules = async (rules: HideRateRules): Promise<HideRateRul
 export const simulateVat = async (input: VatSimulationInput): Promise<VatSimulation> => {
   const { data } = await apiClient.post<VatSimulation>("/admin/vat-matrix/simulate", input);
   return data;
+};
+
+export const getVatPolicy = async (): Promise<VatBillingPolicy> => {
+  const { data } = await apiClient.get<VatBillingPolicy>("/admin/settings/vat-policy");
+  return data;
+};
+
+export const updateVatPolicy = async (payload: VatBillingPolicy): Promise<VatBillingPolicy> => {
+  const { data } = await apiClient.put<VatBillingPolicy>("/admin/settings/vat-policy", payload);
+  return data;
+};
+
+export const getOssRates = async (): Promise<OssRatesOverview> => {
+  const { data } = await apiClient.get<OssRatesOverview>("/admin/vat/oss-rates");
+  return data;
+};
+
+export const getOssRateVersion = async (id: string): Promise<OssRateVersionDetail> => {
+  const { data } = await apiClient.get<OssRateVersionDetail>(`/admin/vat/oss-rates/versions/${id}`);
+  return data;
+};
+
+export const inspectOssFile = async (payload: {
+  fileBase64: string;
+  filename: string;
+  sheetName?: string;
+  headerRow?: number;
+}): Promise<OssFileInspection> => {
+  const { data } = await apiClient.post<OssFileInspection>("/admin/vat/oss-rates/inspect", payload);
+  return data;
+};
+
+export const previewOssImport = async (payload: {
+  fileBase64: string;
+  filename: string;
+  mapping: OssColumnMapping;
+}): Promise<OssImportPreview> => {
+  const { data } = await apiClient.post<OssImportPreview>(
+    "/admin/vat/oss-rates/preview-import",
+    payload,
+  );
+  return data;
+};
+
+export const saveOssRates = async (payload: SaveOssRatesPayload) => {
+  const { data } = await apiClient.post("/admin/vat/oss-rates", payload);
+  return data;
+};
+
+export const revertOssRates = async (id: string, reason: string) => {
+  const { data } = await apiClient.post(`/admin/vat/oss-rates/versions/${id}/revert`, { reason });
+  return data;
+};
+
+export const deleteOssRateVersion = async (id: string) => {
+  const { data } = await apiClient.delete(`/admin/vat/oss-rates/versions/${id}`);
+  return data;
+};
+
+export const deleteInactiveOssVersions = async (): Promise<{ deletedCount: number }> => {
+  const { data } = await apiClient.delete<{ deletedCount: number }>(
+    "/admin/vat/oss-rates/versions/inactive",
+  );
+  return data;
+};
+
+export const exportViuDoCsv = async (year: number, quarter: 1 | 2 | 3 | 4): Promise<void> => {
+  const response = await apiClient.get("/admin/vat/viu-do/export", {
+    params: { year, quarter },
+    responseType: "blob",
+  });
+  const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `viu-do-oss-${year}-Q${quarter}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
 };

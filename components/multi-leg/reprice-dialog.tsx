@@ -9,13 +9,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, TrendingUp } from "lucide-react";
+import { AlertTriangle, Eye, GitBranch, Loader2, Scale } from "lucide-react";
 import type { RepriceDetails } from "@/types/multi-leg";
 import { formatCurrency } from "@/utils/format-currency";
 
 interface RepriceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  trackingNumber?: string;
   details: RepriceDetails | null;
   /** Currency of the quoted leg — the 409 body carries figures but no currency. */
   currency: string;
@@ -36,6 +37,7 @@ interface RepriceDialogProps {
 export default function RepriceDialog({
   open,
   onOpenChange,
+  trackingNumber,
   details,
   currency,
   isLoading,
@@ -45,72 +47,88 @@ export default function RepriceDialog({
 
   const difference = details.livePrice - details.quotedPrice;
   const percent =
-    details.quotedPrice > 0
-      ? (difference / details.quotedPrice) * 100
-      : 0;
+    details.quotedPrice > 0 ? (difference / details.quotedPrice) * 100 : 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-amber-600" />
-            Leg 2 costs more than quoted
-          </DialogTitle>
-          <DialogDescription>{details.message}</DialogDescription>
+      <DialogContent className="sm:max-w-[540px]">
+        <DialogHeader className="gap-3">
+          <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-warning-bg text-warning-fg">
+            <Scale className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <DialogTitle className="text-[19px] leading-[26px] font-bold text-admin-ink">
+              Leg 2 price moved
+              {trackingNumber ? (
+                <span className="ml-1.5 font-mono text-base font-semibold text-admin-subtle">
+                  · {trackingNumber}
+                </span>
+              ) : null}
+            </DialogTitle>
+            <DialogDescription>{details.message}</DialogDescription>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border p-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Customer paid
+            <div className="rounded-[14px] border border-border bg-card p-3.5">
+              <p className="text-xs font-semibold text-admin-strong">
+                Original quote
               </p>
-              <p className="text-lg font-bold mt-1">
+              <p className="mt-1 text-[22px] leading-7 font-extrabold tabular-nums text-admin-ink">
                 {formatCurrency(currency, details.quotedPrice)}
               </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Quoted when customer paid
+              </p>
             </div>
-            <div className="rounded-lg border border-amber-500/40 bg-amber-50 p-3">
-              <p className="text-xs font-medium text-amber-800 uppercase tracking-wide">
+            <div className="rounded-[14px] border-2 border-primary bg-admin-tint p-3.5">
+              <p className="text-xs font-semibold text-primary">
                 Live rate now
               </p>
-              <p className="text-lg font-bold mt-1 text-amber-900">
+              <p className="mt-1 text-[22px] leading-7 font-extrabold tabular-nums text-admin-ink">
                 {formatCurrency(currency, details.livePrice)}
+              </p>
+              <p className="mt-0.5 text-xs text-admin-subtle">
+                Carrier cost for leg 2 today
               </p>
             </div>
           </div>
 
-          <div className="rounded-lg bg-destructive/5 border border-destructive/20 p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-destructive">
-                Absorbed by MLS
-              </span>
-              <span className="text-base font-bold text-destructive">
-                {formatCurrency(currency, difference)}
-                <span className="ml-1 text-xs font-medium">
-                  ({percent.toFixed(1)}%)
-                </span>
-              </span>
+          <div className="mls-note mls-note-danger justify-between">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-4 shrink-0" />
+              <span>Absorbed by MLS</span>
             </div>
+            <span className="font-bold tabular-nums">
+              {formatCurrency(currency, difference)} ({percent.toFixed(1)}%)
+            </span>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Proceeding creates leg 2 at the new price. The customer is not
-            re-charged — the difference comes out of margin on this shipment.
-          </p>
+          <div className="mls-note mls-note-cust">
+            <Eye />
+            <span>
+              <strong>Customer sees:</strong> no price change either way.
+              Tracking moves to &ldquo;In transit&rdquo; once leg 2 is created.
+            </span>
+          </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="pt-1">
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
             Cancel
           </Button>
           <Button variant="destructive" onClick={onAccept} disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Proceed at {formatCurrency(currency, details.livePrice)}
+            {isLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <GitBranch className="size-4" />
+            )}
+            Create leg 2 at {formatCurrency(currency, details.livePrice)}
           </Button>
         </DialogFooter>
       </DialogContent>

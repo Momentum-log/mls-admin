@@ -49,8 +49,8 @@ const CopyButton: React.FC<CopyButtonProps> = ({
         onClick={handleCopy}
         className={cn(
           "p-1.5 rounded-md transition-all duration-200",
-          "text-gray-400 opacity-40 hover:opacity-100 hover:bg-gray-100",
-          copied && "text-green-600 opacity-100 bg-green-50",
+          "text-muted-foreground opacity-60 hover:opacity-100 hover:bg-muted",
+          copied && "text-success opacity-100 bg-success-soft",
         )}
         aria-label={copied ? "Copied" : tooltipText}
       >
@@ -87,7 +87,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             className={cn(
               "absolute left-1/2 -translate-x-1/2 px-2 py-1 text-[10px] font-bold rounded shadow-xl whitespace-nowrap pointer-events-none z-50",
-              copied ? "bg-green-600 text-white" : "bg-gray-900 text-white",
+              copied ? "bg-success text-white" : "bg-admin-ink text-white",
             )}
           >
             {copied ? "Copied!" : tooltipText}
@@ -95,7 +95,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({
             <div
               className={cn(
                 "absolute bottom-[-4px] left-1/2 -translate-x-1/2 border-l-4 border-l-transparent border-r-4 border-r-transparent border-t-4",
-                copied ? "border-t-green-600" : "border-t-gray-900",
+                copied ? "border-t-success" : "border-t-admin-ink",
               )}
             />
           </motion.div>

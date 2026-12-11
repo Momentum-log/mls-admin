@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 
 import { useLeads, useDeleteLead } from "@/hooks/leads/use-leads";
 import {
@@ -19,6 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Pager } from "@/components/admin/pager";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,25 +36,21 @@ import {
   MoreHorizontal,
   Trash2,
   Copy,
+  Target,
+  Mail,
+  User as UserIcon,
+  Eye,
 } from "lucide-react";
-import ConversionBadge from "@/components/ui/conversion-badge";
 import EstimateDetailSheet from "@/components/shipments/estimate-detail-sheet";
 import type { AdminLead } from "@/types/admin-user-resources";
 import { formatDateTime } from "@/utils/format-date";
 import { findShipmentForEstimate } from "@/utils/estimate-shipment-correlation";
 import CopyButton from "@/components/ui/copy-button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatCurrency } from "@/utils/format-currency";
 
 /**
  * Main Shipping Estimates (Marketing Leads) page.
- * Lists all generated estimates across the system with correlation indicators.
+ * Lists all generated estimates across the system with conversion indicators.
  */
 export default function LeadsPage() {
   const [page, setPage] = useState(1);
@@ -75,7 +74,6 @@ export default function LeadsPage() {
 
   /**
    * Fetch shipments for the selected estimate's user to show correlation.
-   * Since we're in a global list, we fetch on-demand for the selected user.
    */
   const { data: shipmentsData } = useUserShipments({
     userId: selectedEstimate?.user?.id ?? "",
@@ -96,32 +94,44 @@ export default function LeadsPage() {
 
   /**
    * Fetch a pool of recent shipments to correlate with the leads list.
-   * This ensures the "Conversion" column accurately reflects shipments created.
    */
   const { data: allShipmentsPool } = useShipments({
-    limit: 200, // Fetch a reasonably large pool for correlation
+    limit: 200,
   });
 
   const shipments = allShipmentsPool?.data ?? [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
-            Shipping Estimates
-          </h2>
-          <p className="text-muted-foreground">
-            Track anonymous and user-generated shipping quotes.
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <span className="mls-eyebrow block">Growth</span>
+          <h1 className="flex items-center gap-2.5 text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-admin-ink">
+            <Target className="size-6 text-primary" />
+            Marketing leads
+          </h1>
+          <p className="text-sm text-admin-subtle">
+            Shipping estimates made by guests and users, and whether they turned
+            into a shipment.
           </p>
         </div>
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/emails?tab=send">
+            <Mail className="size-4" />
+            Email lead group
+          </Link>
+        </Button>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[260px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-admin-muted" />
           <Input
-            placeholder="Search email, phone, name, or guest ID..."
+            type="search"
+            placeholder="Email, phone, name or guest ID"
+            aria-label="Search leads"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -132,106 +142,131 @@ export default function LeadsPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+      {/* Leads Table Card */}
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-[360px]">Customer / Guest</TableHead>
+            <TableRow>
+              <TableHead className="w-[320px]">Customer / guest</TableHead>
               <TableHead>Route</TableHead>
-              <TableHead>Weight</TableHead>
-              <TableHead>Best Price</TableHead>
+              <TableHead numeric>Weight</TableHead>
+              <TableHead numeric>Best price</TableHead>
               <TableHead>Conversion</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead className="w-10"></TableHead>
+              <TableHead className="w-24 text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={7} className="h-44 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <Loader2 className="h-8 w-8 animate-spin text-brand-blue" />
-                    <p className="text-sm text-muted-foreground">
-                      Loading estimates...
+                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <p className="text-sm text-admin-subtle">
+                      Loading estimates…
                     </p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : leads.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                    <FileText className="h-10 w-10 opacity-20" />
-                    <p>No shipping estimates found.</p>
+                <TableCell colSpan={7} className="h-44 text-center">
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-admin-muted">
+                    <FileText className="size-8 opacity-40" />
+                    <p className="text-sm font-medium">
+                      No shipping estimates found.
+                    </p>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
               leads.map((lead) => {
                 const bestRate = lead.rates?.[0];
+                const isConverted =
+                  lead.converted || !!findShipmentForEstimate(lead, shipments);
+
                 return (
                   <TableRow
                     key={lead.id}
-                    className="cursor-pointer hover:bg-muted/30 transition-colors group"
+                    className="group cursor-pointer"
                     onClick={() => setSelectedEstimate(lead)}
                   >
                     <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-extrabold text-sm truncate max-w-[280px] text-foreground">
-                          {lead.user?.name || lead.email || "Guest User"}
-                        </span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          {lead.user?.userCode ? (
-                            <div className="flex items-center gap-1">
-                              <span className="text-xs text-muted-foreground font-mono bg-muted px-1.5 py-0.5 rounded">
-                                {lead.user.userCode}
-                              </span>
-                              <CopyButton
-                                text={lead.user.userCode}
-                                className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1">
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] font-bold py-0 h-4 bg-accent-light/5 text-accent-dark border-accent-light/20"
+                      <div className="flex items-start gap-2.5">
+                        {lead.user ? (
+                          <UserIcon
+                            className="mt-0.5 size-4 shrink-0 text-primary"
+                            aria-label="Registered user"
+                          />
+                        ) : (
+                          <Eye
+                            className="mt-0.5 size-4 shrink-0 text-admin-muted"
+                            aria-label="Guest"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate max-w-[260px] text-sm font-bold text-admin-ink">
+                            {lead.user?.name || lead.email || "Guest user"}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            {lead.user?.userCode ? (
+                              <div
+                                className="flex items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
                               >
-                                GUEST
-                              </Badge>
-                              {lead.email && (
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[11px] text-muted-foreground italic truncate max-w-[150px]">
-                                    {lead.email}
-                                  </span>
-                                  <CopyButton
-                                    text={lead.email}
-                                    className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  />
-                                </div>
-                              )}
-                              {!lead.email && lead.guestId && (
-                                <span className="text-[11px] text-muted-foreground opacity-50 font-mono">
-                                  ID: {lead.guestId.slice(0, 8)}
+                                <span className="font-mono text-xs text-admin-subtle">
+                                  {lead.user.userCode}
                                 </span>
-                              )}
-                            </div>
-                          )}
+                                <CopyButton
+                                  text={lead.user.userCode}
+                                  tooltipText="Copy user code"
+                                  className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className="flex items-center gap-1.5"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Badge variant="violet">Guest</Badge>
+                                {lead.email && (
+                                  <div className="flex items-center gap-1">
+                                    <span className="max-w-[160px] truncate text-xs text-admin-subtle">
+                                      {lead.email}
+                                    </span>
+                                    <CopyButton
+                                      text={lead.email}
+                                      tooltipText="Copy email"
+                                      className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
+                                    />
+                                  </div>
+                                )}
+                                {!lead.email && lead.guestId && (
+                                  <span className="font-mono text-xs text-admin-muted">
+                                    {lead.guestId.slice(0, 8)}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="text-xs font-medium">
-                        {lead.pickupLocation.city},{" "}
-                        {lead.pickupLocation.countryCode} →{" "}
-                        {lead.dropoffLocation.city},{" "}
-                        {lead.dropoffLocation.countryCode}
-                      </div>
+                    <TableCell className="text-sm text-admin-strong">
+                      {lead.pickupLocation.city},{" "}
+                      {lead.pickupLocation.countryCode} →{" "}
+                      {lead.dropoffLocation.city},{" "}
+                      {lead.dropoffLocation.countryCode}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell numeric className="text-sm text-admin-strong">
                       {lead.weight.value} {lead.weight.units}
                     </TableCell>
-                    <TableCell className="text-sm font-black text-brand-blue">
+                    <TableCell
+                      numeric
+                      className="text-sm font-bold text-admin-ink"
+                    >
                       {bestRate
                         ? formatCurrency(
                             bestRate.currency,
@@ -240,65 +275,77 @@ export default function LeadsPage() {
                         : "—"}
                     </TableCell>
                     <TableCell>
-                      <ConversionBadge
-                        converted={
-                          lead.converted ||
-                          !!findShipmentForEstimate(lead, shipments)
-                        }
-                      />
+                      {isConverted ? (
+                        <Badge variant="success">Converted to shipment</Badge>
+                      ) : (
+                        <Badge variant="neutral">Not converted</Badge>
+                      )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground font-medium">
+                    <TableCell className="text-sm text-admin-subtle">
                       {formatDateTime(lead.createdAt)}
                     </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => setSelectedEstimate(lead)}
-                          >
-                            <FileText className="mr-2 h-4 w-4" />
-                            View Details
-                          </DropdownMenuItem>
-                          {lead.user?.userCode && (
-                            <DropdownMenuItem
-                              onClick={() => {
-                                navigator.clipboard.writeText(
-                                  lead.user!.userCode,
-                                );
-                              }}
+                    <TableCell
+                      className="text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="inline-flex items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Open estimate"
+                          onClick={() => setSelectedEstimate(lead)}
+                        >
+                          <Eye className="size-4" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="More actions"
                             >
-                              <Copy className="mr-2 h-4 w-4" />
-                              Copy User Code
-                            </DropdownMenuItem>
-                          )}
-                          {!lead.user && lead.email && (
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onClick={() => {
-                                navigator.clipboard.writeText(lead.email!);
-                              }}
+                              onClick={() => setSelectedEstimate(lead)}
                             >
-                              <Copy className="mr-2 h-4 w-4" />
-                              Copy Guest Email
+                              <FileText className="mr-2 size-4" />
+                              View details
                             </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={() => setLeadToDelete(lead.id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete Lead
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                            {lead.user?.userCode && (
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  navigator.clipboard.writeText(
+                                    lead.user!.userCode,
+                                  );
+                                }}
+                              >
+                                <Copy className="mr-2 size-4" />
+                                Copy user code
+                              </DropdownMenuItem>
+                            )}
+                            {!lead.user && lead.email && (
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  navigator.clipboard.writeText(lead.email!);
+                                }}
+                              >
+                                <Copy className="mr-2 size-4" />
+                                Copy guest email
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                              className="text-danger-fg focus:text-danger-fg"
+                              onClick={() => setLeadToDelete(lead.id)}
+                            >
+                              <Trash2 className="mr-2 size-4" />
+                              Delete lead
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -306,56 +353,20 @@ export default function LeadsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      <div className="flex items-center justify-between px-2">
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-muted-foreground">
-            Showing page {page} of {pagination?.totalPages ?? 1} (
-            {pagination?.total ?? 0} total)
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">
-              Rows per page:
-            </span>
-            <Select
-              value={limit.toString()}
-              onValueChange={(val) => {
-                setLimit(parseInt(val));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-[70px]">
-                <SelectValue placeholder={limit.toString()} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="30">30</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (pagination?.totalPages ?? 1) || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+        <Pager
+          page={page}
+          pagination={pagination}
+          onPageChange={setPage}
+          isLoading={isLoading}
+          pageSize={limit}
+          onPageSizeChange={(val) => {
+            setLimit(val);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 20, 30, 50]}
+        />
+      </Card>
 
       {/* Detail Sheet */}
       <EstimateDetailSheet
@@ -365,7 +376,7 @@ export default function LeadsPage() {
         linkedShipment={linkedShipment}
       />
 
-      {/* Action Dialogs */}
+      {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         open={!!leadToDelete}
         onOpenChange={(open) => !open && setLeadToDelete(null)}

@@ -9,7 +9,7 @@ export type ClientType = (typeof CLIENT_TYPES)[number];
 export const ROUTE_TYPES = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] as const;
 export type RouteType = (typeof ROUTE_TYPES)[number];
 
-export const VAT_CODES = ["23", "0", "RC", "NP", "NP_REVIEW"] as const;
+export const VAT_CODES = ["23", "0", "RC", "NP", "NP_REVIEW", "OSS"] as const;
 export type VatCode = (typeof VAT_CODES)[number];
 
 export const CLIENT_TYPE_LABEL: Record<ClientType, string> = {
@@ -35,6 +35,7 @@ export const VAT_CODE_LABEL: Record<VatCode, string> = {
   RC: "Reverse charge",
   NP: "Not taxable in Poland",
   NP_REVIEW: "Not taxable, review",
+  OSS: "OSS (departure country VAT)",
 };
 
 export interface VatCell {
@@ -99,13 +100,19 @@ export interface PublishVatMatrixResult {
 }
 
 export type ReviewStatus = "NONE" | "OPEN" | "RESOLVED";
-export type ReviewReason = "NP_REVIEW" | "ACCOUNTANT_PENDING_CELL" | "VALIDATION_UNAVAILABLE";
+export type ReviewReason =
+  | "NP_REVIEW"
+  | "ACCOUNTANT_PENDING_CELL"
+  | "VALIDATION_UNAVAILABLE"
+  | "RC_VIES_INVALID";
 export type ValidationStatus = "VALID" | "INVALID" | "PENDING" | "UNAVAILABLE" | "NOT_REQUIRED";
+export type VatReviewResolveAction = "APPROVE_RC_OVERRIDE" | "RECHECK_VIES" | "CONVERT_TO_B2C";
 
 export const REVIEW_REASON_LABEL: Record<ReviewReason, string> = {
   NP_REVIEW: "Accepted at 0% VAT, needs accountant review",
   ACCOUNTANT_PENDING_CELL: "Matrix cell not yet confirmed by the accountant",
   VALIDATION_UNAVAILABLE: "Held: tax ID registry was down",
+  RC_VIES_INVALID: "VIES inactive — RC blocked for review",
 };
 
 /** An `OrderTaxSnapshot` row: what an order was taxed under. */
@@ -121,6 +128,16 @@ export interface OrderTaxSnapshot {
   transitsPoland: boolean;
   vatCode: VatCode;
   vatRatePercent: number;
+  departureCountry?: string | null;
+  ossRateVersionId?: string | null;
+  ossRateSnapshot?: {
+    versionNumber: number;
+    effectiveFrom: string;
+    country: string;
+    rate: number;
+    source: string;
+    sourceFilename: string | null;
+  } | null;
   currency: string;
   totalGross: number;
   totalNet: number;
@@ -226,6 +243,7 @@ export interface VatSimulation {
     routeType: RouteType;
     vatCode: VatCode;
     vatRatePercent: number;
+    departureCountry?: string | null;
     noteEn: string | null;
     needsReview: boolean;
   };
@@ -270,4 +288,98 @@ export interface BillingProfile {
     detail?: string;
   } | null;
   updatedAt: string;
+}
+
+export type RcViesInvalidAction = "HOLD_FOR_REVIEW" | "FALLBACK_B2C";
+
+export interface VatBillingPolicy {
+  rcViesInvalidAction: RcViesInvalidAction;
+}
+
+export interface OssEuCountryMeta {
+  code: string;
+  name: string;
+  standardRate: number;
+}
+
+export interface OssRateVersionSummary {
+  id: string;
+  version: number;
+  effectiveFrom: string;
+  source: string;
+  sourceFilename: string | null;
+  reason: string | null;
+  isActive: boolean;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  usageCount: number;
+}
+
+export interface OssRateVersionDetail extends OssRateVersionSummary {
+  rates: Record<string, number>;
+}
+
+export interface OssRatesOverview {
+  active: {
+    id: string;
+    version: number;
+    effectiveFrom: string;
+    rates: Record<string, number>;
+    source: string;
+    sourceFilename: string | null;
+    reason: string | null;
+    usageCount: number;
+  };
+  countries: OssEuCountryMeta[];
+  versions: OssRateVersionSummary[];
+}
+
+export interface OssColumnMapping {
+  sheetName?: string;
+  headerRow: number;
+  countryCol: number;
+  rateCol: number;
+  rateTypeCol?: number | null;
+  rateTypeValue?: string | null;
+  effectiveDateCol?: number | null;
+}
+
+export interface OssFileInspection {
+  filename: string;
+  sheets: string[];
+  activeSheet: string;
+  detectedHeaderRow: number;
+  headers: string[];
+  sampleRows: string[][];
+  suggestedMapping: OssColumnMapping;
+}
+
+export interface OssRateDiffItem {
+  country: string;
+  name: string;
+  previous: number | null;
+  next: number;
+  changed: boolean;
+}
+
+export interface OssImportPreview {
+  rates: Record<string, number>;
+  diff: OssRateDiffItem[];
+  changedCount: number;
+  missingCountries: string[];
+  skippedPoland: boolean;
+  warnings: string[];
+  detectedEffectiveFrom: string | null;
+}
+
+export type OssSaveMode = "NEW_VERSION" | "REPLACE_ACTIVE";
+
+export interface SaveOssRatesPayload {
+  rates: Record<string, number>;
+  effectiveFrom: string;
+  mode: OssSaveMode;
+  source: "MANUAL" | "UPLOAD" | "SEED";
+  sourceFilename?: string | null;
+  reason?: string;
 }

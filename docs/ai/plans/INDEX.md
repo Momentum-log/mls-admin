@@ -15,6 +15,8 @@ Feature work is planned in `docs/tasks/tasks-<feature>.md` (see [workflows/PRD-W
 
 | Plan | Status | Summary |
 |---|---|---|
+| [active/PLAN-remaining-work.md](active/PLAN-remaining-work.md) | ACTIVE (backlog) | Cross-repo remaining work audit (2026-11-29): launch blockers B1–B9, email E1–E5, should-do S1–S10, nice-to-have N1–N8. Revisit after redesign & bulk email. |
+| [active/PLAN-email-bulk-send.md](active/PLAN-email-bulk-send.md) | PROPOSED (next after redesign) | Email fixes (error cause, plain text, template cache, server preview) + bulk send campaigns across `mls-server` and `mls-admin`. |
 | [active/PLAN-forward-declared-dashboard-routes.md](active/PLAN-forward-declared-dashboard-routes.md) | PROPOSED (backlog, not started) | Seven guarded routes with no page; server endpoints with no client. Owner picks order; each item then goes through the PRD workflow. |
 
 ## Completed

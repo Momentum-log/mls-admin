@@ -8,7 +8,9 @@ import {
   CommissionPreviewInput,
   DhlSettings,
   MomentumSettings,
+  PaymentGatewaySettings,
   ReminderSettings,
+  UpdatePaymentGatewaySettingsInput,
 } from "@/types/settings";
 
 export const getGlobalCommissionSettings =
@@ -128,5 +130,23 @@ export const updateMomentumSettings = async (
   payload: Partial<MomentumSettings>,
 ): Promise<MomentumSettings> => {
   const { data } = await apiClient.put<MomentumSettings>("/admin/settings/momentum", payload);
+  return data;
+};
+
+export const getPaymentGatewaySettings =
+  async (): Promise<PaymentGatewaySettings> => {
+    const { data } = await apiClient.get<PaymentGatewaySettings>(
+      "/admin/settings/payment-gateways",
+    );
+    return data;
+  };
+
+export const updatePaymentGatewaySettings = async (
+  payload: UpdatePaymentGatewaySettingsInput,
+): Promise<PaymentGatewaySettings> => {
+  const { data } = await apiClient.put<PaymentGatewaySettings>(
+    "/admin/settings/payment-gateways",
+    payload,
+  );
   return data;
 };

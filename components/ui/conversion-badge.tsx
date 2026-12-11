@@ -21,7 +21,7 @@ export default function ConversionBadge({ converted }: ConversionBadgeProps) {
     return (
       <Badge
         variant="outline"
-        className="border-green-200 bg-green-50 text-green-700 gap-1.5 font-bold px-2 py-0.5"
+        className="border-success/30 bg-success-bg text-success-fg gap-1.5 font-bold px-2 py-0.5"
       >
         <CheckCircle className="h-3.5 w-3.5" />
         Shipment Created

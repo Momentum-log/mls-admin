@@ -27,16 +27,17 @@ import { SessionNotice } from "@/components/auth/session-notice";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
+  Lock,
   Mail,
+  ShieldCheck,
   Smartphone,
 } from "lucide-react";
 import { LoginBackground } from "@/components/login-background";
-import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
 import type { AdminIdentity } from "@/types/auth";
 import { loadOtpChallenge, saveOtpChallenge } from "@/lib/auth/session";
 
@@ -46,6 +47,8 @@ import { loadOtpChallenge, saveOtpChallenge } from "@/lib/auth/session";
  * silent no-op.
  */
 const RESEND_COOLDOWN_SECONDS = 60;
+
+const APP_VERSION = "1.21.0";
 
 const emailSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -83,18 +86,18 @@ function AccountChip({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5">
       <div className="min-w-0">
-        <p className="text-xs text-gray-500">Signing in as</p>
-        <p className="truncate text-sm font-semibold text-gray-900">{email}</p>
+        <p className="text-xs text-muted-foreground">Signing in as</p>
+        <p className="truncate text-sm font-semibold text-admin-ink">{email}</p>
       </div>
       <button
         type="button"
         onClick={onChange}
         disabled={disabled}
-        className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-brand-blue transition-colors hover:text-blue-700 disabled:text-gray-400"
+        className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-brand-blue-hover disabled:text-muted-foreground"
       >
-        <ArrowLeft className="h-3 w-3" />
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         Change
       </button>
     </div>
@@ -108,11 +111,6 @@ function AccountChip({
  * Super Administrator gets a one-time code, already sent by the time the step
  * renders; a staff admin gets a password field; an address belonging to
  * neither is refused before any credential is collected.
- *
- * Note the trade this makes. The lookup necessarily tells an unauthenticated
- * caller whether an address is an admin, and which kind — the identical-202
- * behaviour of `/otp/request` deliberately refused to. What it buys is that
- * codes are never dispatched to addresses that cannot use them.
  */
 export default function LoginPage() {
   const [step, setStep] = useState<Step>("email");
@@ -183,8 +181,6 @@ export default function LoginPage() {
         setIdentity(result);
         setStep(result.method === "OTP" ? "otp" : "password");
         if (result.method === "OTP") {
-          // A throttled lookup carries no id. Fall back to the one stored for
-          // this address; never overwrite a held id with undefined.
           const challenge = result.challengeId
             ? { challengeId: result.challengeId, expiresAt: result.expiresAt }
             : loadOtpChallenge(result.email);
@@ -193,10 +189,6 @@ export default function LoginPage() {
           }
           setChallengeId(challenge?.challengeId);
         }
-        // The lookup sends the code itself, so the resend gate starts counting
-        // from here rather than from a request this page made. On the
-        // throttled path the server says how much of its window is left, so
-        // the button unlocks when it can actually do something.
         if (result.method === "OTP") {
           setCooldown(
             result.retryAfterSeconds && result.retryAfterSeconds > 0
@@ -206,8 +198,6 @@ export default function LoginPage() {
         }
       },
       onError: (error) => {
-        // Also pinned to the field: the toast leaves, and the address is the
-        // thing that has to change.
         emailForm.setError("email", { message: getIdentifyErrorMessage(error) });
       },
     });
@@ -253,8 +243,8 @@ export default function LoginPage() {
 
   const headings: Record<Step, { title: string; blurb: string }> = {
     email: {
-      title: "Admin Login",
-      blurb: "Enter your email to continue.",
+      title: "Sign in",
+      blurb: "Enter your work email to continue.",
     },
     password: {
       title: "Enter your password",
@@ -265,149 +255,96 @@ export default function LoginPage() {
       blurb: !hasLiveCode
         ? "A code was requested for this account moments ago. Request a new one when the timer ends."
         : identity?.codeSent
-          ? `We sent a 6-digit code. It is valid for ${codeValidityLabel}.`
+          ? `We sent a 6-digit code. It expires in ${codeValidityLabel}.`
           : "A code is already waiting in your inbox and is still valid — we didn't send a new one.",
     },
     totp: {
-      title: "Authenticator code",
-      blurb: "Open your authenticator app and enter the current code.",
+      title: "Two-step verification",
+      blurb: "Enter the 6-digit code from your authenticator app.",
     },
     backup: {
-      title: "Backup code",
-      blurb: "Use one of the codes saved when you enrolled.",
+      title: "Use a backup code",
+      blurb: "Each code works once. After signing in, generate new ones in Security.",
     },
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans overflow-hidden">
-      {/* Left Panel: Branding & Background (Visible only on desktop) */}
-      <div className="relative hidden w-1/2 flex-col items-start justify-center lg:flex border-r border-gray-100 overflow-hidden">
+    <div className="flex min-h-screen w-full bg-background text-foreground font-sans">
+      {/* Left Brand Rail (Desktop, matches Login.dc.html) */}
+      <aside className="relative hidden lg:flex lg:w-[460px] xl:w-[520px] shrink-0 flex-col justify-between bg-brand-blue p-12 text-primary-foreground overflow-hidden">
         <LoginBackground />
 
-        <div className="relative z-10 flex flex-col items-start text-left p-16 max-w-2xl">
-          <AnimatePresence>
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-            >
-              {/* Landscape Logo */}
-              <div className="mb-12">
-                <div className="relative h-16 w-64">
-                  <Image
-                    src="/images/logo-landscape.svg"
-                    alt="Momentum Logistics"
-                    fill
-                    className="object-contain object-left"
-                    priority
-                  />
-                </div>
-              </div>
-
-              <h2 className="text-4xl font-extrabold text-gray-900 mb-6 font-secondary tracking-tight leading-tight">
-                Global Logistics, <br />
-                <span className="text-brand-blue">Simplified</span>.
-              </h2>
-
-              <p className="text-gray-600 leading-relaxed text-lg mb-12 font-primary max-w-lg">
-                The Momentum Administration Suite provides precision tools for
-                tracking, route optimization, and operational excellence.
-                <span className="block mt-6 p-4 rounded-xl bg-brand-blue/5 border border-brand-blue/10 text-brand-blue font-medium text-base">
-                  Start with your email. We will ask for whatever your account
-                  signs in with — a password, or a one-time code sent to you.
-                </span>
-              </p>
-
-              <div className="grid grid-cols-1 gap-4 w-full max-w-md">
-                {[
-                  { label: "Real-time Fleet Tracking", icon: "📦" },
-                  { label: "End-to-End Security", icon: "🛡️" },
-                  { label: "Predictive Analytics", icon: "📊" },
-                  { label: "Global Partner Network", icon: "🌐" },
-                ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.4 + i * 0.1, duration: 0.5 }}
-                    className="flex items-center gap-4 p-4 rounded-2xl bg-white/40 border border-white/60 backdrop-blur-sm hover:bg-white/80 transition-all duration-300 group"
-                  >
-                    <span className="text-xl grayscale group-hover:grayscale-0 transition-all">
-                      {item.icon}
-                    </span>
-                    <span className="text-sm font-bold text-gray-700 font-primary">
-                      {item.label}
-                    </span>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </AnimatePresence>
+        <div className="relative z-10 text-xl font-extrabold tracking-tight">
+          Momentum <span className="text-brand-yellow">Admin</span>
         </div>
 
-        {/* Bottom indicator */}
-        <div className="absolute bottom-12 left-16 right-12 flex justify-between items-center text-sm text-gray-400 font-medium z-10 font-primary">
-          <span>© 2026 Momentum Logistics Service</span>
-          <div className="flex gap-6">
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
-          </div>
+        <div className="relative z-10 flex flex-col gap-3 max-w-sm">
+          <h1 className="text-4xl font-extrabold tracking-tight leading-tight">
+            Staff console
+          </h1>
+          <p className="text-base leading-relaxed text-primary-foreground/80">
+            For Momentum Logistics staff only. Every sign-in is logged and only
+            one session may be active per admin.
+          </p>
         </div>
-      </div>
 
-      {/* Right Panel: Login Form */}
-      <div className="flex w-full flex-col items-center justify-center p-8 lg:w-1/2 bg-white">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-[420px]"
+        <span className="relative z-10 text-[13px] text-primary-foreground/70 font-mono">
+          v{APP_VERSION} &middot; Momentum Logistics Service
+        </span>
+      </aside>
+
+      {/* Right Main Card */}
+      <main className="flex flex-1 items-center justify-center p-6 md:p-10">
+        <section
+          aria-labelledby="login-heading"
+          className="w-full max-w-[440px] rounded-[var(--a-radius)] border border-border bg-card p-7 md:p-8"
         >
-          {/* Mobile Logo */}
-          <div className="mb-12 flex items-center justify-center lg:hidden">
-            <div className="relative h-12 w-48">
-              <Image
-                src="/images/logo-landscape.svg"
-                alt="Momentum Logistics"
-                fill
-                className="object-contain"
-              />
-            </div>
+          {/* Mobile Wordmark */}
+          <div className="mb-6 flex items-center justify-between lg:hidden">
+            <span className="text-lg font-extrabold tracking-tight text-admin-ink">
+              Momentum <span className="text-primary">Admin</span>
+            </span>
+            <span className="rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+              Staff
+            </span>
           </div>
 
           <SessionNotice />
 
-          <div className="mb-8 text-center lg:text-left">
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">
+          <div className="mb-6 space-y-1">
+            <h2
+              id="login-heading"
+              className="text-2xl font-bold tracking-tight text-admin-ink"
+            >
               {headings[step].title}
             </h2>
-            <p className="text-gray-500">{headings[step].blurb}</p>
+            <p className="text-sm text-muted-foreground">
+              {headings[step].blurb}
+            </p>
           </div>
 
-          {/* Each step keys its own form. Without the keys React reuses the
-              previous step's input (same position, same name "code"), which
-              stays bound to the old form: switching from the emailed code to
-              the authenticator left a field that would not take typing. */}
+          {/* Each step keys its own form so React never reuses an input across steps. */}
           {step === "email" ? (
             <Form key="email" {...emailForm}>
               <form
                 onSubmit={emailForm.handleSubmit(onIdentify)}
-                className="space-y-6"
+                className="space-y-5"
               >
                 <FormField
                   control={emailForm.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700 font-medium">
-                        Email Address
+                      <FormLabel className="text-[13px] font-semibold text-admin-strong">
+                        Work email
                       </FormLabel>
                       <FormControl>
                         <Input
+                          type="email"
                           autoComplete="username"
                           autoFocus
                           placeholder="name@momentumlogistics.pl"
-                          className="h-12 border-gray-200 focus:border-brand-blue focus:ring-brand-blue/10 bg-gray-50/50"
+                          className="h-11"
                           {...field}
                         />
                       </FormControl>
@@ -418,31 +355,30 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-brand-blue hover:bg-[#004d94] text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 group"
+                  className="w-full h-12"
                   disabled={isIdentifying}
                 >
                   {isIdentifying ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
                       Continue
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
                 </Button>
 
-                <div className="flex flex-col items-center gap-3 border-t border-gray-100 pt-6">
+                <div className="flex flex-col items-center gap-2 border-t border-border/60 pt-5">
                   <button
                     type="button"
                     onClick={skipToAuthenticator}
-                    className="flex items-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-brand-blue"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
                   >
-                    <Smartphone className="h-4 w-4" />
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
                     Use an authenticator app instead
                   </button>
-                  <p className="text-center text-xs text-gray-400">
-                    The authenticator does not depend on email — use it if mail
-                    delivery is down.
+                  <p className="text-center text-xs text-muted-foreground">
+                    Use the authenticator if email delivery is unavailable.
                   </p>
                 </div>
               </form>
@@ -453,7 +389,7 @@ export default function LoginPage() {
                 onSubmit={passwordForm.handleSubmit((values) =>
                   staffLogin({ email, password: values.password }),
                 )}
-                className="space-y-6"
+                className="space-y-5"
               >
                 <AccountChip
                   email={email}
@@ -466,17 +402,17 @@ export default function LoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700 font-medium">
+                      <FormLabel className="text-[13px] font-semibold text-admin-strong">
                         Password
                       </FormLabel>
                       <FormControl>
-                        <div className="relative group">
+                        <div className="relative">
                           <Input
                             type={showPassword ? "text" : "password"}
                             autoComplete="current-password"
                             autoFocus
-                            placeholder="••••••••"
-                            className="h-12 border-gray-200 focus:border-brand-blue focus:ring-brand-blue/10 bg-gray-50/50 pr-12"
+                            placeholder="Enter your password"
+                            className="h-11 pr-11"
                             {...field}
                           />
                           <button
@@ -485,12 +421,12 @@ export default function LoginPage() {
                               showPassword ? "Hide password" : "Show password"
                             }
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-blue transition-colors p-2"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-primary transition-colors"
                           >
                             {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
+                              <EyeOff className="h-4 w-4" aria-hidden="true" />
                             ) : (
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-4 w-4" aria-hidden="true" />
                             )}
                           </button>
                         </div>
@@ -502,33 +438,34 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-brand-blue hover:bg-[#004d94] text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 group"
+                  className="w-full h-12"
                   disabled={isStaffPending}
                 >
                   {isStaffPending ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      Sign In
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      Sign in
                     </>
                   )}
                 </Button>
 
-                <p className="text-center text-xs text-gray-500">
-                  Lost your password? Ask the Super Administrator to reissue it
-                  — there is no self-service reset.
+                <p className="text-center text-xs text-muted-foreground">
+                  Lost your password? Ask a Super Administrator to reissue it —
+                  there is no self-service reset.
                 </p>
               </form>
             </Form>
           ) : step === "otp" ? (
             <Form key="otp" {...otpForm}>
               <form
-                onSubmit={otpForm.handleSubmit((values) =>
-                  challengeId &&
-                  verifyOtp({ email, challengeId, otp: values.code }),
+                onSubmit={otpForm.handleSubmit(
+                  (values) =>
+                    challengeId &&
+                    verifyOtp({ email, challengeId, otp: values.code }),
                 )}
-                className="space-y-6"
+                className="space-y-5"
               >
                 <AccountChip
                   email={email}
@@ -541,8 +478,8 @@ export default function LoginPage() {
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700 font-medium">
-                        6-Digit Code
+                      <FormLabel className="text-[13px] font-semibold text-admin-strong">
+                        6-digit code
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -551,7 +488,7 @@ export default function LoginPage() {
                           autoFocus
                           placeholder="000000"
                           maxLength={6}
-                          className="h-14 text-center text-2xl font-mono tracking-[0.5em] border-gray-200 focus:border-brand-blue focus:ring-brand-blue/10 bg-gray-50/50"
+                          className="h-12 text-center text-xl font-mono tracking-[0.4em]"
                           {...field}
                           onChange={(e) =>
                             field.onChange(
@@ -567,20 +504,20 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-brand-blue hover:bg-[#004d94] text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 group"
+                  className="w-full h-12"
                   disabled={isVerifyingOtp || !challengeId}
                 >
                   {isVerifyingOtp ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      Verify &amp; Sign In
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      Verify &amp; sign in
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
                 </Button>
 
-                <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-col items-center gap-2">
                   <button
                     type="button"
                     disabled={cooldown > 0 || isRequesting}
@@ -596,33 +533,33 @@ export default function LoginPage() {
                         },
                       );
                     }}
-                    className="text-sm font-semibold text-brand-blue transition-colors hover:text-blue-700 disabled:cursor-not-allowed disabled:text-gray-400"
+                    className="text-sm font-semibold text-primary transition-colors hover:text-brand-blue-hover disabled:cursor-not-allowed disabled:text-muted-foreground"
                   >
                     {cooldown > 0
                       ? `Resend code in ${cooldown}s`
                       : "Resend code"}
                   </button>
-                  <p className="text-center text-xs text-gray-400">
-                    Requesting a new code replaces the one this page accepts.
-                    Codes allow three attempts.
+                  <p className="text-center text-xs text-muted-foreground">
+                    Requesting a new code replaces the current one. Codes allow
+                    three attempts.
                   </p>
                 </div>
 
-                <div className="flex flex-col items-center gap-3 border-t border-gray-100 pt-6">
+                <div className="flex flex-col items-center gap-2.5 border-t border-border/60 pt-5">
                   <button
                     type="button"
                     onClick={() => setStep("totp")}
-                    className="flex items-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-brand-blue"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
                   >
-                    <Smartphone className="h-4 w-4" />
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
                     Use an authenticator app
                   </button>
                   <button
                     type="button"
                     onClick={() => setStep("backup")}
-                    className="flex items-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-brand-blue"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
                   >
-                    <KeyRound className="h-4 w-4" />
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
                     Use a backup code
                   </button>
                 </div>
@@ -634,7 +571,7 @@ export default function LoginPage() {
                 onSubmit={totpForm.handleSubmit((values) =>
                   verifyTotp({ email, code: values.code }),
                 )}
-                className="space-y-6"
+                className="space-y-5"
               >
                 <AccountChip
                   email={email}
@@ -647,8 +584,8 @@ export default function LoginPage() {
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700 font-medium">
-                        6-Digit Code
+                      <FormLabel className="text-[13px] font-semibold text-admin-strong">
+                        6-digit code
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -657,7 +594,7 @@ export default function LoginPage() {
                           autoFocus
                           placeholder="000000"
                           maxLength={6}
-                          className="h-14 text-center text-2xl font-mono tracking-[0.5em] border-gray-200 focus:border-brand-blue focus:ring-brand-blue/10 bg-gray-50/50"
+                          className="h-12 text-center text-xl font-mono tracking-[0.4em]"
                           {...field}
                           onChange={(e) =>
                             field.onChange(
@@ -673,35 +610,35 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-brand-blue hover:bg-[#004d94] text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 group"
+                  className="w-full h-12"
                   disabled={isVerifyingTotp}
                 >
                   {isVerifyingTotp ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      Verify &amp; Sign In
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      Verify
                     </>
                   )}
                 </Button>
 
-                <div className="flex flex-col items-center gap-3 border-t border-gray-100 pt-6">
+                <div className="flex flex-col items-center gap-2.5 border-t border-border/60 pt-5">
                   <button
                     type="button"
                     onClick={() => setStep("backup")}
-                    className="flex items-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-brand-blue"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
                   >
-                    <KeyRound className="h-4 w-4" />
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
                     Use a backup code
                   </button>
                   {hasLiveCode && (
                     <button
                       type="button"
                       onClick={() => setStep("otp")}
-                      className="flex items-center gap-2 text-xs font-semibold text-gray-400 transition-colors hover:text-gray-600"
+                      className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-admin-strong"
                     >
-                      <Mail className="h-3 w-3" />
+                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       Back to emailed code
                     </button>
                   )}
@@ -714,7 +651,7 @@ export default function LoginPage() {
                 onSubmit={backupForm.handleSubmit((values) =>
                   verifyBackup({ email, code: values.code }),
                 )}
-                className="space-y-6"
+                className="space-y-5"
               >
                 <AccountChip
                   email={email}
@@ -727,14 +664,14 @@ export default function LoginPage() {
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700 font-medium">
-                        Backup Code
+                      <FormLabel className="text-[13px] font-semibold text-admin-strong">
+                        Backup code
                       </FormLabel>
                       <FormControl>
                         <Input
                           autoFocus
-                          placeholder="K7M2P-9XQ4B"
-                          className="h-14 text-center text-lg font-mono tracking-widest border-gray-200 focus:border-brand-blue focus:ring-brand-blue/10 bg-gray-50/50"
+                          placeholder="XXXX-XXXX"
+                          className="h-12 text-center text-lg font-mono tracking-widest"
                           {...field}
                         />
                       </FormControl>
@@ -743,50 +680,43 @@ export default function LoginPage() {
                   )}
                 />
 
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-800">
-                  Each backup code works once. Case, spacing, and the dash are
-                  ignored, so type it however it was written down.
+                <div className="mls-note mls-note-warn">
+                  <span>
+                    Each backup code works once. Case, spacing, and dashes are
+                    ignored.
+                  </span>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-brand-blue hover:bg-[#004d94] text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 group"
+                  className="w-full h-12"
                   disabled={isVerifyingBackup}
                 >
                   {isVerifyingBackup ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      Verify &amp; Sign In
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      Verify
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
                 </Button>
 
-                <div className="flex flex-col items-center gap-3 border-t border-gray-100 pt-6">
+                <div className="flex flex-col items-center gap-2 border-t border-border/60 pt-5">
                   <button
                     type="button"
                     onClick={() => setStep("totp")}
-                    className="flex items-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-brand-blue"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
                   >
-                    <Smartphone className="h-4 w-4" />
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
                     Use an authenticator app
                   </button>
                 </div>
               </form>
             </Form>
           )}
-
-          <div className="mt-10 pt-8 border-t border-gray-100">
-            <p className="text-center text-sm text-gray-400">
-              Only one session may be active per admin. Signing in here ends any
-              session elsewhere.
-              <br />
-              All login attempts are logged for security purposes.
-            </p>
-          </div>
-        </motion.div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

@@ -5,6 +5,25 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-04 - Commissions cap, RC VIES review/policy, OSS VAT & VIU-DO export
+
+**Requires:** `mls-server` migration `20261204120000_add_max_cap_and_oss_vat` and new OSS/VAT policy endpoints.
+
+- **Added**: `Maximum commission (PLN)` (and manual EUR override) inputs in `GlobalCommissionSheet`, `ThresholdEditor` (carrier fallback + 4 routes), and Settings safety-net summary; `maxCapEnabled` toggle and capped/floor badges in `/dashboard/commissions` calculator.
+- **Added**: **OSS Rates** tab (`components/vat/oss-rates-tab.tsx`) under `/dashboard/vat-rules` with inline 26-country editing, dynamic **TEDB `.xlsx`/`.csv` upload & column-mapping wizard** (`components/vat/oss-upload-dialog.tsx`), Add New Version / Replace Active modes, revert, and safe deletion of inactive old versions.
+- **Added**: **Export VIU-DO CSV** quarterly dialog (`components/vat/viu-do-export-button.tsx`) on both `/dashboard/vat-rules` (`OSS Rates` tab) and `/dashboard/invoices` header.
+- **Added**: `OSS` option in VAT matrix, `RC_VIES_INVALID` review actions (`Re-check VIES`, `Convert to B2C`, `Override & release RC`) in `/dashboard/vat-reviews`, `RC VIES failure policy` selector in Settings → Billing, and VIES proof / `PL7272893300` / `np.` / OSS details in `InvoiceDetailSheet` and `ShipmentTaxPanel`.
+- Verification: `bunx tsc --noEmit` and `bun run lint` pass (0 errors).
+
+## [Unreleased] - 2026-12-02 - Payment gateway settings and force-delete dialog reset
+
+**Requires:** `mls-server` payment gateway settings endpoints (`GET/PUT /api/admin/settings/payment-gateways`) and `DELETE /api/admin/shipments/:id?force=true` query parsing fix.
+
+- **Added**: **Payment gateways** settings card (`components/settings/payment-gateways-section.tsx`) under Settings → Money to toggle Stripe, PayU Poland, and automatic failover, showing live env configuration badges (`Configured` / `Keys missing`).
+- **Added**: `PaymentGatewaySettings` types, `getPaymentGatewaySettings` / `updatePaymentGatewaySettings` API helpers, and `usePaymentGatewaySettings` / `useUpdatePaymentGatewaySettings` hooks.
+- **Fixed**: `ConfirmDialog` (`components/ui/confirm-dialog.tsx`) now resets its `Force Mode` toggle back to `false` when closed or confirmed so a previous force-delete selection does not persist to subsequent dialogs.
+- Verification: `bunx tsc --noEmit` and `bun run lint` pass (0 errors).
+
 ## [1.21.1] - 2026-12-01 - Manual label uploader, S3 download, replace and resend
 
 **Requires:** `mls-server` manual label S3/R2 storage and download/resend endpoints (migration `20261201030000_add_shipment_label_storage_key`).

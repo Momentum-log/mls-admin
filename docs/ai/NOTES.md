@@ -4,7 +4,7 @@ purpose: "Observations that are not yet durable architecture or current-state fa
 authority: canonical
 hosts_rules: []
 mirrors_rules: []
-last_reviewed: "2026-10-14"
+last_reviewed: "2026-12-01"
 ---
 
 # Notes — MLS Admin
@@ -14,6 +14,10 @@ last_reviewed: "2026-10-14"
 ---
 
 ## Open defects and risks (from the 2026-08-09 audit, re-verified 2026-09-18)
+
+### N-022
+**2026-12-01 · open · High** — Cross-repo remaining work backlog (Nov 29 audit) recorded at [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
+Covers launch blockers (`B1–B9`), email gaps (`E1–E5`), should-dos (`S1–S10`), and nice-to-haves (`N1–N8`). Active focus order set by owner: (1) MLS Admin redesign (`docs/design/mls-admin-console-design/`) — **complete (2026-12-01), ready for owner review/commit**; (2) Email fixes & bulk send ([plans/active/PLAN-email-bulk-send.md](plans/active/PLAN-email-bulk-send.md)), starting in `mls-server`; (3) revisit remaining blockers in `PLAN-remaining-work.md`.
 
 ### N-001
 **2026-08-09 · resolved 2026-10-14 (1.8.0) · Medium** — Staff detail "Recent Activity" is a permanent spinner. Now lists the staff member's activity-log entries.
@@ -67,7 +71,7 @@ Line ~51: `/** @deprecated Use UpdateUserStatusPayload. */`. Remove once no cons
 **legacy · migrate when touched** — Forms without Zod. Every form except `app/login/page.tsx` uses plain state. Locations: staff/role dialogs, carrier sheet editors, shipment wizard, address-request actions, profile password change.
 
 ### N-013 (C-02)
-**legacy · migrate when touched** — Raw Tailwind palette classes (≈170). Heaviest: `app/login/page.tsx` (43), `app/dashboard/security/page.tsx` (21), `components/shipments/estimate-detail-sheet.tsx` (18), `shipment-detail-sheet.tsx` (11). Status-badge colours may need new semantic tokens in `globals.css` first — propose them in the plan of the task that migrates the first badge.
+**2026-09-18 · resolved 2026-12-01** — Raw Tailwind palette classes (≈170). Resolved across `app/` and `components/` during the full Momentum design system redesign: semantic tokens (`--success-*`, `--info-*`, `--warning-*`, `--danger-*`, `--violet-*`, `--admin-*`, `--badge-*`) and `.mls-note-*` / `<StatusBadge>` were added to `app/globals.css` and `components/ui/status-badge.tsx`, and all 32 screens were migrated off raw palette classes, arbitrary hexes, and gradients.
 
 ### N-014 (C-03)
 **legacy · rename when touched** — PascalCase files in `components/admin-profile/` (`ActivityLogs`, `AdminProfileDrawer`, `DocsViewer`, `PasswordChange`, `ProfileDetails`). Renaming one means updating every importer in the same change.
