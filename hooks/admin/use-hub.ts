@@ -4,12 +4,14 @@ import {
   getHubConfig,
   setHubRouting,
   setCompeteBestPrice,
+  setTierWindows,
   createSortingCenter,
   updateSortingCenter,
   deleteSortingCenter,
 } from "@/lib/api/admin/hub";
 import type {
   HubToggleResponse,
+  TierWindows,
   CreateSortingCenterPayload,
   UpdateSortingCenterPayload,
 } from "@/types/hub";
@@ -73,6 +75,20 @@ export const useSetCompeteBestPrice = () => {
         getApiErrorMessage(error, "Failed to update compete-best-price"),
       );
       queryClient.invalidateQueries({ queryKey: HUB_KEY });
+    },
+  });
+};
+
+export const useSetTierWindows = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (windows: TierWindows) => setTierWindows(windows),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: HUB_KEY });
+      toast.success("Delivery windows saved");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Failed to save delivery windows"));
     },
   });
 };

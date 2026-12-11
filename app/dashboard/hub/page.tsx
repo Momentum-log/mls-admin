@@ -8,6 +8,7 @@ import {
 } from "@/hooks/admin/use-hub";
 import type { SortingCenter } from "@/types/hub";
 import SortingCenterSheet from "@/components/hub/sorting-center-sheet";
+import TierWindowsCard from "@/components/hub/tier-windows-card";
 import {
   Card,
   CardAction,
@@ -218,6 +219,12 @@ export default function HubPage() {
         </div>
       )}
 
+      {/* Express / Economy / Ground windows (MLS checklist #5) */}
+      <TierWindowsCard
+        key={JSON.stringify(config?.tierWindows ?? null)}
+        saved={config?.tierWindows}
+      />
+
       {/* Main row: Sorting centres table + Active centre details */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <Card className="overflow-hidden lg:col-span-3">
@@ -240,7 +247,7 @@ export default function HubPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Contact</TableHead>
-                <TableHead numeric>Dwell</TableHead>
+                <TableHead numeric>Handling</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Updated</TableHead>
               </TableRow>
@@ -364,7 +371,7 @@ export default function HubPage() {
                 <div className="space-y-2.5 border-t border-admin-line-soft pt-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-muted-foreground">
-                      Dwell time
+                      Hub handling
                     </span>
                     <span className="font-semibold tabular-nums text-admin-ink">
                       {config.activeHub.dwellDays} day
