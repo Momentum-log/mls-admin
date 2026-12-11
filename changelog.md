@@ -5,6 +5,15 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-11 - Lead record shows every option the customer saw, leg by leg
+
+**Requires:** `mls-server` `quoteOptions` on `GET /api/admin/leads` (branch `feat/3-lead-quote-breakdown`). Without it the new card says no options were saved.
+
+- **Added**: "Options the customer saw" card (`components/shipments/quote-options-card.tsx`) in the estimate sheet (`components/shipments/estimate-detail-sheet.tsx`), used on Leads and on a user's estimates. Each option (Fastest, Balanced, Economy) shows direct or via hub, transit days, carrier price, markup, VAT and customer total, then each leg with carrier, service, from and to country, days, carrier price, markup, VAT and leg total.
+- **Changed**: the old "Rates" card is now titled "Direct carrier rates", since it only ever listed direct carrier rates.
+- **Types**: `AdminQuoteOption`, `AdminQuoteOptionLeg` and `AdminLead.quoteOptions` in `types/admin-user-resources.ts`.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
 ## [Unreleased] - 2026-12-11 - Staff no longer signed out when getting rates; address step matches the quote API
 
 **Requires:** `mls-server` admin quote route `POST /api/admin/shipments/quote` (branch `fix/admin-quote-logout-and-address`).
