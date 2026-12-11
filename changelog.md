@@ -5,6 +5,16 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-11 - "What are you shipping?" on staff-created shipments
+
+**Requires:** `mls-server` branch `feat/6-shipment-categories` (sets the DHL code from `customs.itemCategory` on the proxy create).
+
+- **Added** (#6): the Package step of Create shipment asks "What are you shipping?" with Olakunle's 15 categories plus Gift and Return Goods, and won't continue without one. It is sent as `customs.itemCategory`; the server sends DHL that category's own code, or Other (9) when DHL has none.
+- **Added**: the fulfilment booking view shows "What's in the parcel", with the DHL code it was sent as when that differs (e.g. "Local Herbs, sent to DHL as Other (9)"). Older shipments show DHL's name for their code.
+- **Added**: `lib/shipment-categories.ts`, the same list as the server and client.
+- Not shown on the shipments list sheet: the list endpoint does not return customs.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
 ## [Unreleased] - 2026-12-11 - Delivery options, hub handling, and a clearer multi-leg lead record
 
 **Requires:** `mls-server` branch `feat/5-8-tiers-handling` (`PUT /api/admin/settings/hub/tiers`, `tierWindows` on `GET /api/admin/settings/hub`, `unusedRoutes` and `via` on `GET /api/admin/leads`).
