@@ -50,6 +50,8 @@ export interface EstimatePackage {
  * declaration, which the admin wizard does not collect.
  */
 export interface ShippingQuoteRequest {
+  /** The customer the shipment is for; rates are priced for their account. */
+  targetUserId: string;
   pickup: CarrierAddress;
   dropoff: CarrierAddress;
   /** At least one package; units must match across all entries. */

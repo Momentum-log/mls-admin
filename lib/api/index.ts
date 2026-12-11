@@ -42,6 +42,17 @@ function isCredentialRoute(url?: string): boolean {
 }
 
 /**
+ * The admin session is only checked on `/admin` routes, so only a 401 from one
+ * of them says that session is gone. A 401 from any other route says nothing
+ * about it, and signing out there throws away whatever the admin was doing:
+ * that is how the Create Shipment wizard logged staff out when it quoted
+ * through a customer route.
+ */
+function isAdminSessionRoute(url?: string): boolean {
+  return !!url && url.startsWith("/admin/");
+}
+
+/**
  * Request interceptor: Attach Authorization header from stored cookie.
  * The backend expects `Authorization: Bearer <token>` on all protected routes.
  */
@@ -81,6 +92,7 @@ apiClient.interceptors.response.use(
 
     if (
       error.response?.status === 401 &&
+      isAdminSessionRoute(error.config?.url) &&
       !isCredentialRoute(error.config?.url) &&
       typeof window !== "undefined" &&
       !window.location.pathname.startsWith("/login")
