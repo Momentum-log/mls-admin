@@ -29,7 +29,7 @@ export interface AuthResponse {
 }
 
 /** Which credential an account signs in with. */
-export type AdminAuthMethod = "OTP" | "PASSWORD";
+export type AdminAuthMethod = "OTP" | "TOTP" | "PASSWORD";
 
 /** Why an address cannot start a sign-in. */
 export type IdentifyErrorReason = "ACCOUNT_NOT_FOUND" | "ACCOUNT_INACTIVE";
@@ -84,6 +84,7 @@ export interface AdminIdentity {
 export interface OtpChallenge {
   challengeId: string;
   expiresAt?: string;
+  expiresInSeconds?: number;
 }
 
 /** Staff sign-in. The Super Administrator has no password and always 401s here. */

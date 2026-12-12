@@ -54,6 +54,12 @@ import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  SHIPMENT_CATEGORIES,
+  isShipmentCategory,
+  shipmentCategoryLabel,
+  type ShipmentCategoryKey,
+} from "@/lib/shipment-categories";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -63,6 +69,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/utils/format-currency";
 import { cn } from "@/lib/utils";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   EMPTY_MANUAL_PAYMENT,
   ManualPaymentFields,
@@ -109,6 +116,46 @@ function toCarrierAddress(form: AddressForm): CarrierAddress {
     countryCode: form.countryCode.trim().toUpperCase(),
     residential: form.residential,
   };
+}
+
+/**
+ * Countries that do not use postal codes. Kept aligned with
+ * mls-server/src/utils/postal-countries.ts, which the quote API enforces.
+ */
+const NON_POSTAL_COUNTRIES: ReadonlySet<string> = new Set([
+  "AE", "AG", "AO", "AW", "BF", "BI", "BJ", "BO", "BQ", "BS", "BW", "BZ",
+  "CD", "CF", "CG", "CI", "CK", "CM", "CW", "DJ", "DM", "ER", "FJ", "GA",
+  "GD", "GH", "GM", "GQ", "GY", "HK", "KI", "KM", "KN", "KP", "LY", "ML",
+  "MO", "MR", "NR", "NU", "QA", "RW", "SB", "SC", "SL", "SR", "ST", "SX",
+  "SY", "TD", "TG", "TK", "TL", "TO", "TV", "UG", "VU", "YE", "ZW",
+]);
+
+/** Countries whose carriers need a state or province code. */
+const STATE_COUNTRIES: ReadonlySet<string> = new Set(["US", "CA"]);
+
+const normalizeCountry = (code: string): string => code.trim().toUpperCase();
+
+/** True for an empty or all-zero postal code such as "00-000". */
+function isPlaceholderPostalCode(postalCode: string): boolean {
+  const compact = postalCode.replace(/[\s-]+/g, "");
+  return compact.length === 0 || /^0{3,}$/.test(compact);
+}
+
+/**
+ * Whether an address has what the quote API needs: a street, a city, a
+ * two-letter country, a real postal code (unless the country has none) and a
+ * state only where carriers need one (US, CA).
+ */
+function isAddressComplete(form: AddressForm): boolean {
+  const country = normalizeCountry(form.countryCode);
+  if (!form.street1.trim() || !form.city.trim() || country.length !== 2) {
+    return false;
+  }
+  if (STATE_COUNTRIES.has(country) && !form.state.trim()) return false;
+  if (!NON_POSTAL_COUNTRIES.has(country) && isPlaceholderPostalCode(form.postalCode)) {
+    return false;
+  }
+  return true;
 }
 
 function getInitials(name?: string | null): string {
@@ -159,6 +206,11 @@ export default function CreateShipmentPage() {
     units: "CM",
   });
 
+  // What is in the parcel (MLS #6). The server sets the DHL code from it.
+  const [itemCategory, setItemCategory] = useState<ShipmentCategoryKey | "">(
+    "",
+  );
+
   // Step 4: Rates
   const [selectedRate, setSelectedRate] = useState<ShippingRate | null>(null);
 
@@ -206,8 +258,11 @@ export default function CreateShipmentPage() {
 
   /** Fetch live carrier rates for the entered route. */
   const handleGetRates = () => {
+    if (!selectedUser) return;
+
     getQuote(
       {
+        targetUserId: selectedUser.id,
         pickup: toCarrierAddress(pickup),
         dropoff: toCarrierAddress(dropoff),
         packages: [{ weight, dimensions }],
@@ -233,6 +288,7 @@ export default function CreateShipmentPage() {
         pickupAddress: toCarrierAddress(pickup),
         dropoffAddress: toCarrierAddress(dropoff),
         packages: [{ weight, dimensions }],
+        ...(itemCategory ? { customs: { itemCategory } } : {}),
         rate: {
           serviceType: selectedRate.serviceType,
           serviceName: selectedRate.serviceName,
@@ -275,20 +331,10 @@ export default function CreateShipmentPage() {
       case 1:
         return !!selectedUser;
       case 2:
-        return Boolean(
-          pickup.street1 &&
-            pickup.city &&
-            pickup.state &&
-            pickup.postalCode &&
-            pickup.countryCode &&
-            dropoff.street1 &&
-            dropoff.city &&
-            dropoff.state &&
-            dropoff.postalCode &&
-            dropoff.countryCode,
-        );
+        return isAddressComplete(pickup) && isAddressComplete(dropoff);
       case 3:
         return (
+          isShipmentCategory(itemCategory) &&
           weight.value > 0 &&
           dimensions.length > 0 &&
           dimensions.width > 0 &&
@@ -299,7 +345,16 @@ export default function CreateShipmentPage() {
       default:
         return true;
     }
-  }, [step, selectedUser, pickup, dropoff, weight, dimensions, selectedRate]);
+  }, [
+    step,
+    selectedUser,
+    pickup,
+    dropoff,
+    itemCategory,
+    weight,
+    dimensions,
+    selectedRate,
+  ]);
 
   const stepSummary = (stepId: number): string => {
     if (stepId === step) return "In progress";
@@ -312,7 +367,14 @@ export default function CreateShipmentPage() {
           ? `${pickup.city}, ${pickup.countryCode} → ${dropoff.city}, ${dropoff.countryCode}`
           : "";
       case 3:
-        return weight.value > 0 ? `${weight.value} ${weight.units}` : "";
+        return weight.value > 0
+          ? [
+              shipmentCategoryLabel({ itemCategory }),
+              `${weight.value} ${weight.units}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "";
       case 4:
         return selectedRate
           ? `${selectedRate.serviceName} · ${formatCurrency(selectedRate.currency, selectedRate.actualPrice)}`
@@ -512,6 +574,35 @@ export default function CreateShipmentPage() {
             {/* Step 3: Package Details */}
             {step === 3 && (
               <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="pkg-category"
+                    className="text-[13px] font-semibold text-admin-strong"
+                  >
+                    What are you shipping?
+                  </Label>
+                  <Select
+                    value={itemCategory}
+                    onValueChange={(v) =>
+                      setItemCategory(isShipmentCategory(v) ? v : "")
+                    }
+                  >
+                    <SelectTrigger id="pkg-category" className="w-full">
+                      <SelectValue placeholder="Choose a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SHIPMENT_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.key} value={cat.key}>
+                          {cat.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[12px] text-admin-subtle">
+                    Categories DHL has no code for are sent to DHL as Other.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label
@@ -664,7 +755,10 @@ export default function CreateShipmentPage() {
                     <div className="mls-note mls-note-danger justify-center">
                       <AlertTriangle />
                       <span>
-                        Failed to get rates. Check the addresses and try again.
+                        {getApiErrorMessage(
+                          estimatesError,
+                          "Failed to get rates. Check the addresses and try again.",
+                        )}
                       </span>
                     </div>
                     <Button variant="outline" onClick={() => setStep(2)}>
@@ -970,6 +1064,13 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
   const update = (field: keyof AddressForm, val: string | boolean) => {
     onChange({ ...value, [field]: val });
   };
+  const country = normalizeCountry(value.countryCode);
+  const stateRequired = STATE_COUNTRIES.has(country);
+  const postalRequired = !NON_POSTAL_COUNTRIES.has(country);
+  const postalLooksFake =
+    postalRequired &&
+    value.postalCode.trim() !== "" &&
+    isPlaceholderPostalCode(value.postalCode);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1020,7 +1121,12 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
           htmlFor={`${prefix}-state`}
           className="text-[13px] font-semibold text-admin-strong"
         >
-          State / Province
+          State / Province{" "}
+          {!stateRequired && (
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
+          )}
         </Label>
         <Input
           id={`${prefix}-state`}
@@ -1033,13 +1139,23 @@ function AddressFields({ value, onChange, prefix }: AddressFormProps) {
           htmlFor={`${prefix}-postalCode`}
           className="text-[13px] font-semibold text-admin-strong"
         >
-          Postal code
+          Postal code{" "}
+          {!postalRequired && (
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
+          )}
         </Label>
         <Input
           id={`${prefix}-postalCode`}
           value={value.postalCode}
           onChange={(e) => update("postalCode", e.target.value)}
         />
+        {postalLooksFake && (
+          <p className="text-xs text-destructive">
+            Enter the real postal code. Carriers reject all-zero codes.
+          </p>
+        )}
       </div>
       <div className="space-y-1.5">
         <Label

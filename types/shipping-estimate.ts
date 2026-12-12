@@ -50,6 +50,8 @@ export interface EstimatePackage {
  * declaration, which the admin wizard does not collect.
  */
 export interface ShippingQuoteRequest {
+  /** The customer the shipment is for; rates are priced for their account. */
+  targetUserId: string;
   pickup: CarrierAddress;
   dropoff: CarrierAddress;
   /** At least one package; units must match across all entries. */
@@ -92,7 +94,7 @@ export interface ShippingQuoteResponse {
   /** Persisted estimate id — pass this to the proxy endpoint to link the shipment. */
   estimateId: string;
   rates: ShippingRate[];
-  /** Customer-facing Fastest/Balanced/Economy tiers. Unused by the admin wizard. */
+  /** Customer-facing Express/Economy/Ground tiers. Unused by the admin wizard. */
   tiers?: Record<string, unknown>;
   errors?: CarrierError[];
   guestId?: string | null;

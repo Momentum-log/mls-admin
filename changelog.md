@@ -5,6 +5,55 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-10 - Super Admin TOTP-first sign-in with email OTP fallback
+
+**Requires:** `mls-server` `POST /api/admin/auth/identify` returning `method: "TOTP"` when the Super Administrator has a confirmed authenticator enrolled.
+
+- **Changed**: `AdminAuthMethod` (`types/auth.ts`) now includes `"TOTP"`; `OtpChallenge` and `requestOtp` (`lib/api/auth/index.ts`) carry `expiresInSeconds`.
+- **Changed**: `LoginPage` (`app/login/page.tsx`) routes `method === "TOTP"` straight to the authenticator step without waiting on an emailed code, and shows a **Send a code to my email instead** action on the `totp` step that calls `POST /admin/auth/otp/request`, stores the returned `challengeId`, starts the resend cooldown, and switches to the `otp` step.
+- **Changed**: on the `otp` step, **Use an authenticator app** and **Use a backup code** links render only when `identity.method === "TOTP"` (avoiding dead-end TOTP links when no authenticator is enrolled).
+- **Changed**: updated `useRequestOtp` (`hooks/auth/use-auth.ts`) success toast wording (`"A sign-in code is on its way."`) to fit both on-demand requests and resends.
+- Verification: `bunx tsc --noEmit` (0 errors) and `bun run lint` (0 errors, 0 new warnings in touched files).
+
+## [Unreleased] - 2026-12-11 - "What are you shipping?" on staff-created shipments
+
+**Requires:** `mls-server` branch `feat/6-shipment-categories` (sets the DHL code from `customs.itemCategory` on the proxy create).
+
+- **Added** (#6): the Package step of Create shipment asks "What are you shipping?" with Olakunle's 15 categories plus Gift and Return Goods, and won't continue without one. It is sent as `customs.itemCategory`; the server sends DHL that category's own code, or Other (9) when DHL has none.
+- **Added**: the fulfilment booking view shows "What's in the parcel", with the DHL code it was sent as when that differs (e.g. "Local Herbs, sent to DHL as Other (9)"). Older shipments show DHL's name for their code.
+- **Added**: `lib/shipment-categories.ts`, the same list as the server and client.
+- Not shown on the shipments list sheet: the list endpoint does not return customs.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
+## [Unreleased] - 2026-12-11 - Delivery options, hub handling, and a clearer multi-leg lead record
+
+**Requires:** `mls-server` branch `feat/5-8-tiers-handling` (`PUT /api/admin/settings/hub/tiers`, `tierWindows` on `GET /api/admin/settings/hub`, `unusedRoutes` and `via` on `GET /api/admin/leads`).
+
+- **Added** (#5): "Delivery options" card on Hub and routing (`components/hub/tier-windows-card.tsx`). Staff set the business-day window customers see for Express, Economy and Ground (defaults 3-5, 5-7, 7-10). Checks the same rules as the server before saving.
+- **Changed** (#8): the sorting centre sheet's "Dwell days" is now "Hub handling" with Same day (1 day: second leg created on arrival, picked up next day), Next day (2 days) and Custom. Still saves `dwellDays`; the table and active centre card say "Handling".
+- **Changed** (#3): a multi-leg option is badged "Multi-leg, N legs" and shows the journey: pickup, the Momentum centre (name, city, country), drop-off. Each leg lists carrier rate, commission, VAT and leg total. Direct options are unchanged.
+- **Added** (#3): "Searched but not shown" lists every route that was priced but not offered, with its price, days and the reason, and opens to show its legs. Older leads have none.
+- **Types**: `TierKey`, `DayWindow`, `TierWindows`, `HubConfig.tierWindows` in `types/hub.ts`; `AdminHubCentre`, `AdminUnusedRoute`, `AdminLead.unusedRoutes`, and the Express / Economy / Ground tier keys (legacy kept) in `types/admin-user-resources.ts`. `setTierWindows` and `useSetTierWindows`.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
+## [Unreleased] - 2026-12-11 - Lead record shows every option the customer saw, leg by leg
+
+**Requires:** `mls-server` `quoteOptions` on `GET /api/admin/leads` (branch `feat/3-lead-quote-breakdown`). Without it the new card says no options were saved.
+
+- **Added**: "Options the customer saw" card (`components/shipments/quote-options-card.tsx`) in the estimate sheet (`components/shipments/estimate-detail-sheet.tsx`), used on Leads and on a user's estimates. Each option (Fastest, Balanced, Economy) shows direct or via hub, transit days, carrier price, markup, VAT and customer total, then each leg with carrier, service, from and to country, days, carrier price, markup, VAT and leg total.
+- **Changed**: the old "Rates" card is now titled "Direct carrier rates", since it only ever listed direct carrier rates.
+- **Types**: `AdminQuoteOption`, `AdminQuoteOptionLeg` and `AdminLead.quoteOptions` in `types/admin-user-resources.ts`.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
+## [Unreleased] - 2026-12-11 - Staff no longer signed out when getting rates; address step matches the quote API
+
+**Requires:** `mls-server` admin quote route `POST /api/admin/shipments/quote` (branch `fix/admin-quote-logout-and-address`).
+
+- **Fixed**: Create Shipment "Get rates" (`app/dashboard/shipments/new/page.tsx`, `lib/api/shipping/index.ts`, `types/shipping-estimate.ts`) now calls the admin quote route with the selected customer's `targetUserId`. It used to call the customer route `/shipments/get-shipping-quote` with the staff token, which the server rejects with 401 since customer tokens changed in server v6.0.0, and that 401 signed staff out mid-quote.
+- **Fixed**: the API client (`lib/api/index.ts`) only ends the staff session on a 401 from an `/admin/` route, so a 401 from any other route can no longer sign staff out.
+- **Fixed**: the address step asks only for what the quote API needs. State / Province is required only for US and CA, Postal code is optional for countries without postal codes, all-zero codes such as `00-000` are flagged, and a failed quote shows the server's reason (for example `dropoff.postalCode: Postal code is required`) instead of a generic message.
+- Verification: not run here (dependencies not installed in the agent workspace); run `bunx tsc --noEmit` and `bun run lint`.
+
 ## [Unreleased] - 2026-12-04 - Commissions cap, RC VIES review/policy, OSS VAT & VIU-DO export
 
 **Requires:** `mls-server` migration `20261204120000_add_max_cap_and_oss_vat` and new OSS/VAT policy endpoints.

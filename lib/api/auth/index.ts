@@ -16,8 +16,9 @@ import type {
 } from "@/types/auth";
 
 /**
- * Asks how an address signs in, and — on the Super Admin path — has the code
- * sent in the same round trip.
+ * Asks how an address signs in: staff get `PASSWORD`, a Super Admin with a
+ * confirmed authenticator gets `TOTP` (no email dispatched), and a Super Admin
+ * without TOTP gets `OTP` with the code sent in the same round trip.
  *
  * Answers `200 { method }`, `404 ACCOUNT_NOT_FOUND`, or `403 ACCOUNT_INACTIVE`.
  * Note this necessarily tells an unauthenticated caller whether an address is
@@ -71,7 +72,8 @@ export const loginStaff = async (
 };
 
 /**
- * Re-sends the emailed code. `identify` already sends the first one.
+ * Requests or re-sends an emailed Super Admin sign-in code. Used both to resend
+ * on the OTP step and as the on-demand email fallback from the TOTP step.
  *
  * Each call issues a new challenge and returns its id; only that id verifies
  * the new code. Throttled calls are refused with `429 OTP_THROTTLED`, the
@@ -84,7 +86,11 @@ export const requestOtp = async (
     "/admin/auth/otp/request",
     data,
   );
-  return { challengeId: body.challengeId, expiresAt: body.expiresAt };
+  return {
+    challengeId: body.challengeId,
+    expiresAt: body.expiresAt,
+    expiresInSeconds: body.expiresInSeconds,
+  };
 };
 
 /**

@@ -24,7 +24,11 @@ export interface SortingCenter {
   /** Required — carriers reject a leg originating at the centre without one. */
   contactName: string;
   contactPhone: string;
-  /** Days a parcel sits at the centre between legs. Added to hub transit estimates. */
+  /**
+   * Hub handling time: business days between arrival at the centre and the
+   * second leg's pickup. 1 = second leg booked the same day (pickup next day),
+   * 2 = booked the next day (pickup two days out). Added to hub estimates.
+   */
   dwellDays: number;
   /** Exactly one centre is active; activating one stands the others down. */
   isActive: boolean;
@@ -49,10 +53,30 @@ export interface ActiveHub {
   resolvedFrom?: "database" | "environment";
 }
 
+/** The customer-facing delivery options, fastest first. */
+export type TierKey = "express" | "economy" | "ground";
+
+/** A door-to-door delivery window in business days. */
+export interface DayWindow {
+  minDays: number;
+  maxDays: number;
+}
+
+/**
+ * The window customers see for each option. A tier is only offered when a
+ * route fits inside its window.
+ */
+export type TierWindows = Record<TierKey, DayWindow>;
+
 /** Response from `GET /admin/settings/hub`. */
 export interface HubConfig {
   hubRoutingEnabled: boolean;
   competeBestPrice: boolean;
+  /**
+   * Express / Economy / Ground windows. Optional so the panel still renders
+   * against a server that predates the setting.
+   */
+  tierWindows?: TierWindows;
   /**
    * A plain-English sentence describing the current switch combination.
    * Server-owned — render it verbatim rather than deriving the wording here,

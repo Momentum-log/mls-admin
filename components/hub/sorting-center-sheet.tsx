@@ -31,6 +31,33 @@ interface SortingCenterSheetProps {
   center: SortingCenter | null;
 }
 
+/**
+ * Hub handling presets (MLS checklist #8). They map onto `dwellDays`, the
+ * business days between arrival at the centre and the second leg's pickup.
+ */
+const HANDLING_PRESETS = [
+  {
+    key: "same-day",
+    label: "Same day",
+    days: 1,
+    hint: "Second leg created the day the parcel arrives, picked up the next day (1 day).",
+  },
+  {
+    key: "next-day",
+    label: "Next day",
+    days: 2,
+    hint: "Second leg created the day after arrival, picked up two days out (2 days).",
+  },
+  {
+    key: "custom",
+    label: "Custom",
+    days: null,
+    hint: "Set the number of days yourself.",
+  },
+] as const;
+
+type HandlingChoice = (typeof HANDLING_PRESETS)[number]["key"];
+
 /** Empty form state. `dwellDays` defaults to 1, matching the server. */
 const emptyForm = {
   code: "",
@@ -91,6 +118,8 @@ export default function SortingCenterSheet({
   const isEditMode = !!center;
   const [form, setForm] = useState<FormState>(() => centerToForm(center));
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // True once staff pick "Custom", so typing 1 or 2 keeps the field open.
+  const [customHandling, setCustomHandling] = useState(false);
 
   const { mutate: create, isPending: isCreating } = useCreateSortingCenter();
   const { mutate: update, isPending: isUpdating } = useUpdateSortingCenter();
@@ -105,7 +134,15 @@ export default function SortingCenterSheet({
   if (formKey !== lastFormKey) {
     setLastFormKey(formKey);
     setForm(centerToForm(center));
+    setCustomHandling(false);
   }
+
+  const handlingChoice: HandlingChoice =
+    customHandling || (form.dwellDays !== 1 && form.dwellDays !== 2)
+      ? "custom"
+      : form.dwellDays === 1
+        ? "same-day"
+        : "next-day";
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -305,25 +342,63 @@ export default function SortingCenterSheet({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="sc-dwell">Dwell days</Label>
-                <Input
-                  id="sc-dwell"
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={form.dwellDays}
-                  onChange={(e) =>
-                    set("dwellDays", parseInt(e.target.value, 10) || 0)
-                  }
-                  className="w-32 font-mono"
-                />
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Hub handling</legend>
                 <p className="text-xs text-muted-foreground">
-                  How long a parcel sits at the centre between legs. Added to
-                  every hub-routed transit estimate — setting it to 0 quotes a
-                  hub route as no slower than direct, which is never true.
+                  When the second leg is booked after a parcel reaches the
+                  centre. Added to every hub-routed delivery estimate.
                 </p>
-              </div>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label="Hub handling"
+                >
+                  {HANDLING_PRESETS.map((preset) => {
+                    const selected =
+                      handlingChoice === preset.key;
+                    return (
+                      <Button
+                        key={preset.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        variant={selected ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => {
+                          setCustomHandling(preset.key === "custom");
+                          if (preset.days !== null) set("dwellDays", preset.days);
+                        }}
+                      >
+                        {preset.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {HANDLING_PRESETS.find((p) => p.key === handlingChoice)?.hint}
+                </p>
+                {handlingChoice === "custom" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="sc-dwell">Handling days</Label>
+                    <Input
+                      id="sc-dwell"
+                      type="number"
+                      min={0}
+                      max={30}
+                      value={form.dwellDays}
+                      onChange={(e) =>
+                        set("dwellDays", parseInt(e.target.value, 10) || 0)
+                      }
+                      className="w-32 font-mono"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Business days between arrival and the second leg&apos;s
+                      pickup. 0 quotes a hub route as no slower than direct,
+                      which is never true.
+                    </p>
+                  </div>
+                )}
+              </fieldset>
 
               <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
                 <div className="space-y-0.5">
