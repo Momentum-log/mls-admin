@@ -28,10 +28,10 @@ last_reviewed: "2026-09-18"
 
 ## The sign-in flow
 
-1. One field: email. `POST /admin/auth/identify` → `{ method: "PASSWORD" }` (staff) or `{ method: "OTP", codeSent: true, expiresInSeconds }` (Super Admin — the code is already on its way).
+1. One field: email. `POST /admin/auth/identify` → `{ method: "PASSWORD" }` (staff), `{ method: "TOTP" }` (Super Admin with a confirmed authenticator — no email is sent; the form opens on the authenticator step with an on-demand "Send a code to my email instead" fallback calling `/admin/auth/otp/request`), or `{ method: "OTP", codeSent: true, challengeId, expiresInSeconds }` (Super Admin without a confirmed authenticator — the code is already on its way).
 2. `404 ACCOUNT_NOT_FOUND` and `403 ACCOUNT_INACTIVE` are refused before any credential is collected, each with its own wording. **Do not collapse them** — a deactivated admin must not be sent hunting for a typo.
-3. A second lookup inside the send window returns `codeAlreadyPending: true` with `retryAfterSeconds` and `expiresInSeconds`. The page then says "a code is already waiting" rather than "we sent a code", and the resend gate unlocks when the server says so — not after a flat 60 s.
-4. Super Admin alternatives: authenticator TOTP (`/admin/auth/totp/verify`), or a single-use backup code (`/admin/auth/backup-code/verify`; case, spacing and dashes ignored; `backupCodesRemaining` surfaced after use). **The authenticator link on the email step bypasses `identify` entirely** — the lookup sends mail on the Super Admin path, and the authenticator exists precisely for when mail is down. Do not route it through the lookup.
+3. A second lookup inside the send window (on the non-TOTP `OTP` path) returns `codeSent: false` with `retryAfterSeconds` and `expiresInSeconds` (and no `challengeId`). The client restores any saved `challengeId` from `sessionStorage` (`mls.admin.otpChallenge`), and the resend gate unlocks when the server says so — not after a flat 60 s.
+4. Super Admin alternatives: authenticator TOTP (`/admin/auth/totp/verify`), single-use backup code (`/admin/auth/backup-code/verify`; case, spacing and dashes ignored; `backupCodesRemaining` surfaced after use), or emailed OTP (`/admin/auth/otp/request` + `/admin/auth/otp/verify`). On the OTP step, authenticator/backup links are shown only when `identity.method === "TOTP"`. **The authenticator link on the email step bypasses `identify`** so it remains available even as a direct shortcut.
 5. A successful credential response carries `accessToken` and `session: { idleTimeoutSeconds }` → `setSession(token, session)`.
 
 ## Sessions and the cookie
