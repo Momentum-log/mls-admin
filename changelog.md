@@ -5,6 +5,16 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-10 - Super Admin TOTP-first sign-in with email OTP fallback
+
+**Requires:** `mls-server` `POST /api/admin/auth/identify` returning `method: "TOTP"` when the Super Administrator has a confirmed authenticator enrolled.
+
+- **Changed**: `AdminAuthMethod` (`types/auth.ts`) now includes `"TOTP"`; `OtpChallenge` and `requestOtp` (`lib/api/auth/index.ts`) carry `expiresInSeconds`.
+- **Changed**: `LoginPage` (`app/login/page.tsx`) routes `method === "TOTP"` straight to the authenticator step without waiting on an emailed code, and shows a **Send a code to my email instead** action on the `totp` step that calls `POST /admin/auth/otp/request`, stores the returned `challengeId`, starts the resend cooldown, and switches to the `otp` step.
+- **Changed**: on the `otp` step, **Use an authenticator app** and **Use a backup code** links render only when `identity.method === "TOTP"` (avoiding dead-end TOTP links when no authenticator is enrolled).
+- **Changed**: updated `useRequestOtp` (`hooks/auth/use-auth.ts`) success toast wording (`"A sign-in code is on its way."`) to fit both on-demand requests and resends.
+- Verification: `bunx tsc --noEmit` (0 errors) and `bun run lint` (0 errors, 0 new warnings in touched files).
+
 ## [Unreleased] - 2026-12-11 - "What are you shipping?" on staff-created shipments
 
 **Requires:** `mls-server` branch `feat/6-shipment-categories` (sets the DHL code from `customs.itemCategory` on the proxy create).

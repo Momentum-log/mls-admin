@@ -9,12 +9,12 @@ last_reviewed: "2026-12-01"
 
 # Handoff — MLS Admin
 
-**Status:** `IDLE` — MLS Admin Momentum redesign and Bulk Email (server + admin) are complete and verified; ready for owner migration deploy, review, and commit.
+**Status:** `IDLE` — Super Admin TOTP-first sign-in with on-demand email OTP fallback (paired with `mls-server`) is complete and verified; ready for owner review and commit.
 
-**Last session:** 2026-12-02 — Implemented Email Fixes and Bulk Send across `mls-server` (email diagnostics, plain-text extraction, template cache invalidation, server preview, inline images & attachments, `add_email_campaigns` migration, variable engine, 10-segment audience resolver, throttled campaign runner with circuit breaker & boot auto-resume, OpenAPI & tests) and `mls-admin` (wired Bulk Email UI shell, live segment counts, server preview with "Preview as", base64 attachments, and polled campaign history with cancel/resume; deleted `lib/email/message-layout.ts`).
+**Last session:** 2026-12-10 — Updated Super Admin login flow (`types/auth.ts`, `lib/api/auth/index.ts`, `hooks/auth/use-auth.ts`, `app/login/page.tsx`) to handle `method: "TOTP"` from `POST /admin/auth/identify`, open the authenticator step without sending email when TOTP is enrolled, and offer an on-demand "Send a code to my email instead" fallback calling `POST /admin/auth/otp/request`. Note: deploy `mls-admin` alongside or before the paired `mls-server` change so older clients do not misroute `method: "TOTP"` to the password step. (Previous session 2026-12-02: Email Fixes & Bulk Send across `mls-server` and `mls-admin`.)
 
 **Next action for any agent:**
-1. Owner applies `20261202120000_add_email_campaigns` in `mls-server` (`bunx prisma migrate deploy`), reviews, and commits both repos (and confirms SemVer bump).
+1. Owner reviews and commits the Super Admin TOTP-first login changes in both `mls-server` and `mls-admin` (and tests live on `:3000` / `:8000` when servers are running).
 2. Resume remaining launch blockers in [plans/active/PLAN-remaining-work.md](plans/active/PLAN-remaining-work.md).
 
 ---
