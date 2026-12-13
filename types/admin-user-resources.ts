@@ -104,6 +104,76 @@ export interface AdminLeadRate {
   warnings?: string[];
 }
 
+/** One carrier leg of an option the customer was shown. */
+export interface AdminQuoteOptionLeg {
+  sequence: number;
+  carrier: string;
+  carrierCode: string;
+  service: string;
+  serviceType: string;
+  /** ISO country the leg starts in; null when unknown. */
+  fromCountry: string | null;
+  toCountry: string | null;
+  transitDays: { min: number; max: number };
+  carrierPrice: number;
+  /** Our commission on this leg. */
+  markup: number;
+  net: number;
+  vat: number | null;
+  total: number | null;
+  currency: string;
+  fulfillmentMode?: string;
+}
+
+/** The Momentum sorting centre a hub journey passes through. */
+export interface AdminHubCentre {
+  code: string;
+  name: string;
+  city: string;
+  countryCode: string;
+}
+
+/**
+ * An option exactly as the customer saw it: Express, Economy or Ground, or
+ * Fastest and Balanced on leads quoted before the tiers were renamed.
+ */
+export interface AdminQuoteOption {
+  tier: "express" | "economy" | "ground" | "fastest" | "balanced";
+  label: string;
+  routingRef: string;
+  kind: "direct" | "hub";
+  /** The centre between the legs, on hub options when known. */
+  via?: AdminHubCentre;
+  legs: AdminQuoteOptionLeg[];
+  transitDays: { min: number; max: number };
+  carrierPrice: number;
+  markup: number;
+  net: number;
+  vatRatePercent: number | null;
+  vat: number | null;
+  total: number;
+  currency: string;
+  shownToClient: true;
+}
+
+/** A route that was priced but not shown to the customer, with why. */
+export interface AdminUnusedRoute {
+  routingRef: string;
+  kind: "direct" | "hub";
+  via?: AdminHubCentre;
+  legs: AdminQuoteOptionLeg[];
+  /** The carrier's own span for the whole journey, hub handling included. */
+  transitDays: { min: number; max: number };
+  carrierPrice: number;
+  markup: number;
+  net: number;
+  total: number | null;
+  currency: string;
+  /** Plain-language reason it was not offered. */
+  reason: string;
+  shownToClient: false;
+}
+
 /** A single lead (estimate) returned by `GET /api/admin/leads`. */
 export interface AdminLead {
   id: string;
@@ -118,6 +188,10 @@ export interface AdminLead {
   phone: string | null;
   fullPayload: unknown;
   fullResponse: unknown;
+  /** Every option the customer was shown, leg by leg. Older servers omit it. */
+  quoteOptions?: AdminQuoteOption[];
+  /** Routes priced but not shown, with why. Empty or absent on older leads. */
+  unusedRoutes?: AdminUnusedRoute[];
   converted: boolean;
   userId: string | null;
   guestId: string | null;

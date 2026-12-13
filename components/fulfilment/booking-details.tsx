@@ -12,6 +12,7 @@ import {
   handoverText,
   packageLine,
 } from "./format";
+import { shipmentCategoryWithCode } from "@/lib/shipment-categories";
 
 function Field({
   label,
@@ -218,6 +219,13 @@ export function BookingDetails({
             </div>
           ))}
 
+          {shipmentCategoryWithCode(shipment.customs) && (
+            <Field
+              label="What's in the parcel"
+              value={shipmentCategoryWithCode(shipment.customs) ?? ""}
+            />
+          )}
+
           {customsItems.length > 0 ? (
             <div className="space-y-2 border-t border-admin-line-soft pt-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -244,7 +252,11 @@ export function BookingDetails({
                 </div>
               ))}
             </div>
-          ) : shipment.customs ? (
+          ) : shipment.customs &&
+            // A staff-created shipment carries only its category, shown above.
+            Object.keys(shipment.customs).some(
+              (key) => key !== "itemCategory" && key !== "categoryOfItem",
+            ) ? (
             <Field
               label="Customs"
               value={JSON.stringify(shipment.customs, null, 2)}

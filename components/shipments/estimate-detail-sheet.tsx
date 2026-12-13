@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import CopyButton from "@/components/ui/copy-button";
 import ConversionBadge from "@/components/ui/conversion-badge";
+import QuoteOptionsCard from "@/components/shipments/quote-options-card";
 import { formatDate, formatDateTime } from "@/utils/format-date";
 import type { AdminLead, AdminShipment } from "@/types/admin-user-resources";
 import {
@@ -46,9 +47,15 @@ function formatLocation(loc: AdminLead["pickupLocation"]): string {
   return `${lines}, ${loc.city}, ${loc.stateOrProvinceCode} ${loc.postalCode}, ${loc.countryCode}`;
 }
 
+/** City and country only, for the journey line on a multi-leg option. */
+function shortPlace(loc: AdminLead["pickupLocation"]): string {
+  return [loc.city, loc.countryCode].filter(Boolean).join(", ");
+}
+
 /**
  * A slide-out sheet displaying full details for a single shipping estimate.
- * Includes locations, package info, all available rates, conversion status,
+ * Includes locations, package info, the options the customer saw (leg by
+ * leg), the direct carrier rates, conversion status,
  * contact info, user info, and a "Created Shipment" section when
  * correlation data is available.
  */
@@ -187,12 +194,20 @@ export default function EstimateDetailSheet({
             </CardContent>
           </Card>
 
+          {/* Options the customer saw, leg by leg */}
+          <QuoteOptionsCard
+            options={estimate.quoteOptions}
+            unusedRoutes={estimate.unusedRoutes}
+            pickup={shortPlace(estimate.pickupLocation)}
+            dropoff={shortPlace(estimate.dropoffLocation)}
+          />
+
           {/* Rates */}
           <Card>
             <CardHeader>
               <CardTitle>
                 <CreditCard className="size-4 text-primary" />
-                Rates ({estimate.rates?.length ?? 0})
+                Direct carrier rates ({estimate.rates?.length ?? 0})
               </CardTitle>
             </CardHeader>
             <CardContent>

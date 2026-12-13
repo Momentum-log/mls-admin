@@ -94,17 +94,16 @@ export const useStaffLogin = () => {
 };
 
 /**
- * Re-sends the emailed code.
+ * Requests or re-sends the emailed Super Admin sign-in code.
  *
- * Only reachable after the lookup has already confirmed the address belongs to
- * the Super Administrator, so this can say plainly that a code was sent — the
- * hedging the no-oracle `/otp/request` used to require does not apply here.
+ * Reachable either from the OTP step (resend) or from the TOTP step (fallback
+ * when the admin cannot access their authenticator).
  */
 export const useRequestOtp = () => {
   return useMutation({
     mutationFn: requestOtp,
     onSuccess: () => {
-      toast.success("A new code is on its way.", { duration: 5000 });
+      toast.success("A sign-in code is on its way.", { duration: 5000 });
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Failed to request a sign-in code"));

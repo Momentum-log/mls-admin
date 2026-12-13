@@ -107,10 +107,11 @@ function AccountChip({
 /**
  * Admin sign-in.
  *
- * One email field to start. The server decides what to ask for next: the
- * Super Administrator gets a one-time code, already sent by the time the step
- * renders; a staff admin gets a password field; an address belonging to
- * neither is refused before any credential is collected.
+ * One email field to start. The server decides what to ask for next: a Super
+ * Administrator with an authenticator enrolled gets the TOTP step (with an
+ * option to request an email code instead); a Super Administrator without TOTP
+ * gets a one-time code already sent by email; a staff admin gets a password
+ * field; an address belonging to none of these is refused up front.
  */
 export default function LoginPage() {
   const [step, setStep] = useState<Step>("email");
@@ -179,8 +180,12 @@ export default function LoginPage() {
     identify(values, {
       onSuccess: (result) => {
         setIdentity(result);
-        setStep(result.method === "OTP" ? "otp" : "password");
+        if (result.method === "TOTP") {
+          setStep("totp");
+          return;
+        }
         if (result.method === "OTP") {
+          setStep("otp");
           const challenge = result.challengeId
             ? { challengeId: result.challengeId, expiresAt: result.expiresAt }
             : loadOtpChallenge(result.email);
@@ -188,19 +193,47 @@ export default function LoginPage() {
             saveOtpChallenge(result.email, challenge);
           }
           setChallengeId(challenge?.challengeId);
-        }
-        if (result.method === "OTP") {
           setCooldown(
             result.retryAfterSeconds && result.retryAfterSeconds > 0
               ? Math.ceil(result.retryAfterSeconds)
               : RESEND_COOLDOWN_SECONDS,
           );
+          return;
         }
+        setStep("password");
       },
       onError: (error) => {
         emailForm.setError("email", { message: getIdentifyErrorMessage(error) });
       },
     });
+  }
+
+  /** Requests an emailed OTP on demand when switching away from TOTP. */
+  function onRequestEmailOtpFromTotp() {
+    requestOtp(
+      { email },
+      {
+        onSuccess: (challenge) => {
+          saveOtpChallenge(email, challenge);
+          setChallengeId(challenge.challengeId);
+          setIdentity((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  codeSent: true,
+                  codeAlreadyPending: false,
+                  challengeId: challenge.challengeId,
+                  expiresAt: challenge.expiresAt,
+                  expiresInSeconds:
+                    challenge.expiresInSeconds ?? prev.expiresInSeconds,
+                }
+              : prev,
+          );
+          setCooldown(RESEND_COOLDOWN_SECONDS);
+          setStep("otp");
+        },
+      },
+    );
   }
 
   /** Returns to the address step, clearing every credential field. */
@@ -234,7 +267,7 @@ export default function LoginPage() {
     }
     setIdentity({
       email: typed,
-      method: "OTP",
+      method: "TOTP",
       codeSent: false,
       codeAlreadyPending: false,
     });
@@ -545,24 +578,26 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-col items-center gap-2.5 border-t border-border/60 pt-5">
-                  <button
-                    type="button"
-                    onClick={() => setStep("totp")}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
-                  >
-                    <Smartphone className="h-4 w-4" aria-hidden="true" />
-                    Use an authenticator app
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep("backup")}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
-                  >
-                    <KeyRound className="h-4 w-4" aria-hidden="true" />
-                    Use a backup code
-                  </button>
-                </div>
+                {identity?.method === "TOTP" && (
+                  <div className="flex flex-col items-center gap-2.5 border-t border-border/60 pt-5">
+                    <button
+                      type="button"
+                      onClick={() => setStep("totp")}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
+                    >
+                      <Smartphone className="h-4 w-4" aria-hidden="true" />
+                      Use an authenticator app
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep("backup")}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
+                    >
+                      <KeyRound className="h-4 w-4" aria-hidden="true" />
+                      Use a backup code
+                    </button>
+                  </div>
+                )}
               </form>
             </Form>
           ) : step === "totp" ? (
@@ -624,6 +659,30 @@ export default function LoginPage() {
                 </Button>
 
                 <div className="flex flex-col items-center gap-2.5 border-t border-border/60 pt-5">
+                  {hasLiveCode ? (
+                    <button
+                      type="button"
+                      onClick={() => setStep("otp")}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                      Back to emailed code
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isRequesting || isVerifyingTotp}
+                      onClick={onRequestEmailOtpFromTotp}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-admin-subtle transition-colors hover:text-primary disabled:cursor-not-allowed disabled:text-muted-foreground"
+                    >
+                      {isRequesting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      Send a code to my email instead
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setStep("backup")}
@@ -632,16 +691,6 @@ export default function LoginPage() {
                     <KeyRound className="h-4 w-4" aria-hidden="true" />
                     Use a backup code
                   </button>
-                  {hasLiveCode && (
-                    <button
-                      type="button"
-                      onClick={() => setStep("otp")}
-                      className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-admin-strong"
-                    >
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      Back to emailed code
-                    </button>
-                  )}
                 </div>
               </form>
             </Form>
