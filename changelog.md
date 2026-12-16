@@ -5,6 +5,15 @@ All notable changes to this project "Momentum Logistics Service" will be documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-16 - Naira (NGN): Momentum lanes priced in naira, earnings in three currencies
+
+**Requires:** `mls-server` branch `claude/paystack-ngn` (accepts `chargeCurrency: "NGN"` and NGN discount codes). NGN reaches customers only while the server has Paystack on.
+
+- **Changed**: Momentum Rates (`app/dashboard/momentum/page.tsx`): Nigerian naira is now selectable for a lane. The field reads "Prices typed in" and explains that customers can still pay in PLN, EUR or NGN, converted by the server at the NBP rate. `MomentumChargeCurrency` (`types/settings.ts`) includes `"NGN"`.
+- **Changed**: Dashboard Revenue (`app/dashboard/page.tsx`) always lists PLN, EUR and NGN (0 until earned), each on its own and never summed; NGN is formatted `₦` with `en-NG`.
+- **Changed**: Discount codes (`app/dashboard/discounts/page.tsx`, `types/discount.ts`) can be fixed amounts in NGN.
+- Verification: `bunx tsc --noEmit` (0 errors) and `bun run lint` (0 errors).
+
 ## [Unreleased] - 2026-12-10 - Super Admin TOTP-first sign-in with email OTP fallback
 
 **Requires:** `mls-server` `POST /api/admin/auth/identify` returning `method: "TOTP"` when the Super Administrator has a confirmed authenticator enrolled.
