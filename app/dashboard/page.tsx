@@ -43,12 +43,16 @@ import {
  * Formats a single currency amount with its proper locale and symbol.
  */
 function formatCurrencyAmount(currency: string, amount: number): string {
-  const locale = currency === "PLN" ? "pl-PL" : "en-IE";
+  const locale =
+    currency === "PLN" ? "pl-PL" : currency === "NGN" ? "en-NG" : "en-IE";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
   }).format(amount);
 }
+
+/** Currencies customers pay in; each is shown on its own, never summed. */
+const REVENUE_CURRENCIES = ["PLN", "EUR", "NGN"];
 
 export default function DashboardPage() {
   const { hasPermission } = usePermissions();
@@ -82,8 +86,16 @@ export default function DashboardPage() {
     { enabled: canReadUsers },
   );
 
+  // PLN, EUR and NGN always show (0 until earned), then any other currency.
   const revenueEntries = stats
-    ? Object.entries(stats.revenue).filter(([curr]) => curr !== "LMP")
+    ? [
+        ...REVENUE_CURRENCIES.map(
+          (curr) => [curr, stats.revenue[curr] ?? 0] as [string, number],
+        ),
+        ...Object.entries(stats.revenue).filter(
+          ([curr]) => curr !== "LMP" && !REVENUE_CURRENCIES.includes(curr),
+        ),
+      ]
     : [];
 
   const attentionQueues = [

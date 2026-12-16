@@ -138,7 +138,8 @@ export interface ReminderSettings {
 
 /** One direction of Momentum's own service; prices in the lane's currency. */
 /** What a customer can be charged in. NGN joins once a naira gateway exists. */
-export type MomentumChargeCurrency = "EUR" | "PLN";
+/** NGN: a naira-priced lane (server 2026-12-16, Paystack release). */
+export type MomentumChargeCurrency = "EUR" | "PLN" | "NGN";
 
 export interface MomentumLane {
   /**

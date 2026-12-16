@@ -23,7 +23,7 @@ export interface DiscountCode {
   description: string | null;
   discountType: DiscountType;
   discountValue: number;
-  currency: "PLN" | "EUR" | null;
+  currency: "PLN" | "EUR" | "NGN" | null;
   includesVat: boolean;
   maxDiscountAmount: number | null;
   minOrderAmount: number | null;
@@ -45,7 +45,7 @@ export interface UpsertDiscountPayload {
   description?: string | null;
   discountType: DiscountType;
   discountValue: number;
-  currency?: "PLN" | "EUR" | null;
+  currency?: "PLN" | "EUR" | "NGN" | null;
   includesVat: boolean;
   maxDiscountAmount?: number | null;
   minOrderAmount?: number | null;

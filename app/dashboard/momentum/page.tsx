@@ -65,16 +65,16 @@ const LANES: { key: LaneKey; title: string }[] = [
   { key: "euToNg", title: "EU → Nigeria" },
 ];
 
-/** Currencies in the picker. Naira is listed but cannot be charged yet. */
+/** Currencies a lane can be priced in. */
 const CURRENCIES: {
-  code: MomentumChargeCurrency | "NGN";
+  code: MomentumChargeCurrency;
   label: string;
   symbol: string;
   chargeable: boolean;
 }[] = [
   { code: "EUR", label: "Euro", symbol: "€", chargeable: true },
   { code: "PLN", label: "Polish złoty", symbol: "zł", chargeable: true },
-  { code: "NGN", label: "Nigerian naira", symbol: "₦", chargeable: false },
+  { code: "NGN", label: "Nigerian naira", symbol: "₦", chargeable: true },
 ];
 const symbolOf = (code: string) =>
   CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
@@ -402,7 +402,7 @@ function MomentumForm({ initial }: { initial: MomentumSettings }) {
                 htmlFor={id("currency")}
                 className="text-[13px] font-semibold text-admin-strong"
               >
-                Customer pays in
+                Prices typed in
               </Label>
               <Select
                 value={currency}
@@ -429,8 +429,10 @@ function MomentumForm({ initial }: { initial: MomentumSettings }) {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Every customer on this route pays in this currency, and the
-                prices below are typed in it.
+                The prices below are typed in this currency, and it is the
+                route&apos;s default. Customers can still pay in PLN, EUR or
+                NGN: the server converts at the NBP rate (NGN only while
+                Paystack is on).
               </p>
               {notes[activeLane] && (
                 <div className="mls-note mls-note-warn" role="status">
