@@ -71,7 +71,7 @@ function DiscountFormDialog({
   const [discountValue, setDiscountValue] = useState(
     String(initial?.discountValue ?? 100),
   );
-  const [currency, setCurrency] = useState<"PLN" | "EUR">(
+  const [currency, setCurrency] = useState<"PLN" | "EUR" | "NGN">(
     initial?.currency ?? "PLN",
   );
   const [includesVat, setIncludesVat] = useState(initial?.includesVat ?? true);
@@ -191,7 +191,7 @@ function DiscountFormDialog({
             <Label htmlFor="disc-currency">Currency *</Label>
             <Select
               value={currency}
-              onValueChange={(v) => setCurrency(v as "PLN" | "EUR")}
+              onValueChange={(v) => setCurrency(v as "PLN" | "EUR" | "NGN")}
             >
               <SelectTrigger id="disc-currency">
                 <SelectValue />
@@ -199,6 +199,7 @@ function DiscountFormDialog({
               <SelectContent>
                 <SelectItem value="PLN">PLN</SelectItem>
                 <SelectItem value="EUR">EUR</SelectItem>
+                <SelectItem value="NGN">NGN</SelectItem>
               </SelectContent>
             </Select>
           </div>
